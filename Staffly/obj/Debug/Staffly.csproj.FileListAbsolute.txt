@@ -1,0 +1,11 @@
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\bin\Debug\Staffly.exe.config
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\bin\Debug\Staffly.exe
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\bin\Debug\Staffly.pdb
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.csproj.AssemblyReference.cache
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.Properties.Resources.resources
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.csproj.GenerateResource.cache
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.csproj.CoreCompileInputs.cache
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.exe
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.pdb
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.exe.config
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.Form1.resources
