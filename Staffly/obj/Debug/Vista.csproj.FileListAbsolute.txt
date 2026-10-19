@@ -10,3 +10,5 @@ C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Vista.csproj.CoreCompileInputs.cache
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.exe
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.pdb
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.exe.config
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.FrmRegistroCV.resources

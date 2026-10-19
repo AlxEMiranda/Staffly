@@ -3,12 +3,12 @@
   "WorkspaceRootPath": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmcolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
-      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmcolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\staffly\\frmregistrocv.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmregistrocv.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\staffly\\frmcolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmcolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\staffly\\componentes\\customfiltercard.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\componentes\\customfiltercard.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -27,27 +27,26 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "FrmColaboradores.cs [Dise\u00F1o]",
-              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmColaboradores.cs",
-              "RelativeDocumentMoniker": "Staffly\\FrmColaboradores.cs",
-              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmColaboradores.cs [Dise\u00F1o]",
-              "RelativeToolTip": "Staffly\\FrmColaboradores.cs [Dise\u00F1o]",
+              "Title": "FrmRegistroCV.cs [Dise\u00F1o]",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmRegistroCV.cs",
+              "RelativeDocumentMoniker": "Staffly\\FrmRegistroCV.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmRegistroCV.cs [Dise\u00F1o]",
+              "RelativeToolTip": "Staffly\\FrmRegistroCV.cs [Dise\u00F1o]",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-10-19T14:57:23.869Z",
+              "WhenOpened": "2026-10-19T16:12:12.379Z",
               "EditorCaption": " [Dise\u00F1o]"
             },
             {
               "$type": "Document",
               "DocumentIndex": 1,
-              "Title": "FrmColaboradores.cs",
-              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmColaboradores.cs",
-              "RelativeDocumentMoniker": "Staffly\\FrmColaboradores.cs",
-              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmColaboradores.cs",
-              "RelativeToolTip": "Staffly\\FrmColaboradores.cs",
-              "ViewState": "AgIAAAoAAAAAAAAAAAAiwCQAAAAAAAAAAAAAAA==",
+              "Title": "Customfiltercard.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\Componentes\\Customfiltercard.cs",
+              "RelativeDocumentMoniker": "Staffly\\Componentes\\Customfiltercard.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\Componentes\\Customfiltercard.cs",
+              "RelativeToolTip": "Staffly\\Componentes\\Customfiltercard.cs",
+              "ViewState": "AgIAAB8BAAAAAAAAAAAowDsBAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-10-19T14:26:06.016Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-10-19T15:47:44.927Z"
             }
           ]
         },

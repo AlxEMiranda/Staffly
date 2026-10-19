@@ -64,6 +64,9 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Componentes\Dibujo.cs" />
+    <Compile Include="Componentes\FormStepper.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
     <Compile Include="Componentes\ProgressItem.cs" />
     <Compile Include="Componentes\RoundedButton.cs">
       <SubType>Component</SubType>
@@ -79,6 +82,9 @@
     </Compile>
     <Compile Include="Componentes\Tablas\TableCell.cs" />
     <Compile Include="Componentes\Tablas\UniversalTable.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Componentes\Customfiltercard.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="FrmColaboradores.cs">
@@ -99,6 +105,12 @@
     <Compile Include="FrmContenedor.Designer.cs">
       <DependentUpon>FrmContenedor.cs</DependentUpon>
     </Compile>
+    <Compile Include="FrmRegistroCV.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmRegistroCV.Designer.cs">
+      <DependentUpon>FrmRegistroCV.cs</DependentUpon>
+    </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="FrmColaboradores.resx">
@@ -109,6 +121,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="FrmContenedor.resx">
       <DependentUpon>FrmContenedor.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FrmRegistroCV.resx">
+      <DependentUpon>FrmRegistroCV.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
