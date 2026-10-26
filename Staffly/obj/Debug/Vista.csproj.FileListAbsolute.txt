@@ -17,3 +17,5 @@ C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.FrmRegistroEmpresa.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.FrmPrimerUsuario.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.FrmRecuperarCorreo.resources
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.FrmPin.resources
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\Staffly.FrmReestablecerCredenciales.resources

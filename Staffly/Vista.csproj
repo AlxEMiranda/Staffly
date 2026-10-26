@@ -102,6 +102,12 @@
     <Compile Include="Componentes\Customfiltercard.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="FrmBienvenida.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmBienvenida.Designer.cs">
+      <DependentUpon>FrmBienvenida.cs</DependentUpon>
+    </Compile>
     <Compile Include="FrmColaboradores.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -132,6 +138,12 @@
     <Compile Include="FrmLogin.Designer.cs">
       <DependentUpon>FrmLogin.cs</DependentUpon>
     </Compile>
+    <Compile Include="FrmPin.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmPin.Designer.cs">
+      <DependentUpon>FrmPin.cs</DependentUpon>
+    </Compile>
     <Compile Include="FrmPrimerUsuario.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -143,6 +155,12 @@
     </Compile>
     <Compile Include="FrmRecuperarCorreo.Designer.cs">
       <DependentUpon>FrmRecuperarCorreo.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FrmReestablecerCredenciales.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmReestablecerCredenciales.Designer.cs">
+      <DependentUpon>FrmReestablecerCredenciales.cs</DependentUpon>
     </Compile>
     <Compile Include="FrmRegistroCV.cs">
       <SubType>Form</SubType>
@@ -158,6 +176,9 @@
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <EmbeddedResource Include="FrmBienvenida.resx">
+      <DependentUpon>FrmBienvenida.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="FrmColaboradores.resx">
       <DependentUpon>FrmColaboradores.cs</DependentUpon>
     </EmbeddedResource>
@@ -173,11 +194,17 @@
     <EmbeddedResource Include="FrmLogin.resx">
       <DependentUpon>FrmLogin.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="FrmPin.resx">
+      <DependentUpon>FrmPin.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="FrmPrimerUsuario.resx">
       <DependentUpon>FrmPrimerUsuario.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="FrmRecuperarCorreo.resx">
       <DependentUpon>FrmRecuperarCorreo.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FrmReestablecerCredenciales.resx">
+      <DependentUpon>FrmReestablecerCredenciales.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="FrmRegistroCV.resx">
       <DependentUpon>FrmRegistroCV.cs</DependentUpon>

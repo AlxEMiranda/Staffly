@@ -16,7 +16,7 @@ namespace Staffly
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new FrmPrimerUsuario());
+            Application.Run(new FrmReestablecerCredenciales());
         }
     }
 }
