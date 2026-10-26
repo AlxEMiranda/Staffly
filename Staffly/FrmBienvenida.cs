@@ -16,5 +16,12 @@ namespace Staffly
         {
             InitializeComponent();
         }
+
+        private void btnBienvenida_Click(object sender, EventArgs e)
+        {
+            FrmConexion frmConexion = new FrmConexion();
+            frmConexion.Show();
+            this.Hide();
+        }
     }
 }

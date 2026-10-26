@@ -1,238 +1,41 @@
-<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+<Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}</ProjectGuid>
     <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>Staffly</RootNamespace>
     <AssemblyName>Staffly</AssemblyName>
-    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-    <Deterministic>true</Deterministic>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <NoWarn>CA1416</NoWarn>
   </PropertyGroup>
-  <PropertyGroup>
-    <LangVersion>8.0</LangVersion>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>bin\Debug\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-  </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <PlatformTarget>AnyCPU</PlatformTarget>
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
-    <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-  </PropertyGroup>
+
   <ItemGroup>
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="System.Xml.Linq" />
-    <Reference Include="System.Data.DataSetExtensions" />
-    <Reference Include="Microsoft.CSharp" />
-    <Reference Include="System.Data" />
-    <Reference Include="System.Deployment" />
-    <Reference Include="System.Drawing" />
-    <Reference Include="System.Net.Http" />
-    <Reference Include="System.Windows.Forms" />
-    <Reference Include="System.Xml" />
+    <ProjectReference Include="..\Controlador\Controlador.csproj" />
+    <ProjectReference Include="..\Modelo\Modelo.csproj" />
   </ItemGroup>
+
   <ItemGroup>
-    <Compile Include="Componentes\AppColors.cs" />
-    <Compile Include="Componentes\CustomCheckBox.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Componentes\CustomComboBox.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="Componentes\CustomHeaderBar.cs" />
-    <Compile Include="Componentes\CustomProgressCard.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Componentes\CustomSearchBox.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="Componentes\CustomTitleBar.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="Componentes\Dibujo.cs" />
-    <Compile Include="Componentes\FormStepper.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="Componentes\LoginHeroElementsPanel.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Componentes\LoginHeroPanel.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Componentes\ProgressItem.cs" />
-    <Compile Include="Componentes\RequiredLabel.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Componentes\RoundedButton.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Componentes\Roundedpanel.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Componentes\CustomTextBox.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="Componentes\SetupStepper.cs">
-      <SubType>UserControl</SubType>
-    </Compile>
-    <Compile Include="Componentes\Tablas\DynamicTableRow.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Componentes\Tablas\TableCell.cs" />
-    <Compile Include="Componentes\Tablas\UniversalTable.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Componentes\Customfiltercard.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="FrmBienvenida.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmBienvenida.Designer.cs">
-      <DependentUpon>FrmBienvenida.cs</DependentUpon>
-    </Compile>
-    <Compile Include="FrmColaboradores.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmColaboradores.Designer.cs">
-      <DependentUpon>FrmColaboradores.cs</DependentUpon>
-    </Compile>
-    <Compile Include="FrmConexion.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmConexion.Designer.cs">
-      <DependentUpon>FrmConexion.cs</DependentUpon>
-    </Compile>
-    <Compile Include="FrmDashboard.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmDashboard.Designer.cs">
-      <DependentUpon>FrmDashboard.cs</DependentUpon>
-    </Compile>
-    <Compile Include="FrmContenedor.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmContenedor.Designer.cs">
-      <DependentUpon>FrmContenedor.cs</DependentUpon>
-    </Compile>
-    <Compile Include="FrmLogin.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmLogin.Designer.cs">
-      <DependentUpon>FrmLogin.cs</DependentUpon>
-    </Compile>
-    <Compile Include="FrmPin.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmPin.Designer.cs">
-      <DependentUpon>FrmPin.cs</DependentUpon>
-    </Compile>
-    <Compile Include="FrmPrimerUsuario.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmPrimerUsuario.Designer.cs">
-      <DependentUpon>FrmPrimerUsuario.cs</DependentUpon>
-    </Compile>
-    <Compile Include="FrmRecuperarCorreo.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmRecuperarCorreo.Designer.cs">
-      <DependentUpon>FrmRecuperarCorreo.cs</DependentUpon>
-    </Compile>
-    <Compile Include="FrmReestablecerCredenciales.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmReestablecerCredenciales.Designer.cs">
-      <DependentUpon>FrmReestablecerCredenciales.cs</DependentUpon>
-    </Compile>
-    <Compile Include="FrmRegistroCV.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmRegistroCV.Designer.cs">
-      <DependentUpon>FrmRegistroCV.cs</DependentUpon>
-    </Compile>
-    <Compile Include="FrmRegistroEmpresa.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="FrmRegistroEmpresa.Designer.cs">
-      <DependentUpon>FrmRegistroEmpresa.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Program.cs" />
-    <Compile Include="Properties\AssemblyInfo.cs" />
-    <EmbeddedResource Include="FrmBienvenida.resx">
-      <DependentUpon>FrmBienvenida.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmColaboradores.resx">
-      <DependentUpon>FrmColaboradores.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmConexion.resx">
-      <DependentUpon>FrmConexion.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmDashboard.resx">
-      <DependentUpon>FrmDashboard.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmContenedor.resx">
-      <DependentUpon>FrmContenedor.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmLogin.resx">
-      <DependentUpon>FrmLogin.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmPin.resx">
-      <DependentUpon>FrmPin.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmPrimerUsuario.resx">
-      <DependentUpon>FrmPrimerUsuario.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmRecuperarCorreo.resx">
-      <DependentUpon>FrmRecuperarCorreo.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmReestablecerCredenciales.resx">
-      <DependentUpon>FrmReestablecerCredenciales.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmRegistroCV.resx">
-      <DependentUpon>FrmRegistroCV.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="FrmRegistroEmpresa.resx">
-      <DependentUpon>FrmRegistroEmpresa.cs</DependentUpon>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Properties\Resources.resx">
+    <EmbeddedResource Update="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-      <SubType>Designer</SubType>
     </EmbeddedResource>
-    <Compile Include="Properties\Resources.Designer.cs">
+    <Compile Update="Properties\Resources.Designer.cs">
+      <DesignTime>True</DesignTime>
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
-    <None Include="Properties\Settings.settings">
+    <None Update="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
-    <Compile Include="Properties\Settings.Designer.cs">
+    <Compile Update="Properties\Settings.Designer.cs">
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
       <AutoGen>True</AutoGen>
       <DependentUpon>Settings.settings</DependentUpon>
-      <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
   </ItemGroup>
-  <ItemGroup>
-    <None Include="App.config" />
-  </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+
 </Project>

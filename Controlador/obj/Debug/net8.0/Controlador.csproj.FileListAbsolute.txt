@@ -1,11 +1,15 @@
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\bin\Debug\net8.0\Controlador.deps.json
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\bin\Debug\net8.0\Controlador.dll
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\bin\Debug\net8.0\Controlador.pdb
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\bin\Debug\net8.0\Modelo.dll
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\bin\Debug\net8.0\Modelo.pdb
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\obj\Debug\net8.0\Controlador.csproj.AssemblyReference.cache
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\obj\Debug\net8.0\Controlador.GeneratedMSBuildEditorConfig.editorconfig
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\obj\Debug\net8.0\Controlador.AssemblyInfoInputs.cache
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\obj\Debug\net8.0\Controlador.AssemblyInfo.cs
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\obj\Debug\net8.0\Controlador.csproj.CoreCompileInputs.cache
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\obj\Debug\net8.0\Controlador.sourcelink.json
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\obj\Debug\net8.0\Controla.6B62700F.Up2Date
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\obj\Debug\net8.0\Controlador.dll
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\obj\Debug\net8.0\refint\Controlador.dll
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Controlador\obj\Debug\net8.0\Controlador.pdb

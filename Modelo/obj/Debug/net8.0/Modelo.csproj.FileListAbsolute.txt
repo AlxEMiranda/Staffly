@@ -1,6 +1,7 @@
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Modelo\bin\Debug\net8.0\Modelo.deps.json
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Modelo\bin\Debug\net8.0\Modelo.dll
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Modelo\bin\Debug\net8.0\Modelo.pdb
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Modelo\obj\Debug\net8.0\Modelo.csproj.AssemblyReference.cache
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Modelo\obj\Debug\net8.0\Modelo.GeneratedMSBuildEditorConfig.editorconfig
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Modelo\obj\Debug\net8.0\Modelo.AssemblyInfoInputs.cache
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Modelo\obj\Debug\net8.0\Modelo.AssemblyInfo.cs
