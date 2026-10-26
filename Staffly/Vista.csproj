@@ -50,6 +50,9 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Componentes\AppColors.cs" />
+    <Compile Include="Componentes\CustomCheckBox.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Componentes\CustomComboBox.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -67,7 +70,16 @@
     <Compile Include="Componentes\FormStepper.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Include="Componentes\LoginHeroElementsPanel.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Componentes\LoginHeroPanel.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Componentes\ProgressItem.cs" />
+    <Compile Include="Componentes\RequiredLabel.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Componentes\RoundedButton.cs">
       <SubType>Component</SubType>
     </Compile>
@@ -75,6 +87,9 @@
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Componentes\CustomTextBox.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Componentes\SetupStepper.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Componentes\Tablas\DynamicTableRow.cs">
@@ -93,6 +108,12 @@
     <Compile Include="FrmColaboradores.Designer.cs">
       <DependentUpon>FrmColaboradores.cs</DependentUpon>
     </Compile>
+    <Compile Include="FrmConexion.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmConexion.Designer.cs">
+      <DependentUpon>FrmConexion.cs</DependentUpon>
+    </Compile>
     <Compile Include="FrmDashboard.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -105,16 +126,43 @@
     <Compile Include="FrmContenedor.Designer.cs">
       <DependentUpon>FrmContenedor.cs</DependentUpon>
     </Compile>
+    <Compile Include="FrmLogin.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmLogin.Designer.cs">
+      <DependentUpon>FrmLogin.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FrmPrimerUsuario.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmPrimerUsuario.Designer.cs">
+      <DependentUpon>FrmPrimerUsuario.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FrmRecuperarCorreo.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmRecuperarCorreo.Designer.cs">
+      <DependentUpon>FrmRecuperarCorreo.cs</DependentUpon>
+    </Compile>
     <Compile Include="FrmRegistroCV.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="FrmRegistroCV.Designer.cs">
       <DependentUpon>FrmRegistroCV.cs</DependentUpon>
     </Compile>
+    <Compile Include="FrmRegistroEmpresa.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmRegistroEmpresa.Designer.cs">
+      <DependentUpon>FrmRegistroEmpresa.cs</DependentUpon>
+    </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="FrmColaboradores.resx">
       <DependentUpon>FrmColaboradores.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FrmConexion.resx">
+      <DependentUpon>FrmConexion.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="FrmDashboard.resx">
       <DependentUpon>FrmDashboard.cs</DependentUpon>
@@ -122,8 +170,20 @@
     <EmbeddedResource Include="FrmContenedor.resx">
       <DependentUpon>FrmContenedor.cs</DependentUpon>
     </EmbeddedResource>
+    <EmbeddedResource Include="FrmLogin.resx">
+      <DependentUpon>FrmLogin.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FrmPrimerUsuario.resx">
+      <DependentUpon>FrmPrimerUsuario.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FrmRecuperarCorreo.resx">
+      <DependentUpon>FrmRecuperarCorreo.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="FrmRegistroCV.resx">
       <DependentUpon>FrmRegistroCV.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="FrmRegistroEmpresa.resx">
+      <DependentUpon>FrmRegistroEmpresa.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
