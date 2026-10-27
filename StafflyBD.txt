@@ -1,0 +1,507 @@
+create database Staffly 
+go
+use Staffly;
+go
+
+-- ============================
+-- CATÁLOGOS
+-- ============================
+create table Departamentos(
+    IdDepartamento int identity(1,1) primary key not null,
+    Departamento varchar(60) not null
+);
+
+create table Dominios(
+    IdDominio int identity(1,1) primary key not null,
+    Dominio varchar(20) not null
+);
+
+create table Roles(
+    IdRol int identity(1,1) primary key not null,
+    Rol varchar(30) not null,
+    Descripcion varchar(150) not null
+);
+
+create table Permisos(
+    IdPermiso int identity(1,1) primary key not null,
+    Permiso varchar(60) not null,
+    Grupo varchar(30) not null,
+    SoloAdministrador int not null
+);
+
+create table PermisosRol(
+    IdPermisoRol int identity(1,1) primary key not null,
+    IdRol int not null,
+    IdPermiso int not null
+);
+
+create table EstadoColaboradores(
+    IdEstadoColaborador int identity(1,1) primary key not null,
+    EstadoColaborador varchar(10) not null
+);
+
+create table EstadoUsuarios(
+    IdEstadoUsuario int identity(1,1) primary key not null,
+    EstadoUsuario varchar(10) not null
+);
+
+create table EstadoSolicitudes(
+    IdEstadoSolicitud int identity(1,1) primary key not null,
+    EstadoSolicitud varchar(10) not null
+);
+
+create table TipoReferencias(
+    IdTipoReferencia int identity(1,1) primary key not null,
+    TipoReferencia varchar(10) not null
+);
+
+create table TiposAccion(
+    IdTipoAccion int identity(1,1) primary key not null,
+    TipoAccion varchar(30) not null,
+    Categoria varchar(20) not null
+);
+
+create table CategoriasNotificacion(
+    IdCategoriaNotificacion int identity(1,1) primary key not null,
+    Categoria varchar(20) not null
+);
+
+-- ============================
+-- EMPRESA Y CONFIGURACIÓN
+-- ============================
+create table Empresa(
+    IdEmpresa int identity(1,1) primary key not null,
+    Nombre_empresa varchar(120) not null,
+    NIT varchar(20) not null,
+    NRC varchar(20) not null,
+    Correo varchar(120) not null,
+    Telefono varchar(20) not null,
+    Direccion varchar(200) not null,
+    CONSTRAINT chk_Empresa_Singleton CHECK (IdEmpresa = 1)
+);
+
+create table Configuraciones(
+    IdConfiguracion int identity(1,1) primary key not null,
+    Clave varchar(40) not null unique,
+    Valor varchar(260) not null,
+    Categoria varchar(30) not null,
+    Descripcion varchar(150) null
+);
+
+-- ============================
+-- COLABORADORES Y HOJA DE VIDA
+-- ============================
+create table Colaboradores(
+    IdColaborador int identity(1,1) primary key not null,
+    Nombre varchar(120) not null,
+    Telefono varchar(20) not null,
+    Correo varchar(120) not null unique,
+    Cargo varchar(80) null,
+    Objetivo varchar(300) null,
+    Foto image null,
+    FechaIngreso datetime not null default getdate(),
+    FechaBaja datetime null,
+    IdDepartamento int not null,
+    IdEstadoColaborador int not null default 1,
+    IdUsuarioRegistro int null
+);
+
+create table Formaciones(
+    IdFormacion int identity(1,1) primary key not null,
+    Institucion varchar(120) not null,
+    Titulo varchar(120) not null,
+    AnioInicio int not null,
+    AnioFin int not null,
+    IdDepartamento int null,
+    IdColaborador int not null
+);
+
+create table Experiencias(
+    IdExperiencia int identity(1,1) primary key not null,
+    Cargo varchar(80) not null,
+    Institucion varchar(120) not null,
+    AnioInicio int not null,
+    AnioFin int not null,
+    IdColaborador int not null
+);
+
+create table Habilidades(
+    IdHabilidad int identity(1,1) primary key not null,
+    Habilidad varchar(60) not null unique
+);
+
+create table HabilidadesColaborador(
+    IdHabilidadColaborador int identity(1,1) primary key not null,
+    IdColaborador int not null,
+    IdHabilidad int not null
+);
+
+create table Competencias(
+    IdCompetencia int identity(1,1) primary key not null,
+    Competencia varchar(60) not null unique
+);
+
+create table CompetenciasColaborador(
+    IdCompetenciaColaborador int identity(1,1) primary key not null,
+    IdColaborador int not null,
+    IdCompetencia int not null,
+    IdDominio int not null
+);
+
+create table Referencias(
+    IdReferencia int identity(1,1) primary key not null,
+    Nombre varchar(120) not null,
+    Telefono varchar(20) not null,
+    IdTipoReferencia int not null,
+    IdColaborador int not null
+);
+
+-- ============================
+-- USUARIOS Y SEGURIDAD
+-- ============================
+create table Usuarios(
+    IdUsuario int identity(1,1) primary key not null,
+    NombreUsuario varchar(40) not null unique,
+    Nombre varchar(120) not null,
+    Correo varchar(120) not null,
+    Clave varchar(2000) not null,
+    DebeCambiarClave int not null default 0,
+    IntentosFallidos int not null default 0,
+    BloqueadoHasta datetime null,
+    UltimoAcceso datetime null,
+    FechaCreacion datetime not null default getdate(),
+    IdRol int not null,
+    IdEstadoUsuario int not null default 1,
+    IdColaborador int null,
+    IdUsuarioCreador int null
+);
+
+create table PermisosUsuario(
+    IdPermisoUsuario int identity(1,1) primary key not null,
+    IdUsuario int not null,
+    IdPermiso int not null
+);
+
+create table Sesiones(
+    IdSesion int identity(1,1) primary key not null,
+    Inicio datetime not null default getdate(),
+    UltimaActividad datetime not null default getdate(),
+    Fin datetime null,
+    IdUsuario int not null
+);
+
+create table PinesRecuperacion(
+    IdPin int identity(1,1) primary key not null,
+    Pin varchar(2000) not null,
+    FechaCreacion datetime not null default getdate(),
+    FechaVencimiento datetime not null,
+    Intentos int not null default 0,
+    Usado int not null default 0,
+    IdUsuario int not null
+);
+
+create table SolicitudesContrasena(
+    IdSolicitud int identity(1,1) primary key not null,
+    Mensaje varchar(300) null,
+    FechaSolicitud datetime not null default getdate(),
+    FechaAtencion datetime null,
+    IdUsuario int not null,
+    IdEstadoSolicitud int not null default 1,
+    IdUsuarioAtiende int null
+);
+
+-- ============================
+-- HISTORIAL Y NOTIFICACIONES
+-- ============================
+create table Actividades(
+    IdActividad int identity(1,1) primary key not null,
+    FechaHora datetime not null default getdate(),
+    Detalle varchar(300) not null,
+    IdUsuario int not null,
+    IdTipoAccion int not null,
+    IdColaborador int null,
+    IdUsuarioAfectado int null
+);
+
+create table DetalleActividades(
+    IdDetalleActividad int identity(1,1) primary key not null,
+    Campo varchar(60) not null,
+    ValorAnterior varchar(300) null,
+    ValorNuevo varchar(300) null,
+    IdActividad int not null
+);
+
+create table Notificaciones(
+    IdNotificacion int identity(1,1) primary key not null,
+    Tipo varchar(30) not null,
+    Titulo varchar(100) not null,
+    Mensaje varchar(250) not null,
+    FechaHora datetime not null default getdate(),
+    IdCategoriaNotificacion int not null,
+    IdActividad int null,
+    IdSolicitud int null
+);
+
+create table NotificacionesUsuario(
+    IdNotificacionUsuario int identity(1,1) primary key not null,
+    Leida int not null default 0,
+    FechaLectura datetime null,
+    IdNotificacion int not null,
+    IdUsuario int not null
+);
+
+create table Respaldos(
+    IdRespaldo int identity(1,1) primary key not null,
+    NombreArchivo varchar(150) not null,
+    Ruta varchar(260) not null,
+    TamanoMB decimal(10,2) null,
+    FechaHora datetime not null default getdate(),
+    Estado varchar(10) not null,
+    IdUsuario int null
+);
+
+-- ============================
+-- CONEXIÓN LLAVES FORÁNEAS
+-- ============================
+
+-- PermisosRol
+ALTER TABLE PermisosRol
+ADD CONSTRAINT fk_Roles_PermisosRol
+FOREIGN KEY (IdRol) REFERENCES Roles(IdRol);
+
+ALTER TABLE PermisosRol
+ADD CONSTRAINT fk_Permisos_PermisosRol
+FOREIGN KEY (IdPermiso) REFERENCES Permisos(IdPermiso);
+
+-- Colaboradores
+ALTER TABLE Colaboradores
+ADD CONSTRAINT fk_Departamentos_Colaboradores
+FOREIGN KEY (IdDepartamento) REFERENCES Departamentos(IdDepartamento);
+
+ALTER TABLE Colaboradores
+ADD CONSTRAINT fk_EstadoColaboradores_Colaboradores
+FOREIGN KEY (IdEstadoColaborador) REFERENCES EstadoColaboradores(IdEstadoColaborador);
+
+ALTER TABLE Colaboradores
+ADD CONSTRAINT fk_Usuarios_Colaboradores
+FOREIGN KEY (IdUsuarioRegistro) REFERENCES Usuarios(IdUsuario);
+
+-- Formaciones
+ALTER TABLE Formaciones
+ADD CONSTRAINT fk_Colaboradores_Formaciones
+FOREIGN KEY (IdColaborador) REFERENCES Colaboradores(IdColaborador);
+
+ALTER TABLE Formaciones
+ADD CONSTRAINT fk_Departamentos_Formaciones
+FOREIGN KEY (IdDepartamento) REFERENCES Departamentos(IdDepartamento);
+
+-- Experiencias
+ALTER TABLE Experiencias
+ADD CONSTRAINT fk_Colaboradores_Experiencias
+FOREIGN KEY (IdColaborador) REFERENCES Colaboradores(IdColaborador);
+
+-- HabilidadesColaborador
+ALTER TABLE HabilidadesColaborador
+ADD CONSTRAINT fk_Colaboradores_HabilidadesColaborador
+FOREIGN KEY (IdColaborador) REFERENCES Colaboradores(IdColaborador);
+
+ALTER TABLE HabilidadesColaborador
+ADD CONSTRAINT fk_Habilidades_HabilidadesColaborador
+FOREIGN KEY (IdHabilidad) REFERENCES Habilidades(IdHabilidad);
+
+-- CompetenciasColaborador
+ALTER TABLE CompetenciasColaborador
+ADD CONSTRAINT fk_Colaboradores_CompetenciasColaborador
+FOREIGN KEY (IdColaborador) REFERENCES Colaboradores(IdColaborador);
+
+ALTER TABLE CompetenciasColaborador
+ADD CONSTRAINT fk_Competencias_CompetenciasColaborador
+FOREIGN KEY (IdCompetencia) REFERENCES Competencias(IdCompetencia);
+
+ALTER TABLE CompetenciasColaborador
+ADD CONSTRAINT fk_Dominios_CompetenciasColaborador
+FOREIGN KEY (IdDominio) REFERENCES Dominios(IdDominio);
+
+-- Referencias
+ALTER TABLE Referencias
+ADD CONSTRAINT fk_Colaboradores_Referencias
+FOREIGN KEY (IdColaborador) REFERENCES Colaboradores(IdColaborador);
+
+ALTER TABLE Referencias
+ADD CONSTRAINT fk_TipoReferencias_Referencias
+FOREIGN KEY (IdTipoReferencia) REFERENCES TipoReferencias(IdTipoReferencia);
+
+-- Usuarios
+ALTER TABLE Usuarios
+ADD CONSTRAINT fk_Roles_Usuarios
+FOREIGN KEY (IdRol) REFERENCES Roles(IdRol);
+
+ALTER TABLE Usuarios
+ADD CONSTRAINT fk_EstadoUsuarios_Usuarios
+FOREIGN KEY (IdEstadoUsuario) REFERENCES EstadoUsuarios(IdEstadoUsuario);
+
+ALTER TABLE Usuarios
+ADD CONSTRAINT fk_Colaboradores_Usuarios
+FOREIGN KEY (IdColaborador) REFERENCES Colaboradores(IdColaborador);
+
+ALTER TABLE Usuarios
+ADD CONSTRAINT fk_Usuarios_UsuarioCreador
+FOREIGN KEY (IdUsuarioCreador) REFERENCES Usuarios(IdUsuario);
+
+-- PermisosUsuario
+ALTER TABLE PermisosUsuario
+ADD CONSTRAINT fk_Usuarios_PermisosUsuario
+FOREIGN KEY (IdUsuario) REFERENCES Usuarios(IdUsuario);
+
+ALTER TABLE PermisosUsuario
+ADD CONSTRAINT fk_Permisos_PermisosUsuario
+FOREIGN KEY (IdPermiso) REFERENCES Permisos(IdPermiso);
+
+-- Sesiones
+ALTER TABLE Sesiones
+ADD CONSTRAINT fk_Usuarios_Sesiones
+FOREIGN KEY (IdUsuario) REFERENCES Usuarios(IdUsuario);
+
+-- PinesRecuperacion
+ALTER TABLE PinesRecuperacion
+ADD CONSTRAINT fk_Usuarios_PinesRecuperacion
+FOREIGN KEY (IdUsuario) REFERENCES Usuarios(IdUsuario);
+
+-- SolicitudesContrasena
+ALTER TABLE SolicitudesContrasena
+ADD CONSTRAINT fk_Usuarios_SolicitudesContrasena
+FOREIGN KEY (IdUsuario) REFERENCES Usuarios(IdUsuario);
+
+ALTER TABLE SolicitudesContrasena
+ADD CONSTRAINT fk_EstadoSolicitudes_SolicitudesContrasena
+FOREIGN KEY (IdEstadoSolicitud) REFERENCES EstadoSolicitudes(IdEstadoSolicitud);
+
+ALTER TABLE SolicitudesContrasena
+ADD CONSTRAINT fk_Usuarios_UsuarioAtiende
+FOREIGN KEY (IdUsuarioAtiende) REFERENCES Usuarios(IdUsuario);
+
+-- Actividades
+ALTER TABLE Actividades
+ADD CONSTRAINT fk_Usuarios_Actividades
+FOREIGN KEY (IdUsuario) REFERENCES Usuarios(IdUsuario);
+
+ALTER TABLE Actividades
+ADD CONSTRAINT fk_TiposAccion_Actividades
+FOREIGN KEY (IdTipoAccion) REFERENCES TiposAccion(IdTipoAccion);
+
+ALTER TABLE Actividades
+ADD CONSTRAINT fk_Colaboradores_Actividades
+FOREIGN KEY (IdColaborador) REFERENCES Colaboradores(IdColaborador);
+
+ALTER TABLE Actividades
+ADD CONSTRAINT fk_Usuarios_UsuarioAfectado
+FOREIGN KEY (IdUsuarioAfectado) REFERENCES Usuarios(IdUsuario);
+
+-- DetalleActividades
+ALTER TABLE DetalleActividades
+ADD CONSTRAINT fk_Actividades_DetalleActividades
+FOREIGN KEY (IdActividad) REFERENCES Actividades(IdActividad);
+
+-- Notificaciones
+ALTER TABLE Notificaciones
+ADD CONSTRAINT fk_CategoriasNotificacion_Notificaciones
+FOREIGN KEY (IdCategoriaNotificacion) REFERENCES CategoriasNotificacion(IdCategoriaNotificacion);
+
+ALTER TABLE Notificaciones
+ADD CONSTRAINT fk_Actividades_Notificaciones
+FOREIGN KEY (IdActividad) REFERENCES Actividades(IdActividad);
+
+ALTER TABLE Notificaciones
+ADD CONSTRAINT fk_SolicitudesContrasena_Notificaciones
+FOREIGN KEY (IdSolicitud) REFERENCES SolicitudesContrasena(IdSolicitud);
+
+-- NotificacionesUsuario
+ALTER TABLE NotificacionesUsuario
+ADD CONSTRAINT fk_Notificaciones_NotificacionesUsuario
+FOREIGN KEY (IdNotificacion) REFERENCES Notificaciones(IdNotificacion);
+
+ALTER TABLE NotificacionesUsuario
+ADD CONSTRAINT fk_Usuarios_NotificacionesUsuario
+FOREIGN KEY (IdUsuario) REFERENCES Usuarios(IdUsuario);
+
+-- Respaldos
+ALTER TABLE Respaldos
+ADD CONSTRAINT fk_Usuarios_Respaldos
+FOREIGN KEY (IdUsuario) REFERENCES Usuarios(IdUsuario);
+
+-- ============================
+-- INGRESO DE REGISTROS INICIALES
+-- ============================
+insert into EstadoColaboradores values ('Activo');
+insert into EstadoColaboradores values ('Inactivo');
+
+insert into EstadoUsuarios values ('Activo');
+insert into EstadoUsuarios values ('Inactivo');
+insert into EstadoUsuarios values ('Bloqueado');
+
+insert into EstadoSolicitudes values ('Pendiente'), ('Atendida');
+
+insert into TipoReferencias values ('Personal'), ('Laboral');
+
+insert into CategoriasNotificacion values ('Colaboradores'), ('Usuarios'), ('Sistema');
+
+insert into Dominios values ('Básico'), ('Intermedio'), ('Avanzado');
+
+insert into Departamentos values ('Tecnología'), ('Finanzas'), ('Marketing'), ('Recursos Humanos'), ('Operaciones'), ('Comercial');
+
+insert into Roles values 
+    ('Administrador','Acceso a todo el sistema'),
+    ('Operador','Ingresa, actualiza y busca hojas de vida');
+
+insert into Permisos values 
+    ('Ver colaboradores','Colaboradores',0),
+    ('Registrar colaboradores','Colaboradores',0),
+    ('Actualizar colaboradores','Colaboradores',0),
+    ('Dar de baja colaboradores','Colaboradores',0),
+    ('Realizar búsquedas','Búsquedas',0),
+    ('Ver historial de actividades','Sistema',1),
+    ('Gestionar usuarios','Sistema',1),
+    ('Configuración','Sistema',1);
+
+-- administrador con los 8 permisos
+insert into PermisosRol values (1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8);
+
+-- operador con 4 de 8
+insert into PermisosRol values (2,1),(2,2),(2,3),(2,5);
+
+insert into TiposAccion values 
+    ('Ingreso','Colaboradores'),
+    ('Actualización','Colaboradores'),
+    ('Cambio de estado','Colaboradores'),
+    ('Búsqueda','Búsquedas'),
+    ('Inicio de sesión','Sesiones'),
+    ('Usuarios','Usuarios');
+
+insert into Configuraciones values 
+    ('SmtpServidor','smtp.gmail.com','Correo','Servidor SMTP'),
+    ('SmtpPuerto','587','Correo','Puerto SMTP'),
+    ('CorreoRemitente','','Correo','Correo que envia los PIN'),
+    ('ClaveAplicacion','','Correo','Clave de aplicacion'),
+    ('PinVencimientoMin','10','Correo','Minutos de vigencia del PIN'),
+    ('PinIntentosMax','3','Correo','Intentos permitidos para el PIN'),
+    ('PassLongitudMinima','8','Seguridad','Longitud minima de la contraseña'),
+    ('PassExigirComplejidad','1','Seguridad','Mayuscula, numero y simbolo'),
+    ('PassCambioPrimerIngreso','1','Seguridad','Pedir cambio de contraseña en el primer ingreso'),
+    ('SesionInactividadActiva','1','Seguridad','Cerrar sesion por inactividad'),
+    ('SesionInactividadMin','15','Seguridad','Minutos de inactividad'),
+    ('BloqueoActivo','1','Seguridad','Bloquear usuario tras intentos fallidos'),
+    ('BloqueoIntentosMax','5','Seguridad','Intentos fallidos antes de bloquear'),
+    ('BloqueoMinutos','15','Seguridad','Minutos de bloqueo'),
+    ('RespaldoCarpeta','C:\Respaldos\Staffly','Respaldo','Carpeta de respaldos'),
+    ('RespaldoAutomatico','1','Respaldo','Respaldo automatico'),
+    ('RespaldoFrecuencia','Cada día, 8:00 a. m.','Respaldo','Frecuencia del respaldo'),
+    ('NotifIngresoColab','1','Notificaciones','Ingreso de colaboradores'),
+    ('NotifActualizacionColab','1','Notificaciones','Actualizacion de colaboradores'),
+    ('NotifCambioEstado','1','Notificaciones','Cambio de estado'),
+    ('NotifSolicitudPass','1','Notificaciones','Solicitudes de contraseña'),
+    ('NotifNuevosUsuarios','1','Notificaciones','Nuevos usuarios'),
+    ('NotifAvisosEmergentes','1','Notificaciones','Mostrar avisos emergentes'),
+    ('NotifSonido','0','Notificaciones','Sonido de notificacion'),
+    ('PrimerUsoCompletado','0','Sistema','1 cuando termina el asistente inicial'),
+    ('VersionApp','1.0.0','Sistema','Version de Staffly');
+go

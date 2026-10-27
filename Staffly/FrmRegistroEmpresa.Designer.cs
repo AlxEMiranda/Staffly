@@ -28,454 +28,497 @@
         /// </summary>
         private void InitializeComponent()
         {
-            this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
-            this.customTitleBar1 = new Staffly.Componentes.CustomTitleBar();
-            this.panel1 = new System.Windows.Forms.Panel();
-            this.tableLayoutPanel2 = new System.Windows.Forms.TableLayoutPanel();
-            this.tableLayoutPanel6 = new System.Windows.Forms.TableLayoutPanel();
-            this.roundedButton1 = new Staffly.Componentes.RoundedButton();
-            this.roundedButton2 = new Staffly.Componentes.RoundedButton();
-            this.tableLayoutPanel3 = new System.Windows.Forms.TableLayoutPanel();
-            this.label1 = new System.Windows.Forms.Label();
-            this.label2 = new System.Windows.Forms.Label();
-            this.requiredLabel1 = new Staffly.Componentes.RequiredLabel();
-            this.customTextBox1 = new Staffly.Componentes.CustomTextBox();
-            this.tableLayoutPanel4 = new System.Windows.Forms.TableLayoutPanel();
-            this.requiredLabel2 = new Staffly.Componentes.RequiredLabel();
-            this.requiredLabel3 = new Staffly.Componentes.RequiredLabel();
-            this.customTextBox2 = new Staffly.Componentes.CustomTextBox();
-            this.customTextBox3 = new Staffly.Componentes.CustomTextBox();
-            this.tableLayoutPanel5 = new System.Windows.Forms.TableLayoutPanel();
-            this.requiredLabel4 = new Staffly.Componentes.RequiredLabel();
-            this.requiredLabel5 = new Staffly.Componentes.RequiredLabel();
-            this.customTextBox4 = new Staffly.Componentes.CustomTextBox();
-            this.customTextBox5 = new Staffly.Componentes.CustomTextBox();
-            this.requiredLabel6 = new Staffly.Componentes.RequiredLabel();
-            this.customTextBox6 = new Staffly.Componentes.CustomTextBox();
-            this.loginHeroPanel1 = new Staffly.Componentes.LoginHeroPanel();
-            this.tableLayoutPanel1.SuspendLayout();
-            this.panel1.SuspendLayout();
-            this.tableLayoutPanel2.SuspendLayout();
-            this.tableLayoutPanel6.SuspendLayout();
-            this.tableLayoutPanel3.SuspendLayout();
-            this.tableLayoutPanel4.SuspendLayout();
-            this.tableLayoutPanel5.SuspendLayout();
-            this.SuspendLayout();
+            tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
+            customTitleBar1 = new Staffly.Componentes.CustomTitleBar();
+            panel1 = new System.Windows.Forms.Panel();
+            tableLayoutPanel2 = new System.Windows.Forms.TableLayoutPanel();
+            tableLayoutPanel6 = new System.Windows.Forms.TableLayoutPanel();
+            btnSiguiente = new Staffly.Componentes.RoundedButton();
+            btnAtras = new Staffly.Componentes.RoundedButton();
+            tableLayoutPanel3 = new System.Windows.Forms.TableLayoutPanel();
+            label1 = new System.Windows.Forms.Label();
+            label2 = new System.Windows.Forms.Label();
+            requiredLabel1 = new Staffly.Componentes.RequiredLabel();
+            txtNombreEmpresa = new Staffly.Componentes.CustomTextBox();
+            tableLayoutPanel4 = new System.Windows.Forms.TableLayoutPanel();
+            requiredLabel2 = new Staffly.Componentes.RequiredLabel();
+            requiredLabel3 = new Staffly.Componentes.RequiredLabel();
+            txtNIT = new Staffly.Componentes.CustomTextBox();
+            txtNRC = new Staffly.Componentes.CustomTextBox();
+            tableLayoutPanel5 = new System.Windows.Forms.TableLayoutPanel();
+            requiredLabel4 = new Staffly.Componentes.RequiredLabel();
+            requiredLabel5 = new Staffly.Componentes.RequiredLabel();
+            txtCorreo = new Staffly.Componentes.CustomTextBox();
+            txtTelefono = new Staffly.Componentes.CustomTextBox();
+            requiredLabel6 = new Staffly.Componentes.RequiredLabel();
+            txtDireccion = new Staffly.Componentes.CustomTextBox();
+            loginHeroPanel1 = new Staffly.Componentes.LoginHeroPanel();
+            tableLayoutPanel1.SuspendLayout();
+            panel1.SuspendLayout();
+            tableLayoutPanel2.SuspendLayout();
+            tableLayoutPanel6.SuspendLayout();
+            tableLayoutPanel3.SuspendLayout();
+            tableLayoutPanel4.SuspendLayout();
+            tableLayoutPanel5.SuspendLayout();
+            SuspendLayout();
             // 
             // tableLayoutPanel1
             // 
-            this.tableLayoutPanel1.ColumnCount = 2;
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 324F));
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel1.Controls.Add(this.customTitleBar1, 0, 0);
-            this.tableLayoutPanel1.Controls.Add(this.panel1, 1, 1);
-            this.tableLayoutPanel1.Controls.Add(this.loginHeroPanel1, 0, 1);
-            this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel1.Location = new System.Drawing.Point(0, 0);
-            this.tableLayoutPanel1.Margin = new System.Windows.Forms.Padding(0);
-            this.tableLayoutPanel1.Name = "tableLayoutPanel1";
-            this.tableLayoutPanel1.RowCount = 2;
-            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
-            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel1.Size = new System.Drawing.Size(918, 561);
-            this.tableLayoutPanel1.TabIndex = 0;
+            tableLayoutPanel1.ColumnCount = 2;
+            tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 378F));
+            tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            tableLayoutPanel1.Controls.Add(customTitleBar1, 0, 0);
+            tableLayoutPanel1.Controls.Add(panel1, 1, 1);
+            tableLayoutPanel1.Controls.Add(loginHeroPanel1, 0, 1);
+            tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
+            tableLayoutPanel1.Location = new System.Drawing.Point(0, 0);
+            tableLayoutPanel1.Margin = new System.Windows.Forms.Padding(0);
+            tableLayoutPanel1.Name = "tableLayoutPanel1";
+            tableLayoutPanel1.RowCount = 2;
+            tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 35F));
+            tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            tableLayoutPanel1.Size = new System.Drawing.Size(1071, 647);
+            tableLayoutPanel1.TabIndex = 0;
             // 
             // customTitleBar1
             // 
-            this.customTitleBar1.BackColor = System.Drawing.Color.WhiteSmoke;
-            this.customTitleBar1.ButtonHoverColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(230)))), ((int)(((byte)(218)))));
-            this.tableLayoutPanel1.SetColumnSpan(this.customTitleBar1, 2);
-            this.customTitleBar1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.customTitleBar1.DotColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(158)))), ((int)(((byte)(27)))));
-            this.customTitleBar1.FormRadius = 15;
-            this.customTitleBar1.Location = new System.Drawing.Point(0, 0);
-            this.customTitleBar1.Margin = new System.Windows.Forms.Padding(0);
-            this.customTitleBar1.Name = "customTitleBar1";
-            this.customTitleBar1.ShowCloseButton = true;
-            this.customTitleBar1.ShowMaximizeButton = true;
-            this.customTitleBar1.ShowMinimizeButton = true;
-            this.customTitleBar1.Size = new System.Drawing.Size(918, 30);
-            this.customTitleBar1.TabIndex = 0;
+            customTitleBar1.BackColor = System.Drawing.Color.WhiteSmoke;
+            customTitleBar1.ButtonHoverColor = System.Drawing.Color.FromArgb(235, 230, 218);
+            tableLayoutPanel1.SetColumnSpan(customTitleBar1, 2);
+            customTitleBar1.Dock = System.Windows.Forms.DockStyle.Fill;
+            customTitleBar1.DotColor = System.Drawing.Color.FromArgb(245, 158, 27);
+            customTitleBar1.FormRadius = 15;
+            customTitleBar1.Location = new System.Drawing.Point(0, 0);
+            customTitleBar1.Margin = new System.Windows.Forms.Padding(0);
+            customTitleBar1.Name = "customTitleBar1";
+            customTitleBar1.ShowCloseButton = true;
+            customTitleBar1.ShowMaximizeButton = true;
+            customTitleBar1.ShowMinimizeButton = true;
+            customTitleBar1.Size = new System.Drawing.Size(1071, 35);
+            customTitleBar1.TabIndex = 0;
             // 
             // panel1
             // 
-            this.panel1.BackColor = System.Drawing.Color.White;
-            this.panel1.Controls.Add(this.tableLayoutPanel2);
-            this.panel1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panel1.Location = new System.Drawing.Point(324, 30);
-            this.panel1.Margin = new System.Windows.Forms.Padding(0);
-            this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(594, 531);
-            this.panel1.TabIndex = 1;
+            panel1.BackColor = System.Drawing.Color.White;
+            panel1.Controls.Add(tableLayoutPanel2);
+            panel1.Dock = System.Windows.Forms.DockStyle.Fill;
+            panel1.Location = new System.Drawing.Point(378, 35);
+            panel1.Margin = new System.Windows.Forms.Padding(0);
+            panel1.Name = "panel1";
+            panel1.Size = new System.Drawing.Size(693, 612);
+            panel1.TabIndex = 1;
             // 
             // tableLayoutPanel2
             // 
-            this.tableLayoutPanel2.ColumnCount = 1;
-            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel2.Controls.Add(this.tableLayoutPanel6, 0, 7);
-            this.tableLayoutPanel2.Controls.Add(this.tableLayoutPanel3, 0, 0);
-            this.tableLayoutPanel2.Controls.Add(this.requiredLabel1, 0, 1);
-            this.tableLayoutPanel2.Controls.Add(this.customTextBox1, 0, 2);
-            this.tableLayoutPanel2.Controls.Add(this.tableLayoutPanel4, 0, 3);
-            this.tableLayoutPanel2.Controls.Add(this.tableLayoutPanel5, 0, 4);
-            this.tableLayoutPanel2.Controls.Add(this.requiredLabel6, 0, 5);
-            this.tableLayoutPanel2.Controls.Add(this.customTextBox6, 0, 6);
-            this.tableLayoutPanel2.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel2.Location = new System.Drawing.Point(0, 0);
-            this.tableLayoutPanel2.Margin = new System.Windows.Forms.Padding(0);
-            this.tableLayoutPanel2.Name = "tableLayoutPanel2";
-            this.tableLayoutPanel2.Padding = new System.Windows.Forms.Padding(65, 50, 65, 40);
-            this.tableLayoutPanel2.RowCount = 9;
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel2.Size = new System.Drawing.Size(594, 531);
-            this.tableLayoutPanel2.TabIndex = 0;
+            tableLayoutPanel2.ColumnCount = 1;
+            tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            tableLayoutPanel2.Controls.Add(tableLayoutPanel6, 0, 7);
+            tableLayoutPanel2.Controls.Add(tableLayoutPanel3, 0, 0);
+            tableLayoutPanel2.Controls.Add(requiredLabel1, 0, 1);
+            tableLayoutPanel2.Controls.Add(txtNombreEmpresa, 0, 2);
+            tableLayoutPanel2.Controls.Add(tableLayoutPanel4, 0, 3);
+            tableLayoutPanel2.Controls.Add(tableLayoutPanel5, 0, 4);
+            tableLayoutPanel2.Controls.Add(requiredLabel6, 0, 5);
+            tableLayoutPanel2.Controls.Add(txtDireccion, 0, 6);
+            tableLayoutPanel2.Dock = System.Windows.Forms.DockStyle.Fill;
+            tableLayoutPanel2.Location = new System.Drawing.Point(0, 0);
+            tableLayoutPanel2.Margin = new System.Windows.Forms.Padding(0);
+            tableLayoutPanel2.Name = "tableLayoutPanel2";
+            tableLayoutPanel2.Padding = new System.Windows.Forms.Padding(76, 58, 76, 46);
+            tableLayoutPanel2.RowCount = 9;
+            tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel2.Size = new System.Drawing.Size(693, 612);
+            tableLayoutPanel2.TabIndex = 0;
             // 
             // tableLayoutPanel6
             // 
-            this.tableLayoutPanel6.Anchor = System.Windows.Forms.AnchorStyles.None;
-            this.tableLayoutPanel6.ColumnCount = 2;
-            this.tableLayoutPanel6.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 64.22414F));
-            this.tableLayoutPanel6.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 35.77586F));
-            this.tableLayoutPanel6.Controls.Add(this.roundedButton1, 1, 0);
-            this.tableLayoutPanel6.Controls.Add(this.roundedButton2, 0, 0);
-            this.tableLayoutPanel6.Location = new System.Drawing.Point(65, 432);
-            this.tableLayoutPanel6.Margin = new System.Windows.Forms.Padding(0, 20, 0, 0);
-            this.tableLayoutPanel6.Name = "tableLayoutPanel6";
-            this.tableLayoutPanel6.RowCount = 1;
-            this.tableLayoutPanel6.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel6.Size = new System.Drawing.Size(464, 47);
-            this.tableLayoutPanel6.TabIndex = 7;
+            tableLayoutPanel6.Anchor = System.Windows.Forms.AnchorStyles.None;
+            tableLayoutPanel6.ColumnCount = 2;
+            tableLayoutPanel6.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 64.22414F));
+            tableLayoutPanel6.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 35.77586F));
+            tableLayoutPanel6.Controls.Add(btnSiguiente, 1, 0);
+            tableLayoutPanel6.Controls.Add(btnAtras, 0, 0);
+            tableLayoutPanel6.Location = new System.Drawing.Point(76, 494);
+            tableLayoutPanel6.Margin = new System.Windows.Forms.Padding(0, 23, 0, 0);
+            tableLayoutPanel6.Name = "tableLayoutPanel6";
+            tableLayoutPanel6.RowCount = 1;
+            tableLayoutPanel6.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel6.Size = new System.Drawing.Size(541, 54);
+            tableLayoutPanel6.TabIndex = 7;
             // 
-            // roundedButton1
+            // btnSiguiente
             // 
-            this.roundedButton1.Anchor = System.Windows.Forms.AnchorStyles.Right;
-            this.roundedButton1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(183)))), ((int)(((byte)(49)))));
-            this.roundedButton1.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(233)))), ((int)(((byte)(230)))), ((int)(((byte)(222)))));
-            this.roundedButton1.BorderRadius = 25;
-            this.roundedButton1.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.roundedButton1.FlatAppearance.BorderSize = 0;
-            this.roundedButton1.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.roundedButton1.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
-            this.roundedButton1.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(31)))), ((int)(((byte)(29)))), ((int)(((byte)(26)))));
-            this.roundedButton1.HoverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(217)))), ((int)(((byte)(154)))), ((int)(((byte)(20)))));
-            this.roundedButton1.Location = new System.Drawing.Point(331, 3);
-            this.roundedButton1.Name = "roundedButton1";
-            this.roundedButton1.NormalBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(183)))), ((int)(((byte)(49)))));
-            this.roundedButton1.PressedBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(184)))), ((int)(((byte)(138)))), ((int)(((byte)(16)))));
-            this.roundedButton1.Size = new System.Drawing.Size(130, 45);
-            this.roundedButton1.TabIndex = 0;
-            this.roundedButton1.Text = "Siguiente";
-            this.roundedButton1.UseVisualStyleBackColor = false;
+            btnSiguiente.Anchor = System.Windows.Forms.AnchorStyles.Right;
+            btnSiguiente.BackColor = System.Drawing.Color.FromArgb(245, 183, 49);
+            btnSiguiente.BorderColor = System.Drawing.Color.FromArgb(233, 230, 222);
+            btnSiguiente.BorderRadius = 25;
+            btnSiguiente.Cursor = System.Windows.Forms.Cursors.Hand;
+            btnSiguiente.FlatAppearance.BorderSize = 0;
+            btnSiguiente.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnSiguiente.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            btnSiguiente.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
+            btnSiguiente.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
+            btnSiguiente.Location = new System.Drawing.Point(385, 3);
+            btnSiguiente.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            btnSiguiente.Name = "btnSiguiente";
+            btnSiguiente.NormalBackColor = System.Drawing.Color.FromArgb(245, 183, 49);
+            btnSiguiente.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
+            btnSiguiente.Size = new System.Drawing.Size(152, 52);
+            btnSiguiente.TabIndex = 0;
+            btnSiguiente.Text = "Siguiente";
+            btnSiguiente.UseVisualStyleBackColor = false;
+            btnSiguiente.Click += btnSiguiente_Click;
             // 
-            // roundedButton2
+            // btnAtras
             // 
-            this.roundedButton2.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.roundedButton2.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(183)))), ((int)(((byte)(49)))));
-            this.roundedButton2.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(233)))), ((int)(((byte)(230)))), ((int)(((byte)(222)))));
-            this.roundedButton2.BorderRadius = 25;
-            this.roundedButton2.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.roundedButton2.FlatAppearance.BorderSize = 0;
-            this.roundedButton2.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.roundedButton2.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
-            this.roundedButton2.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(31)))), ((int)(((byte)(29)))), ((int)(((byte)(26)))));
-            this.roundedButton2.HoverBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(217)))), ((int)(((byte)(154)))), ((int)(((byte)(20)))));
-            this.roundedButton2.Location = new System.Drawing.Point(3, 3);
-            this.roundedButton2.Name = "roundedButton2";
-            this.roundedButton2.NormalBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(183)))), ((int)(((byte)(49)))));
-            this.roundedButton2.PressedBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(184)))), ((int)(((byte)(138)))), ((int)(((byte)(16)))));
-            this.roundedButton2.Size = new System.Drawing.Size(130, 45);
-            this.roundedButton2.TabIndex = 1;
-            this.roundedButton2.Text = "Atrás";
-            this.roundedButton2.UseVisualStyleBackColor = false;
+            btnAtras.Anchor = System.Windows.Forms.AnchorStyles.Left;
+            btnAtras.BackColor = System.Drawing.Color.FromArgb(245, 183, 49);
+            btnAtras.BorderColor = System.Drawing.Color.FromArgb(233, 230, 222);
+            btnAtras.BorderRadius = 25;
+            btnAtras.Cursor = System.Windows.Forms.Cursors.Hand;
+            btnAtras.FlatAppearance.BorderSize = 0;
+            btnAtras.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnAtras.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+            btnAtras.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
+            btnAtras.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
+            btnAtras.Location = new System.Drawing.Point(4, 3);
+            btnAtras.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            btnAtras.Name = "btnAtras";
+            btnAtras.NormalBackColor = System.Drawing.Color.FromArgb(245, 183, 49);
+            btnAtras.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
+            btnAtras.Size = new System.Drawing.Size(152, 52);
+            btnAtras.TabIndex = 1;
+            btnAtras.Text = "Atrás";
+            btnAtras.UseVisualStyleBackColor = false;
+            btnAtras.Click += btnAtras_Click;
             // 
             // tableLayoutPanel3
             // 
-            this.tableLayoutPanel3.ColumnCount = 1;
-            this.tableLayoutPanel3.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel3.Controls.Add(this.label1, 0, 0);
-            this.tableLayoutPanel3.Controls.Add(this.label2, 0, 1);
-            this.tableLayoutPanel3.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel3.Location = new System.Drawing.Point(65, 50);
-            this.tableLayoutPanel3.Margin = new System.Windows.Forms.Padding(0);
-            this.tableLayoutPanel3.Name = "tableLayoutPanel3";
-            this.tableLayoutPanel3.RowCount = 2;
-            this.tableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel3.Size = new System.Drawing.Size(464, 62);
-            this.tableLayoutPanel3.TabIndex = 0;
+            tableLayoutPanel3.ColumnCount = 1;
+            tableLayoutPanel3.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            tableLayoutPanel3.Controls.Add(label1, 0, 0);
+            tableLayoutPanel3.Controls.Add(label2, 0, 1);
+            tableLayoutPanel3.Dock = System.Windows.Forms.DockStyle.Fill;
+            tableLayoutPanel3.Location = new System.Drawing.Point(76, 58);
+            tableLayoutPanel3.Margin = new System.Windows.Forms.Padding(0);
+            tableLayoutPanel3.Name = "tableLayoutPanel3";
+            tableLayoutPanel3.RowCount = 2;
+            tableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel3.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel3.Size = new System.Drawing.Size(541, 72);
+            tableLayoutPanel3.TabIndex = 0;
             // 
             // label1
             // 
-            this.label1.AutoSize = true;
-            this.label1.Font = new System.Drawing.Font("Segoe UI", 21F, System.Drawing.FontStyle.Bold);
-            this.label1.Location = new System.Drawing.Point(0, 0);
-            this.label1.Margin = new System.Windows.Forms.Padding(0);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(283, 38);
-            this.label1.TabIndex = 0;
-            this.label1.Text = "Datos de la empresa";
+            label1.AutoSize = true;
+            label1.Font = new System.Drawing.Font("Segoe UI", 21F, System.Drawing.FontStyle.Bold);
+            label1.Location = new System.Drawing.Point(0, 0);
+            label1.Margin = new System.Windows.Forms.Padding(0);
+            label1.Name = "label1";
+            label1.Size = new System.Drawing.Size(283, 38);
+            label1.TabIndex = 0;
+            label1.Text = "Datos de la empresa";
             // 
             // label2
             // 
-            this.label2.AutoSize = true;
-            this.label2.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold);
-            this.label2.Location = new System.Drawing.Point(0, 38);
-            this.label2.Margin = new System.Windows.Forms.Padding(0);
-            this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(341, 17);
-            this.label2.TabIndex = 1;
-            this.label2.Text = "Esta información aparecerá en los reportes y en la app.";
+            label2.AutoSize = true;
+            label2.Font = new System.Drawing.Font("Segoe UI Semibold", 9.5F, System.Drawing.FontStyle.Bold);
+            label2.Location = new System.Drawing.Point(0, 38);
+            label2.Margin = new System.Windows.Forms.Padding(0);
+            label2.Name = "label2";
+            label2.Size = new System.Drawing.Size(341, 17);
+            label2.TabIndex = 1;
+            label2.Text = "Esta información aparecerá en los reportes y en la app.";
             // 
             // requiredLabel1
             // 
-            this.requiredLabel1.AsteriskColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(59)))), ((int)(((byte)(62)))));
-            this.requiredLabel1.AutoSize = true;
-            this.requiredLabel1.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.requiredLabel1.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(40)))), ((int)(((byte)(40)))), ((int)(((byte)(40)))));
-            this.requiredLabel1.Location = new System.Drawing.Point(65, 142);
-            this.requiredLabel1.Margin = new System.Windows.Forms.Padding(0, 30, 0, 0);
-            this.requiredLabel1.Name = "requiredLabel1";
-            this.requiredLabel1.Padding = new System.Windows.Forms.Padding(0, 0, 8, 0);
-            this.requiredLabel1.Size = new System.Drawing.Size(168, 17);
-            this.requiredLabel1.TabIndex = 1;
-            this.requiredLabel1.Text = "Nombre de la empresa";
+            requiredLabel1.AsteriskColor = System.Drawing.Color.FromArgb(215, 59, 62);
+            requiredLabel1.AutoSize = true;
+            requiredLabel1.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            requiredLabel1.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            requiredLabel1.Location = new System.Drawing.Point(76, 165);
+            requiredLabel1.Margin = new System.Windows.Forms.Padding(0, 35, 0, 0);
+            requiredLabel1.Name = "requiredLabel1";
+            requiredLabel1.Padding = new System.Windows.Forms.Padding(0, 0, 9, 0);
+            requiredLabel1.Size = new System.Drawing.Size(169, 17);
+            requiredLabel1.TabIndex = 1;
+            requiredLabel1.Text = "Nombre de la empresa";
             // 
-            // customTextBox1
+            // txtNombreEmpresa
             // 
-            this.customTextBox1.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.customTextBox1.BackColor = System.Drawing.Color.Transparent;
-            this.customTextBox1.BackColorFocus = System.Drawing.Color.White;
-            this.customTextBox1.BorderColorFocus = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox1.GlowColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox1.GlowSize = 3;
-            this.customTextBox1.Location = new System.Drawing.Point(65, 159);
-            this.customTextBox1.Margin = new System.Windows.Forms.Padding(0);
-            this.customTextBox1.Name = "customTextBox1";
-            this.customTextBox1.PlaceholderText = "";
-            this.customTextBox1.Size = new System.Drawing.Size(464, 43);
-            this.customTextBox1.TabIndex = 4;
+            txtNombreEmpresa.Anchor = System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            txtNombreEmpresa.BackColor = System.Drawing.Color.Transparent;
+            txtNombreEmpresa.BackColorFocus = System.Drawing.Color.White;
+            txtNombreEmpresa.BorderColorFocus = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtNombreEmpresa.GlowColor = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtNombreEmpresa.GlowSize = 3;
+            txtNombreEmpresa.InputMask = "";
+            txtNombreEmpresa.Location = new System.Drawing.Point(76, 182);
+            txtNombreEmpresa.Margin = new System.Windows.Forms.Padding(0);
+            txtNombreEmpresa.Name = "txtNombreEmpresa";
+            txtNombreEmpresa.PlaceholderText = "";
+            txtNombreEmpresa.ReadOnly = false;
+            txtNombreEmpresa.ReadOnlyBackColor = System.Drawing.Color.FromArgb(245, 245, 245);
+            txtNombreEmpresa.ReadOnlyBorderColor = System.Drawing.Color.FromArgb(210, 210, 210);
+            txtNombreEmpresa.ReadOnlyForeColor = System.Drawing.Color.FromArgb(120, 120, 120);
+            txtNombreEmpresa.Size = new System.Drawing.Size(541, 50);
+            txtNombreEmpresa.TabIndex = 4;
+            txtNombreEmpresa.KeyPress += txtNombreEmpresa_KeyPress;
             // 
             // tableLayoutPanel4
             // 
-            this.tableLayoutPanel4.ColumnCount = 2;
-            this.tableLayoutPanel4.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel4.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel4.Controls.Add(this.requiredLabel2, 0, 0);
-            this.tableLayoutPanel4.Controls.Add(this.requiredLabel3, 1, 0);
-            this.tableLayoutPanel4.Controls.Add(this.customTextBox2, 0, 1);
-            this.tableLayoutPanel4.Controls.Add(this.customTextBox3, 1, 1);
-            this.tableLayoutPanel4.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel4.Location = new System.Drawing.Point(65, 210);
-            this.tableLayoutPanel4.Margin = new System.Windows.Forms.Padding(0, 8, 0, 0);
-            this.tableLayoutPanel4.Name = "tableLayoutPanel4";
-            this.tableLayoutPanel4.RowCount = 2;
-            this.tableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel4.Size = new System.Drawing.Size(464, 65);
-            this.tableLayoutPanel4.TabIndex = 2;
+            tableLayoutPanel4.ColumnCount = 2;
+            tableLayoutPanel4.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            tableLayoutPanel4.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            tableLayoutPanel4.Controls.Add(requiredLabel2, 0, 0);
+            tableLayoutPanel4.Controls.Add(requiredLabel3, 1, 0);
+            tableLayoutPanel4.Controls.Add(txtNIT, 0, 1);
+            tableLayoutPanel4.Controls.Add(txtNRC, 1, 1);
+            tableLayoutPanel4.Dock = System.Windows.Forms.DockStyle.Fill;
+            tableLayoutPanel4.Location = new System.Drawing.Point(76, 241);
+            tableLayoutPanel4.Margin = new System.Windows.Forms.Padding(0, 9, 0, 0);
+            tableLayoutPanel4.Name = "tableLayoutPanel4";
+            tableLayoutPanel4.RowCount = 2;
+            tableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel4.Size = new System.Drawing.Size(541, 75);
+            tableLayoutPanel4.TabIndex = 2;
             // 
             // requiredLabel2
             // 
-            this.requiredLabel2.AsteriskColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(59)))), ((int)(((byte)(62)))));
-            this.requiredLabel2.AutoSize = true;
-            this.requiredLabel2.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.requiredLabel2.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(40)))), ((int)(((byte)(40)))), ((int)(((byte)(40)))));
-            this.requiredLabel2.Location = new System.Drawing.Point(3, 0);
-            this.requiredLabel2.Name = "requiredLabel2";
-            this.requiredLabel2.Padding = new System.Windows.Forms.Padding(0, 0, 8, 0);
-            this.requiredLabel2.Size = new System.Drawing.Size(50, 17);
-            this.requiredLabel2.TabIndex = 0;
-            this.requiredLabel2.Text = "NIT";
+            requiredLabel2.AsteriskColor = System.Drawing.Color.FromArgb(215, 59, 62);
+            requiredLabel2.AutoSize = true;
+            requiredLabel2.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            requiredLabel2.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            requiredLabel2.Location = new System.Drawing.Point(4, 0);
+            requiredLabel2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            requiredLabel2.Name = "requiredLabel2";
+            requiredLabel2.Padding = new System.Windows.Forms.Padding(0, 0, 9, 0);
+            requiredLabel2.Size = new System.Drawing.Size(51, 17);
+            requiredLabel2.TabIndex = 0;
+            requiredLabel2.Text = "NIT";
             // 
             // requiredLabel3
             // 
-            this.requiredLabel3.AsteriskColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(59)))), ((int)(((byte)(62)))));
-            this.requiredLabel3.AutoSize = true;
-            this.requiredLabel3.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.requiredLabel3.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(40)))), ((int)(((byte)(40)))), ((int)(((byte)(40)))));
-            this.requiredLabel3.Location = new System.Drawing.Point(235, 0);
-            this.requiredLabel3.Name = "requiredLabel3";
-            this.requiredLabel3.Padding = new System.Windows.Forms.Padding(0, 0, 8, 0);
-            this.requiredLabel3.Size = new System.Drawing.Size(54, 17);
-            this.requiredLabel3.TabIndex = 1;
-            this.requiredLabel3.Text = "NRC";
+            requiredLabel3.AsteriskColor = System.Drawing.Color.FromArgb(215, 59, 62);
+            requiredLabel3.AutoSize = true;
+            requiredLabel3.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            requiredLabel3.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            requiredLabel3.Location = new System.Drawing.Point(274, 0);
+            requiredLabel3.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            requiredLabel3.Name = "requiredLabel3";
+            requiredLabel3.Padding = new System.Windows.Forms.Padding(0, 0, 9, 0);
+            requiredLabel3.Size = new System.Drawing.Size(55, 17);
+            requiredLabel3.TabIndex = 1;
+            requiredLabel3.Text = "NRC";
             // 
-            // customTextBox2
+            // txtNIT
             // 
-            this.customTextBox2.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.customTextBox2.BackColor = System.Drawing.Color.Transparent;
-            this.customTextBox2.BackColorFocus = System.Drawing.Color.White;
-            this.customTextBox2.BorderColorFocus = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox2.GlowColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox2.GlowSize = 3;
-            this.customTextBox2.Location = new System.Drawing.Point(0, 19);
-            this.customTextBox2.Margin = new System.Windows.Forms.Padding(0);
-            this.customTextBox2.Name = "customTextBox2";
-            this.customTextBox2.PlaceholderText = "";
-            this.customTextBox2.Size = new System.Drawing.Size(232, 43);
-            this.customTextBox2.TabIndex = 2;
+            txtNIT.Anchor = System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            txtNIT.BackColor = System.Drawing.Color.Transparent;
+            txtNIT.BackColorFocus = System.Drawing.Color.White;
+            txtNIT.BorderColorFocus = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtNIT.GlowColor = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtNIT.GlowSize = 3;
+            txtNIT.InputMask = "0000-0000-000000-000-0";
+            txtNIT.Location = new System.Drawing.Point(0, 21);
+            txtNIT.Margin = new System.Windows.Forms.Padding(0);
+            txtNIT.Name = "txtNIT";
+            txtNIT.PlaceholderText = "";
+            txtNIT.ReadOnly = false;
+            txtNIT.ReadOnlyBackColor = System.Drawing.Color.FromArgb(245, 245, 245);
+            txtNIT.ReadOnlyBorderColor = System.Drawing.Color.FromArgb(210, 210, 210);
+            txtNIT.ReadOnlyForeColor = System.Drawing.Color.FromArgb(120, 120, 120);
+            txtNIT.Size = new System.Drawing.Size(270, 50);
+            txtNIT.TabIndex = 2;
+            txtNIT.KeyPress += txtNIT_KeyPress;
             // 
-            // customTextBox3
+            // txtNRC
             // 
-            this.customTextBox3.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.customTextBox3.BackColor = System.Drawing.Color.Transparent;
-            this.customTextBox3.BackColorFocus = System.Drawing.Color.White;
-            this.customTextBox3.BorderColorFocus = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox3.GlowColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox3.GlowSize = 3;
-            this.customTextBox3.Location = new System.Drawing.Point(232, 19);
-            this.customTextBox3.Margin = new System.Windows.Forms.Padding(0);
-            this.customTextBox3.Name = "customTextBox3";
-            this.customTextBox3.PlaceholderText = "";
-            this.customTextBox3.Size = new System.Drawing.Size(232, 43);
-            this.customTextBox3.TabIndex = 3;
+            txtNRC.Anchor = System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            txtNRC.BackColor = System.Drawing.Color.Transparent;
+            txtNRC.BackColorFocus = System.Drawing.Color.White;
+            txtNRC.BorderColorFocus = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtNRC.GlowColor = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtNRC.GlowSize = 3;
+            txtNRC.InputMask = "000000-0";
+            txtNRC.Location = new System.Drawing.Point(270, 21);
+            txtNRC.Margin = new System.Windows.Forms.Padding(0);
+            txtNRC.Name = "txtNRC";
+            txtNRC.PlaceholderText = "";
+            txtNRC.ReadOnly = false;
+            txtNRC.ReadOnlyBackColor = System.Drawing.Color.FromArgb(245, 245, 245);
+            txtNRC.ReadOnlyBorderColor = System.Drawing.Color.FromArgb(210, 210, 210);
+            txtNRC.ReadOnlyForeColor = System.Drawing.Color.FromArgb(120, 120, 120);
+            txtNRC.Size = new System.Drawing.Size(271, 50);
+            txtNRC.TabIndex = 3;
+            txtNRC.KeyPress += txtNRC_KeyPress;
             // 
             // tableLayoutPanel5
             // 
-            this.tableLayoutPanel5.ColumnCount = 2;
-            this.tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            this.tableLayoutPanel5.Controls.Add(this.requiredLabel4, 0, 0);
-            this.tableLayoutPanel5.Controls.Add(this.requiredLabel5, 1, 0);
-            this.tableLayoutPanel5.Controls.Add(this.customTextBox4, 0, 1);
-            this.tableLayoutPanel5.Controls.Add(this.customTextBox5, 1, 1);
-            this.tableLayoutPanel5.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel5.Location = new System.Drawing.Point(65, 283);
-            this.tableLayoutPanel5.Margin = new System.Windows.Forms.Padding(0, 8, 0, 0);
-            this.tableLayoutPanel5.Name = "tableLayoutPanel5";
-            this.tableLayoutPanel5.RowCount = 2;
-            this.tableLayoutPanel5.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel5.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel5.Size = new System.Drawing.Size(464, 64);
-            this.tableLayoutPanel5.TabIndex = 3;
+            tableLayoutPanel5.ColumnCount = 2;
+            tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            tableLayoutPanel5.Controls.Add(requiredLabel4, 0, 0);
+            tableLayoutPanel5.Controls.Add(requiredLabel5, 1, 0);
+            tableLayoutPanel5.Controls.Add(txtCorreo, 0, 1);
+            tableLayoutPanel5.Controls.Add(txtTelefono, 1, 1);
+            tableLayoutPanel5.Dock = System.Windows.Forms.DockStyle.Fill;
+            tableLayoutPanel5.Location = new System.Drawing.Point(76, 325);
+            tableLayoutPanel5.Margin = new System.Windows.Forms.Padding(0, 9, 0, 0);
+            tableLayoutPanel5.Name = "tableLayoutPanel5";
+            tableLayoutPanel5.RowCount = 2;
+            tableLayoutPanel5.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel5.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            tableLayoutPanel5.Size = new System.Drawing.Size(541, 74);
+            tableLayoutPanel5.TabIndex = 3;
             // 
             // requiredLabel4
             // 
-            this.requiredLabel4.AsteriskColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(59)))), ((int)(((byte)(62)))));
-            this.requiredLabel4.AutoSize = true;
-            this.requiredLabel4.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.requiredLabel4.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(40)))), ((int)(((byte)(40)))), ((int)(((byte)(40)))));
-            this.requiredLabel4.Location = new System.Drawing.Point(3, 0);
-            this.requiredLabel4.Name = "requiredLabel4";
-            this.requiredLabel4.Padding = new System.Windows.Forms.Padding(0, 0, 8, 0);
-            this.requiredLabel4.Size = new System.Drawing.Size(145, 17);
-            this.requiredLabel4.TabIndex = 0;
-            this.requiredLabel4.Text = "Correo de contacto";
+            requiredLabel4.AsteriskColor = System.Drawing.Color.FromArgb(215, 59, 62);
+            requiredLabel4.AutoSize = true;
+            requiredLabel4.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            requiredLabel4.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            requiredLabel4.Location = new System.Drawing.Point(4, 0);
+            requiredLabel4.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            requiredLabel4.Name = "requiredLabel4";
+            requiredLabel4.Padding = new System.Windows.Forms.Padding(0, 0, 9, 0);
+            requiredLabel4.Size = new System.Drawing.Size(146, 17);
+            requiredLabel4.TabIndex = 0;
+            requiredLabel4.Text = "Correo de contacto";
             // 
             // requiredLabel5
             // 
-            this.requiredLabel5.AsteriskColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(59)))), ((int)(((byte)(62)))));
-            this.requiredLabel5.AutoSize = true;
-            this.requiredLabel5.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.requiredLabel5.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(40)))), ((int)(((byte)(40)))), ((int)(((byte)(40)))));
-            this.requiredLabel5.Location = new System.Drawing.Point(235, 0);
-            this.requiredLabel5.Name = "requiredLabel5";
-            this.requiredLabel5.Padding = new System.Windows.Forms.Padding(0, 0, 8, 0);
-            this.requiredLabel5.Size = new System.Drawing.Size(82, 17);
-            this.requiredLabel5.TabIndex = 1;
-            this.requiredLabel5.Text = "Teléfono";
+            requiredLabel5.AsteriskColor = System.Drawing.Color.FromArgb(215, 59, 62);
+            requiredLabel5.AutoSize = true;
+            requiredLabel5.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            requiredLabel5.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            requiredLabel5.Location = new System.Drawing.Point(274, 0);
+            requiredLabel5.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            requiredLabel5.Name = "requiredLabel5";
+            requiredLabel5.Padding = new System.Windows.Forms.Padding(0, 0, 9, 0);
+            requiredLabel5.Size = new System.Drawing.Size(83, 17);
+            requiredLabel5.TabIndex = 1;
+            requiredLabel5.Text = "Teléfono";
             // 
-            // customTextBox4
+            // txtCorreo
             // 
-            this.customTextBox4.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.customTextBox4.BackColor = System.Drawing.Color.Transparent;
-            this.customTextBox4.BackColorFocus = System.Drawing.Color.White;
-            this.customTextBox4.BorderColorFocus = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox4.GlowColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox4.GlowSize = 3;
-            this.customTextBox4.Location = new System.Drawing.Point(0, 19);
-            this.customTextBox4.Margin = new System.Windows.Forms.Padding(0);
-            this.customTextBox4.Name = "customTextBox4";
-            this.customTextBox4.PlaceholderText = "";
-            this.customTextBox4.Size = new System.Drawing.Size(232, 43);
-            this.customTextBox4.TabIndex = 2;
+            txtCorreo.Anchor = System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            txtCorreo.BackColor = System.Drawing.Color.Transparent;
+            txtCorreo.BackColorFocus = System.Drawing.Color.White;
+            txtCorreo.BorderColorFocus = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtCorreo.GlowColor = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtCorreo.GlowSize = 3;
+            txtCorreo.InputMask = "";
+            txtCorreo.Location = new System.Drawing.Point(0, 20);
+            txtCorreo.Margin = new System.Windows.Forms.Padding(0);
+            txtCorreo.Name = "txtCorreo";
+            txtCorreo.PlaceholderText = "";
+            txtCorreo.ReadOnly = false;
+            txtCorreo.ReadOnlyBackColor = System.Drawing.Color.FromArgb(245, 245, 245);
+            txtCorreo.ReadOnlyBorderColor = System.Drawing.Color.FromArgb(210, 210, 210);
+            txtCorreo.ReadOnlyForeColor = System.Drawing.Color.FromArgb(120, 120, 120);
+            txtCorreo.Size = new System.Drawing.Size(270, 50);
+            txtCorreo.TabIndex = 2;
             // 
-            // customTextBox5
+            // txtTelefono
             // 
-            this.customTextBox5.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.customTextBox5.BackColor = System.Drawing.Color.Transparent;
-            this.customTextBox5.BackColorFocus = System.Drawing.Color.White;
-            this.customTextBox5.BorderColorFocus = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox5.GlowColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox5.GlowSize = 3;
-            this.customTextBox5.Location = new System.Drawing.Point(232, 19);
-            this.customTextBox5.Margin = new System.Windows.Forms.Padding(0);
-            this.customTextBox5.Name = "customTextBox5";
-            this.customTextBox5.PlaceholderText = "";
-            this.customTextBox5.Size = new System.Drawing.Size(232, 43);
-            this.customTextBox5.TabIndex = 3;
+            txtTelefono.Anchor = System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            txtTelefono.BackColor = System.Drawing.Color.Transparent;
+            txtTelefono.BackColorFocus = System.Drawing.Color.White;
+            txtTelefono.BorderColorFocus = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtTelefono.GlowColor = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtTelefono.GlowSize = 3;
+            txtTelefono.InputMask = "0000-0000";
+            txtTelefono.Location = new System.Drawing.Point(270, 20);
+            txtTelefono.Margin = new System.Windows.Forms.Padding(0);
+            txtTelefono.Name = "txtTelefono";
+            txtTelefono.PlaceholderText = "";
+            txtTelefono.ReadOnly = false;
+            txtTelefono.ReadOnlyBackColor = System.Drawing.Color.FromArgb(245, 245, 245);
+            txtTelefono.ReadOnlyBorderColor = System.Drawing.Color.FromArgb(210, 210, 210);
+            txtTelefono.ReadOnlyForeColor = System.Drawing.Color.FromArgb(120, 120, 120);
+            txtTelefono.Size = new System.Drawing.Size(271, 50);
+            txtTelefono.TabIndex = 3;
+            txtTelefono.KeyPress += txtTelefono_KeyPress;
             // 
             // requiredLabel6
             // 
-            this.requiredLabel6.AsteriskColor = System.Drawing.Color.FromArgb(((int)(((byte)(215)))), ((int)(((byte)(59)))), ((int)(((byte)(62)))));
-            this.requiredLabel6.AutoSize = true;
-            this.requiredLabel6.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
-            this.requiredLabel6.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(40)))), ((int)(((byte)(40)))), ((int)(((byte)(40)))));
-            this.requiredLabel6.Location = new System.Drawing.Point(65, 355);
-            this.requiredLabel6.Margin = new System.Windows.Forms.Padding(0, 8, 0, 0);
-            this.requiredLabel6.Name = "requiredLabel6";
-            this.requiredLabel6.Padding = new System.Windows.Forms.Padding(0, 0, 8, 0);
-            this.requiredLabel6.Size = new System.Drawing.Size(86, 17);
-            this.requiredLabel6.TabIndex = 8;
-            this.requiredLabel6.Text = "Dirección";
+            requiredLabel6.AsteriskColor = System.Drawing.Color.FromArgb(215, 59, 62);
+            requiredLabel6.AutoSize = true;
+            requiredLabel6.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            requiredLabel6.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            requiredLabel6.Location = new System.Drawing.Point(76, 408);
+            requiredLabel6.Margin = new System.Windows.Forms.Padding(0, 9, 0, 0);
+            requiredLabel6.Name = "requiredLabel6";
+            requiredLabel6.Padding = new System.Windows.Forms.Padding(0, 0, 9, 0);
+            requiredLabel6.Size = new System.Drawing.Size(87, 17);
+            requiredLabel6.TabIndex = 8;
+            requiredLabel6.Text = "Dirección";
             // 
-            // customTextBox6
+            // txtDireccion
             // 
-            this.customTextBox6.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.customTextBox6.BackColor = System.Drawing.Color.Transparent;
-            this.customTextBox6.BackColorFocus = System.Drawing.Color.White;
-            this.customTextBox6.BorderColorFocus = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox6.GlowColor = System.Drawing.Color.FromArgb(((int)(((byte)(242)))), ((int)(((byte)(175)))), ((int)(((byte)(45)))));
-            this.customTextBox6.GlowSize = 3;
-            this.customTextBox6.Location = new System.Drawing.Point(65, 372);
-            this.customTextBox6.Margin = new System.Windows.Forms.Padding(0);
-            this.customTextBox6.Name = "customTextBox6";
-            this.customTextBox6.PlaceholderText = "";
-            this.customTextBox6.Size = new System.Drawing.Size(464, 40);
-            this.customTextBox6.TabIndex = 9;
+            txtDireccion.Anchor = System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            txtDireccion.BackColor = System.Drawing.Color.Transparent;
+            txtDireccion.BackColorFocus = System.Drawing.Color.White;
+            txtDireccion.BorderColorFocus = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtDireccion.GlowColor = System.Drawing.Color.FromArgb(242, 175, 45);
+            txtDireccion.GlowSize = 3;
+            txtDireccion.InputMask = "";
+            txtDireccion.Location = new System.Drawing.Point(76, 425);
+            txtDireccion.Margin = new System.Windows.Forms.Padding(0);
+            txtDireccion.Name = "txtDireccion";
+            txtDireccion.PlaceholderText = "";
+            txtDireccion.ReadOnly = false;
+            txtDireccion.ReadOnlyBackColor = System.Drawing.Color.FromArgb(245, 245, 245);
+            txtDireccion.ReadOnlyBorderColor = System.Drawing.Color.FromArgb(210, 210, 210);
+            txtDireccion.ReadOnlyForeColor = System.Drawing.Color.FromArgb(120, 120, 120);
+            txtDireccion.Size = new System.Drawing.Size(541, 46);
+            txtDireccion.TabIndex = 9;
             // 
             // loginHeroPanel1
             // 
-            this.loginHeroPanel1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(248)))), ((int)(((byte)(222)))));
-            this.loginHeroPanel1.DecorativeCircleColor = System.Drawing.Color.FromArgb(((int)(((byte)(254)))), ((int)(((byte)(237)))), ((int)(((byte)(187)))));
-            this.loginHeroPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.loginHeroPanel1.HeroBackgroundColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(248)))), ((int)(((byte)(222)))));
-            this.loginHeroPanel1.Location = new System.Drawing.Point(0, 30);
-            this.loginHeroPanel1.Margin = new System.Windows.Forms.Padding(0);
-            this.loginHeroPanel1.Name = "loginHeroPanel1";
-            this.loginHeroPanel1.Size = new System.Drawing.Size(324, 531);
-            this.loginHeroPanel1.TabIndex = 2;
+            loginHeroPanel1.BackColor = System.Drawing.Color.FromArgb(255, 248, 222);
+            loginHeroPanel1.DecorativeCircleColor = System.Drawing.Color.FromArgb(254, 237, 187);
+            loginHeroPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
+            loginHeroPanel1.HeroBackgroundColor = System.Drawing.Color.FromArgb(255, 248, 222);
+            loginHeroPanel1.Location = new System.Drawing.Point(0, 35);
+            loginHeroPanel1.Margin = new System.Windows.Forms.Padding(0);
+            loginHeroPanel1.Name = "loginHeroPanel1";
+            loginHeroPanel1.Size = new System.Drawing.Size(378, 612);
+            loginHeroPanel1.TabIndex = 2;
             // 
             // FrmRegistroEmpresa
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(918, 561);
-            this.Controls.Add(this.tableLayoutPanel1);
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
-            this.Name = "FrmRegistroEmpresa";
-            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "FrmRegistroEmpresa";
-            this.tableLayoutPanel1.ResumeLayout(false);
-            this.panel1.ResumeLayout(false);
-            this.tableLayoutPanel2.ResumeLayout(false);
-            this.tableLayoutPanel2.PerformLayout();
-            this.tableLayoutPanel6.ResumeLayout(false);
-            this.tableLayoutPanel3.ResumeLayout(false);
-            this.tableLayoutPanel3.PerformLayout();
-            this.tableLayoutPanel4.ResumeLayout(false);
-            this.tableLayoutPanel4.PerformLayout();
-            this.tableLayoutPanel5.ResumeLayout(false);
-            this.tableLayoutPanel5.PerformLayout();
-            this.ResumeLayout(false);
+            AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
+            AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            ClientSize = new System.Drawing.Size(1071, 647);
+            Controls.Add(tableLayoutPanel1);
+            FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
+            Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            Name = "FrmRegistroEmpresa";
+            StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            Text = "FrmRegistroEmpresa";
+            tableLayoutPanel1.ResumeLayout(false);
+            panel1.ResumeLayout(false);
+            tableLayoutPanel2.ResumeLayout(false);
+            tableLayoutPanel2.PerformLayout();
+            tableLayoutPanel6.ResumeLayout(false);
+            tableLayoutPanel3.ResumeLayout(false);
+            tableLayoutPanel3.PerformLayout();
+            tableLayoutPanel4.ResumeLayout(false);
+            tableLayoutPanel4.PerformLayout();
+            tableLayoutPanel5.ResumeLayout(false);
+            tableLayoutPanel5.PerformLayout();
+            ResumeLayout(false);
 
         }
 
@@ -490,21 +533,21 @@
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel4;
         private Componentes.RequiredLabel requiredLabel2;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel6;
-        private Componentes.CustomTextBox customTextBox1;
+        private Componentes.CustomTextBox txtNombreEmpresa;
         private Componentes.RequiredLabel requiredLabel3;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel5;
         private Componentes.RequiredLabel requiredLabel4;
         private Componentes.RequiredLabel requiredLabel5;
         private Componentes.RequiredLabel requiredLabel6;
-        private Componentes.CustomTextBox customTextBox2;
-        private Componentes.CustomTextBox customTextBox3;
-        private Componentes.CustomTextBox customTextBox4;
-        private Componentes.CustomTextBox customTextBox5;
+        private Componentes.CustomTextBox txtNIT;
+        private Componentes.CustomTextBox txtNRC;
+        private Componentes.CustomTextBox txtCorreo;
+        private Componentes.CustomTextBox txtTelefono;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.Label label2;
-        private Componentes.RoundedButton roundedButton1;
-        private Componentes.RoundedButton roundedButton2;
-        private Componentes.CustomTextBox customTextBox6;
+        private Componentes.RoundedButton btnSiguiente;
+        private Componentes.RoundedButton btnAtras;
+        private Componentes.CustomTextBox txtDireccion;
         private Componentes.LoginHeroPanel loginHeroPanel1;
     }
 }

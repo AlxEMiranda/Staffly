@@ -51,6 +51,7 @@ C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\bin\Debug\
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\bin\Debug\net8.0-windows\Controlador.pdb
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\bin\Debug\net8.0-windows\Modelo.pdb
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Vista.csproj.AssemblyReference.cache
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.Componentes.CustomTextBox.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmBienvenida.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmColaboradores.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmConexion.resources
