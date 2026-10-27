@@ -145,12 +145,10 @@ namespace Staffly
 
         private void lblOlvidasteContrasena_Click(object sender, EventArgs e)
         {
-            MessageBox.Show("La funcionalidad de recuperación de contraseña estará disponible próximamente.\nContacte al administrador del sistema.",
-                         "Información", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-            // Cuando tengas el formulario de recuperación, descomenta la siguiente línea:
-            // FrmRecuperarContrasena frmRecuperar = new FrmRecuperarContrasena();
-            // frmRecuperar.Show();
+            this.Hide(); // Oculta el formulario de inicio de sesión
+            FrmRecuperarCorreo frmRecuperar = new FrmRecuperarCorreo();
+            frmRecuperar.Show();
         }
 
         private void txtUsuario_KeyPress(object sender, KeyPressEventArgs e)

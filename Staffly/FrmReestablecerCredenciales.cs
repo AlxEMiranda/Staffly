@@ -82,24 +82,20 @@ namespace Staffly
                     case 0:
                         // ÉXITO
                         MessageBox.Show("¡Contraseña actualizada exitosamente!\n\n" +
-                                        "Ahora podrá ingresar al sistema con su nueva contraseña.",
+                                        "Por favor, inicie sesión nuevamente con su nueva contraseña.",
                                         "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                         // Limpiar campos
                         LimpiarCampos();
 
-                        // Si venía del login (DebeCambiarClave), abrir el menú principal
-                        if (!ControllerLogin.DebeCambiarClave)
-                        {
-                            FrmContenedor frmMenu = new FrmContenedor();
-                            frmMenu.Show();
-                            this.Hide();
-                        }
-                        else
-                        {
-                            // Si fue desde otra ruta, simplemente cerrar
-                            this.Hide();
-                        }
+                        // Limpiar el estado de los controladores para evitar datos residuales
+                        ControllerReestablecerCredenciales.LimpiarEstado();
+                        ControllerLogin.CerrarSesion();
+
+                        // Redirigir al Login para que inicie sesión con la nueva contraseña
+                        FrmLogin frmLogin = new FrmLogin();
+                        frmLogin.Show();
+                        this.Close();
                         break;
                 }
             }

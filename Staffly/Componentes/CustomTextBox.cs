@@ -148,7 +148,6 @@ namespace Staffly.Componentes
             this.BackColor = Color.Transparent;
             this.Cursor = Cursors.IBeam;
 
-            // CAMBIO: Inicializamos como MaskedTextBox
             textBoxInput = new MaskedTextBox
             {
                 BorderStyle = BorderStyle.None,
@@ -162,6 +161,8 @@ namespace Staffly.Componentes
             textBoxInput.Enter += TextBoxInput_Enter;
             textBoxInput.Leave += TextBoxInput_Leave;
             textBoxInput.TextChanged += TextBoxInput_TextChanged;
+            // NO agregues nada más aquí
+
             this.Controls.Add(textBoxInput);
             AjustarTextBox();
         }

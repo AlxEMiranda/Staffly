@@ -185,14 +185,14 @@
             txtConfirmarContrasena.Location = new System.Drawing.Point(0, 17);
             txtConfirmarContrasena.Margin = new System.Windows.Forms.Padding(0);
             txtConfirmarContrasena.Name = "txtConfirmarContrasena";
-            txtConfirmarContrasena.PlaceholderText = "";
+            txtConfirmarContrasena.PlaceholderText = "Confirma la contraseña";
             txtConfirmarContrasena.ReadOnly = false;
             txtConfirmarContrasena.ReadOnlyBackColor = System.Drawing.Color.FromArgb(245, 245, 245);
             txtConfirmarContrasena.ReadOnlyBorderColor = System.Drawing.Color.FromArgb(210, 210, 210);
             txtConfirmarContrasena.ReadOnlyForeColor = System.Drawing.Color.FromArgb(120, 120, 120);
             txtConfirmarContrasena.Size = new System.Drawing.Size(417, 58);
             txtConfirmarContrasena.TabIndex = 2;
-            txtConfirmarContrasena.UseSystemPasswordChar = false;
+            txtConfirmarContrasena.UseSystemPasswordChar = true;
             txtConfirmarContrasena.KeyPress += txtConfirmarContrasena_KeyPress;
             // 
             // tableLayoutPanel5
@@ -239,14 +239,14 @@
             txtNuevaContrasena.Location = new System.Drawing.Point(0, 21);
             txtNuevaContrasena.Margin = new System.Windows.Forms.Padding(0);
             txtNuevaContrasena.Name = "txtNuevaContrasena";
-            txtNuevaContrasena.PlaceholderText = "";
+            txtNuevaContrasena.PlaceholderText = "Ingresa la nueva contraseña";
             txtNuevaContrasena.ReadOnly = false;
             txtNuevaContrasena.ReadOnlyBackColor = System.Drawing.Color.FromArgb(245, 245, 245);
             txtNuevaContrasena.ReadOnlyBorderColor = System.Drawing.Color.FromArgb(210, 210, 210);
             txtNuevaContrasena.ReadOnlyForeColor = System.Drawing.Color.FromArgb(120, 120, 120);
             txtNuevaContrasena.Size = new System.Drawing.Size(417, 58);
             txtNuevaContrasena.TabIndex = 2;
-            txtNuevaContrasena.UseSystemPasswordChar = false;
+            txtNuevaContrasena.UseSystemPasswordChar = true;
             txtNuevaContrasena.KeyPress += txtNuevaContrasena_KeyPress;
             // 
             // tableLayoutPanel4
