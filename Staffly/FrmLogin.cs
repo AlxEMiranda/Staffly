@@ -26,6 +26,9 @@ namespace Staffly
 
             // Enfoca el campo de usuario al abrir el formulario
             txtUsuario.Focus();
+
+            
+        
         }
 
         /// <summary>
@@ -170,5 +173,6 @@ namespace Staffly
                 IniciarSesion();
             }
         }
+
     }
 }
