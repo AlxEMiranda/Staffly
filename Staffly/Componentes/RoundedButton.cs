@@ -16,26 +16,56 @@ namespace Staffly.Componentes
     [DefaultEvent("Click")]
     public class RoundedButton : Button
     {
-        // ¡ESTA VARIABLE FALTABA! (Causa del error CS0103)
         private int borderRadius = 10;
-
-        // Colores: Si la clase AppColors te da error, reemplaza por los valores comentados a la derecha
-        private Color normalBackColor = AppColors.AccentYellow; // Color.FromArgb(233, 179, 64)
-        private Color hoverBackColor = AppColors.DarkYellow;    // Color.FromArgb(213, 159, 44)
+        private Color normalBackColor = Color.FromArgb(233, 179, 64);
+        private Color hoverBackColor = Color.FromArgb(213, 159, 44);
         private Color pressedBackColor = ColorTranslator.FromHtml("#B88A10");
-        private Color normalForeColor = AppColors.TextPrimary;  // Color.White
-
-        private Color borderColor = AppColors.BorderColor;      // Color.Transparent
+        private Color normalForeColor = Color.White;
+        private Color borderColor = Color.Transparent;
         private int borderSize = 1;
-
         private Image icon = null;
         private IconPlacement iconPosition = IconPlacement.Left;
         private int iconSize = 18;
         private int iconSpacing = 8;
         private bool tintIcon = false;
 
+        // ==========================================================
+        // PROPIEDAD BACKCOLOR (Oculta la del base)
+        // ==========================================================
+        [Browsable(true)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         [Category("Appearance Custom")]
-        [Description("Corner radius of the button (higher values mean rounder corners)")]
+        [Description("Color de fondo del botón en estado normal")]
+        public new Color BackColor
+        {
+            get => normalBackColor;
+            set
+            {
+                normalBackColor = value;
+                base.BackColor = value;
+                Invalidate();
+            }
+        }
+
+        // ==========================================================
+        // PROPIEDAD NORMALBACKCOLOR (Para compatibilidad con Designer)
+        // ==========================================================
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        [Category("Appearance Custom")]
+        [Description("Color de fondo del botón en estado normal")]
+        public Color NormalBackColor
+        {
+            get => normalBackColor;
+            set
+            {
+                normalBackColor = value;
+                BackColor = value; // Usamos la propiedad BackColor que ya actualiza todo
+            }
+        }
+
+        [Category("Appearance Custom")]
+        [Description("Radio de las esquinas redondeadas")]
         public int BorderRadius
         {
             get => borderRadius;
@@ -43,7 +73,7 @@ namespace Staffly.Componentes
         }
 
         [Category("Appearance Custom")]
-        [Description("Color of the button border (Transparent hides it)")]
+        [Description("Color del borde del botón")]
         public Color BorderColor
         {
             get => borderColor;
@@ -51,7 +81,7 @@ namespace Staffly.Componentes
         }
 
         [Category("Appearance Custom")]
-        [Description("Thickness in pixels of the button border")]
+        [Description("Grosor del borde en píxeles")]
         [DefaultValue(1)]
         public int BorderSize
         {
@@ -60,15 +90,7 @@ namespace Staffly.Componentes
         }
 
         [Category("Appearance Custom")]
-        [Description("Background color of the button in its normal state")]
-        public Color NormalBackColor
-        {
-            get => normalBackColor;
-            set { normalBackColor = value; BackColor = value; }
-        }
-
-        [Category("Appearance Custom")]
-        [Description("Background color of the button when the mouse hovers over it")]
+        [Description("Color de fondo cuando el mouse está encima")]
         public Color HoverBackColor
         {
             get => hoverBackColor;
@@ -76,7 +98,7 @@ namespace Staffly.Componentes
         }
 
         [Category("Appearance Custom")]
-        [Description("Background color of the button while it is pressed")]
+        [Description("Color de fondo cuando el botón está presionado")]
         public Color PressedBackColor
         {
             get => pressedBackColor;
@@ -84,7 +106,7 @@ namespace Staffly.Componentes
         }
 
         [Category("Appearance Custom")]
-        [Description("Icon shown next to the text (PNG with transparent background recommended)")]
+        [Description("Icono que se muestra junto al texto")]
         [DefaultValue(null)]
         public Image Icon
         {
@@ -93,7 +115,7 @@ namespace Staffly.Componentes
         }
 
         [Category("Appearance Custom")]
-        [Description("Side of the button where the icon is drawn: Left or Right")]
+        [Description("Posición del icono: Izquierda o Derecha")]
         [DefaultValue(IconPlacement.Left)]
         public IconPlacement IconPosition
         {
@@ -102,7 +124,7 @@ namespace Staffly.Componentes
         }
 
         [Category("Appearance Custom")]
-        [Description("Maximum icon size in pixels (0 uses the original image size)")]
+        [Description("Tamaño máximo del icono en píxeles")]
         [DefaultValue(18)]
         public int IconSize
         {
@@ -111,7 +133,7 @@ namespace Staffly.Componentes
         }
 
         [Category("Appearance Custom")]
-        [Description("Space in pixels between the icon and the text")]
+        [Description("Espacio en píxeles entre el icono y el texto")]
         [DefaultValue(8)]
         public int IconSpacing
         {
@@ -120,7 +142,7 @@ namespace Staffly.Componentes
         }
 
         [Category("Appearance Custom")]
-        [Description("Paints the icon with the button ForeColor (useful for single-color PNG icons)")]
+        [Description("Aplica el color del texto al icono (útil para iconos monocromáticos)")]
         [DefaultValue(false)]
         public bool TintIcon
         {
@@ -133,10 +155,12 @@ namespace Staffly.Componentes
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
 
-            SetStyle(ControlStyles.ResizeRedraw, true);
-            DoubleBuffered = true;
-            Region = null;
+            SetStyle(ControlStyles.ResizeRedraw |
+                     ControlStyles.UserPaint |
+                     ControlStyles.AllPaintingInWmPaint |
+                     ControlStyles.OptimizedDoubleBuffer, true);
 
+            Region = null;
             Size = new Size(150, 40);
             BackColor = normalBackColor;
             ForeColor = normalForeColor;
@@ -147,28 +171,28 @@ namespace Staffly.Componentes
         protected override void OnMouseEnter(EventArgs e)
         {
             base.OnMouseEnter(e);
-            BackColor = hoverBackColor;
+            base.BackColor = hoverBackColor;
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            BackColor = normalBackColor;
+            base.BackColor = normalBackColor;
         }
 
         protected override void OnMouseDown(MouseEventArgs mevent)
         {
             base.OnMouseDown(mevent);
-            BackColor = pressedBackColor;
+            base.BackColor = pressedBackColor;
         }
 
         protected override void OnMouseUp(MouseEventArgs mevent)
         {
             base.OnMouseUp(mevent);
             if (ClientRectangle.Contains(mevent.Location))
-                BackColor = hoverBackColor;
+                base.BackColor = hoverBackColor;
             else
-                BackColor = normalBackColor;
+                base.BackColor = normalBackColor;
         }
 
         protected override void OnPaint(PaintEventArgs pevent)
@@ -185,10 +209,9 @@ namespace Staffly.Componentes
 
             var area = new RectangleF(b / 2f, b / 2f, Width - 1 - b, Height - 1 - b);
 
-            // Ahora 'borderRadius' sí existe y funcionará
             using (GraphicsPath path = Dibujo.Redondeado(area, borderRadius))
             {
-                using (var brush = new SolidBrush(BackColor))
+                using (var brush = new SolidBrush(base.BackColor))
                     g.FillPath(brush, path);
 
                 if (hasBorder)

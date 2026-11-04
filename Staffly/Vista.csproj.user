@@ -23,6 +23,21 @@
     <Compile Update="Componentes\CustomTitleBar.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Update="Componentes\DashboardBarList.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Componentes\DashboardCard.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Componentes\DashboardDonutChart.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Componentes\DashboardUserList.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Componentes\DashboardUserRow.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Update="Componentes\FormStepper.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -41,8 +56,14 @@
     <Compile Update="Componentes\Roundedpanel.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Update="Componentes\ScrollbarFina.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Update="Componentes\SetupStepper.cs">
       <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Componentes\TablaEstilizada.cs">
+      <SubType>Component</SubType>
     </Compile>
     <Compile Update="Componentes\Tablas\DynamicTableRow.cs">
       <SubType>Component</SubType>
@@ -78,6 +99,9 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Update="FrmReestablecerCredenciales.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="FrmRegistrarColaborador.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Update="FrmRegistroCV.cs">
