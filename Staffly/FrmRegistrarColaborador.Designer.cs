@@ -393,6 +393,7 @@ namespace Staffly
             btnSubirFoto.TabIndex = 0;
             btnSubirFoto.Text = "\r\nSubir foto";
             btnSubirFoto.UseVisualStyleBackColor = false;
+            btnSubirFoto.Click += btnSubirFoto_Click;
             // 
             // lblFotoInfo
             // 
@@ -1059,6 +1060,7 @@ namespace Staffly
             btnAgregarFormacion.TabIndex = 3;
             btnAgregarFormacion.Text = "+  Agregar formación";
             btnAgregarFormacion.UseVisualStyleBackColor = false;
+            btnAgregarFormacion.Click += btnAgregarFormacion_Click;
             // 
             // pnlListaFormacion
             // 
@@ -1383,6 +1385,7 @@ namespace Staffly
             btnAgregarExperiencia.TabIndex = 3;
             btnAgregarExperiencia.Text = "+  Agregar experiencia";
             btnAgregarExperiencia.UseVisualStyleBackColor = false;
+            btnAgregarExperiencia.Click += btnAgregarExperiencia_Click;
             // 
             // pnlListaExperiencia
             // 
@@ -1570,6 +1573,7 @@ namespace Staffly
             btnAgregarHabilidad.TabIndex = 1;
             btnAgregarHabilidad.Text = "";
             btnAgregarHabilidad.UseVisualStyleBackColor = false;
+            btnAgregarHabilidad.Click += btnAgregarHabilidad_Click;
             // 
             // flpHabilidades
             // 
@@ -1833,6 +1837,7 @@ namespace Staffly
             btnAgregarCompetencia.TabIndex = 4;
             btnAgregarCompetencia.Text = "";
             btnAgregarCompetencia.UseVisualStyleBackColor = false;
+            btnAgregarCompetencia.Click += btnAgregarCompetencia_Click;
             // 
             // pnlListaCompetencias
             // 
@@ -2133,6 +2138,7 @@ namespace Staffly
             btnAgregarReferencia.TabIndex = 6;
             btnAgregarReferencia.Text = "";
             btnAgregarReferencia.UseVisualStyleBackColor = false;
+            btnAgregarReferencia.Click += btnAgregarReferencia_Click;
             // 
             // pnlListaReferencias
             // 
@@ -2232,6 +2238,7 @@ namespace Staffly
             btnCancelar.TabIndex = 1;
             btnCancelar.Text = "Cancelar";
             btnCancelar.UseVisualStyleBackColor = false;
+            btnCancelar.Click += btnCancelar_Click;
             // 
             // btnGuardar
             // 
@@ -2249,6 +2256,7 @@ namespace Staffly
             btnGuardar.TabIndex = 2;
             btnGuardar.Text = "✓  Guardar colaborador";
             btnGuardar.UseVisualStyleBackColor = false;
+            btnGuardar.Click += btnGuardar_Click;
             // 
             // pnlLineaPie
             // 
