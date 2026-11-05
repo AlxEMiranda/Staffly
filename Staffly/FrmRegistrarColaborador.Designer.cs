@@ -36,14 +36,20 @@ namespace Staffly
             txtNombre = new TextBox();
             tlpTelDepto = new TableLayoutPanel();
             lblTelefono = new Label();
-            lblDepartamento = new Label();
+            lblDui = new Label();
             pnlCampoTelefono = new Panel();
             txtTelefono = new TextBox();
+            pnlCampoDui = new Panel();
+            txtDui = new TextBox();
+            lblDepartamento = new Label();
             pnlCampoDepartamento = new Panel();
             cboDepartamento = new ComboBox();
             lblEmail = new Label();
             pnlCampoEmail = new Panel();
             txtEmail = new TextBox();
+            lblCargoColaborador = new Label();
+            pnlCampoCargoColaborador = new Panel();
+            cboCargo = new ComboBox();
             lblEstado = new Label();
             tlpEstado = new TableLayoutPanel();
             btnActivo = new Button();
@@ -169,8 +175,10 @@ namespace Staffly
             pnlCampoNombre.SuspendLayout();
             tlpTelDepto.SuspendLayout();
             pnlCampoTelefono.SuspendLayout();
+            pnlCampoDui.SuspendLayout();
             pnlCampoDepartamento.SuspendLayout();
             pnlCampoEmail.SuspendLayout();
+            pnlCampoCargoColaborador.SuspendLayout();
             tlpEstado.SuspendLayout();
             pnlCampoObjetivo.SuspendLayout();
             tlpMedio.SuspendLayout();
@@ -291,23 +299,31 @@ namespace Staffly
             tlpContacto.Controls.Add(lblNombre, 0, 2);
             tlpContacto.Controls.Add(pnlCampoNombre, 0, 3);
             tlpContacto.Controls.Add(tlpTelDepto, 0, 4);
+            tlpContacto.Controls.Add(lblDepartamento, 0, 7);
+            tlpContacto.Controls.Add(pnlCampoDepartamento, 0, 8);
             tlpContacto.Controls.Add(lblEmail, 0, 5);
             tlpContacto.Controls.Add(pnlCampoEmail, 0, 6);
-            tlpContacto.Controls.Add(lblEstado, 0, 7);
-            tlpContacto.Controls.Add(tlpEstado, 0, 8);
-            tlpContacto.Controls.Add(lblObjetivo, 0, 9);
-            tlpContacto.Controls.Add(pnlCampoObjetivo, 0, 10);
-            tlpContacto.Controls.Add(lblContador, 0, 11);
+            tlpContacto.Controls.Add(lblCargoColaborador, 0, 9);
+            tlpContacto.Controls.Add(pnlCampoCargoColaborador, 0, 10);
+            tlpContacto.Controls.Add(lblEstado, 0, 11);
+            tlpContacto.Controls.Add(tlpEstado, 0, 12);
+            tlpContacto.Controls.Add(lblObjetivo, 0, 13);
+            tlpContacto.Controls.Add(pnlCampoObjetivo, 0, 14);
+            tlpContacto.Controls.Add(lblContador, 0, 15);
             tlpContacto.Dock = DockStyle.Fill;
             tlpContacto.Location = new Point(1, 1);
             tlpContacto.Name = "tlpContacto";
             tlpContacto.Padding = new Padding(18, 12, 18, 8);
-            tlpContacto.RowCount = 12;
+            tlpContacto.RowCount = 16;
             tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 100F));
             tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
             tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
             tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 72F));
+            tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
+            tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
+            tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
+            tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
             tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
             tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));
             tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
@@ -452,9 +468,9 @@ namespace Staffly
             tlpTelDepto.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             tlpTelDepto.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             tlpTelDepto.Controls.Add(lblTelefono, 0, 0);
-            tlpTelDepto.Controls.Add(lblDepartamento, 1, 0);
+            tlpTelDepto.Controls.Add(lblDui, 1, 0);
             tlpTelDepto.Controls.Add(pnlCampoTelefono, 0, 1);
-            tlpTelDepto.Controls.Add(pnlCampoDepartamento, 1, 1);
+            tlpTelDepto.Controls.Add(pnlCampoDui, 1, 1);
             tlpTelDepto.Dock = DockStyle.Fill;
             tlpTelDepto.Location = new Point(18, 224);
             tlpTelDepto.Margin = new Padding(0);
@@ -478,18 +494,18 @@ namespace Staffly
             lblTelefono.Text = "Teléfono móvil *";
             lblTelefono.TextAlign = ContentAlignment.BottomLeft;
             // 
-            // lblDepartamento
+            // lblDui
             // 
-            lblDepartamento.Dock = DockStyle.Fill;
-            lblDepartamento.Font = new Font("Segoe UI", 8.5F);
-            lblDepartamento.ForeColor = Color.FromArgb(110, 110, 110);
-            lblDepartamento.Location = new Point(166, 0);
-            lblDepartamento.Margin = new Padding(8, 0, 0, 0);
-            lblDepartamento.Name = "lblDepartamento";
-            lblDepartamento.Size = new Size(151, 22);
-            lblDepartamento.TabIndex = 1;
-            lblDepartamento.Text = "Departamento *";
-            lblDepartamento.TextAlign = ContentAlignment.BottomLeft;
+            lblDui.Dock = DockStyle.Fill;
+            lblDui.Font = new Font("Segoe UI", 8.5F);
+            lblDui.ForeColor = Color.FromArgb(110, 110, 110);
+            lblDui.Location = new Point(166, 0);
+            lblDui.Margin = new Padding(8, 0, 0, 0);
+            lblDui.Name = "lblDui";
+            lblDui.Size = new Size(151, 22);
+            lblDui.TabIndex = 1;
+            lblDui.Text = "DUI *";
+            lblDui.TextAlign = ContentAlignment.BottomLeft;
             // 
             // pnlCampoTelefono
             // 
@@ -517,17 +533,56 @@ namespace Staffly
             txtTelefono.Size = new Size(126, 19);
             txtTelefono.TabIndex = 1;
             // 
+            // pnlCampoDui
+            // 
+            pnlCampoDui.BackColor = Color.FromArgb(245, 242, 234);
+            pnlCampoDui.Controls.Add(txtDui);
+            pnlCampoDui.Dock = DockStyle.Fill;
+            pnlCampoDui.Location = new Point(166, 22);
+            pnlCampoDui.Margin = new Padding(8, 0, 0, 12);
+            pnlCampoDui.Name = "pnlCampoDui";
+            pnlCampoDui.Padding = new Padding(12, 10, 12, 0);
+            pnlCampoDui.Size = new Size(151, 38);
+            pnlCampoDui.TabIndex = 3;
+            pnlCampoDui.Tag = "campo";
+            // 
+            // txtDui
+            // 
+            txtDui.BackColor = Color.FromArgb(245, 242, 234);
+            txtDui.BorderStyle = BorderStyle.None;
+            txtDui.Dock = DockStyle.Fill;
+            txtDui.Font = new Font("Segoe UI", 10.5F);
+            txtDui.Location = new Point(12, 10);
+            txtDui.MaxLength = 10;
+            txtDui.Name = "txtDui";
+            txtDui.PlaceholderText = "00000000-0";
+            txtDui.Size = new Size(127, 19);
+            txtDui.TabIndex = 2;
+            // 
+            // lblDepartamento
+            // 
+            lblDepartamento.Dock = DockStyle.Fill;
+            lblDepartamento.Font = new Font("Segoe UI", 8.5F);
+            lblDepartamento.ForeColor = Color.FromArgb(110, 110, 110);
+            lblDepartamento.Location = new Point(18, 368);
+            lblDepartamento.Margin = new Padding(0);
+            lblDepartamento.Name = "lblDepartamento";
+            lblDepartamento.Size = new Size(317, 22);
+            lblDepartamento.TabIndex = 7;
+            lblDepartamento.Text = "Departamento *";
+            lblDepartamento.TextAlign = ContentAlignment.BottomLeft;
+            // 
             // pnlCampoDepartamento
             // 
             pnlCampoDepartamento.BackColor = Color.FromArgb(245, 242, 234);
             pnlCampoDepartamento.Controls.Add(cboDepartamento);
             pnlCampoDepartamento.Dock = DockStyle.Fill;
-            pnlCampoDepartamento.Location = new Point(166, 22);
-            pnlCampoDepartamento.Margin = new Padding(8, 0, 0, 12);
+            pnlCampoDepartamento.Location = new Point(18, 390);
+            pnlCampoDepartamento.Margin = new Padding(0, 0, 0, 12);
             pnlCampoDepartamento.Name = "pnlCampoDepartamento";
             pnlCampoDepartamento.Padding = new Padding(8, 6, 6, 0);
-            pnlCampoDepartamento.Size = new Size(151, 38);
-            pnlCampoDepartamento.TabIndex = 3;
+            pnlCampoDepartamento.Size = new Size(317, 38);
+            pnlCampoDepartamento.TabIndex = 8;
             pnlCampoDepartamento.Tag = "campo";
             // 
             // cboDepartamento
@@ -540,8 +595,8 @@ namespace Staffly
             cboDepartamento.Items.AddRange(new object[] { "Tecnología", "Recursos Humanos", "Finanzas", "Operaciones", "Ventas" });
             cboDepartamento.Location = new Point(8, 6);
             cboDepartamento.Name = "cboDepartamento";
-            cboDepartamento.Size = new Size(137, 27);
-            cboDepartamento.TabIndex = 2;
+            cboDepartamento.Size = new Size(303, 27);
+            cboDepartamento.TabIndex = 4;
             // 
             // lblEmail
             // 
@@ -581,16 +636,55 @@ namespace Staffly
             txtEmail.Size = new Size(293, 19);
             txtEmail.TabIndex = 3;
             // 
+            // lblCargoColaborador
+            // 
+            lblCargoColaborador.Dock = DockStyle.Fill;
+            lblCargoColaborador.Font = new Font("Segoe UI", 8.5F);
+            lblCargoColaborador.ForeColor = Color.FromArgb(110, 110, 110);
+            lblCargoColaborador.Location = new Point(18, 440);
+            lblCargoColaborador.Margin = new Padding(0);
+            lblCargoColaborador.Name = "lblCargoColaborador";
+            lblCargoColaborador.Size = new Size(317, 22);
+            lblCargoColaborador.TabIndex = 9;
+            lblCargoColaborador.Text = "Cargo *";
+            lblCargoColaborador.TextAlign = ContentAlignment.BottomLeft;
+            // 
+            // pnlCampoCargoColaborador
+            // 
+            pnlCampoCargoColaborador.BackColor = Color.FromArgb(245, 242, 234);
+            pnlCampoCargoColaborador.Controls.Add(cboCargo);
+            pnlCampoCargoColaborador.Dock = DockStyle.Fill;
+            pnlCampoCargoColaborador.Location = new Point(18, 462);
+            pnlCampoCargoColaborador.Margin = new Padding(0, 0, 0, 12);
+            pnlCampoCargoColaborador.Name = "pnlCampoCargoColaborador";
+            pnlCampoCargoColaborador.Padding = new Padding(8, 6, 6, 0);
+            pnlCampoCargoColaborador.Size = new Size(317, 38);
+            pnlCampoCargoColaborador.TabIndex = 10;
+            pnlCampoCargoColaborador.Tag = "campo";
+            // 
+            // cboCargo
+            // 
+            cboCargo.BackColor = Color.FromArgb(245, 242, 234);
+            cboCargo.Dock = DockStyle.Fill;
+            cboCargo.DropDownStyle = ComboBoxStyle.DropDownList;
+            cboCargo.FlatStyle = FlatStyle.Flat;
+            cboCargo.Font = new Font("Segoe UI", 10.5F);
+            cboCargo.Items.AddRange(new object[] { "Gerente", "Analista", "Desarrollador", "Asistente", "Supervisor" });
+            cboCargo.Location = new Point(8, 6);
+            cboCargo.Name = "cboCargo";
+            cboCargo.Size = new Size(303, 27);
+            cboCargo.TabIndex = 5;
+            // 
             // lblEstado
             // 
             lblEstado.Dock = DockStyle.Fill;
             lblEstado.Font = new Font("Segoe UI", 8.5F);
             lblEstado.ForeColor = Color.FromArgb(110, 110, 110);
-            lblEstado.Location = new Point(18, 368);
+            lblEstado.Location = new Point(18, 512);
             lblEstado.Margin = new Padding(0);
             lblEstado.Name = "lblEstado";
             lblEstado.Size = new Size(317, 22);
-            lblEstado.TabIndex = 7;
+            lblEstado.TabIndex = 11;
             lblEstado.Text = "Estado";
             lblEstado.TextAlign = ContentAlignment.BottomLeft;
             // 
@@ -603,14 +697,14 @@ namespace Staffly
             tlpEstado.Controls.Add(btnActivo, 0, 0);
             tlpEstado.Controls.Add(btnInactivo, 1, 0);
             tlpEstado.Dock = DockStyle.Fill;
-            tlpEstado.Location = new Point(18, 390);
+            tlpEstado.Location = new Point(18, 534);
             tlpEstado.Margin = new Padding(0, 0, 0, 12);
             tlpEstado.Name = "tlpEstado";
             tlpEstado.Padding = new Padding(3);
             tlpEstado.RowCount = 1;
             tlpEstado.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tlpEstado.Size = new Size(317, 38);
-            tlpEstado.TabIndex = 8;
+            tlpEstado.TabIndex = 12;
             // 
             // btnActivo
             // 
@@ -653,11 +747,11 @@ namespace Staffly
             lblObjetivo.Dock = DockStyle.Fill;
             lblObjetivo.Font = new Font("Segoe UI", 8.5F);
             lblObjetivo.ForeColor = Color.FromArgb(110, 110, 110);
-            lblObjetivo.Location = new Point(18, 440);
+            lblObjetivo.Location = new Point(18, 584);
             lblObjetivo.Margin = new Padding(0);
             lblObjetivo.Name = "lblObjetivo";
             lblObjetivo.Size = new Size(317, 22);
-            lblObjetivo.TabIndex = 9;
+            lblObjetivo.TabIndex = 13;
             lblObjetivo.Text = "Objetivo";
             lblObjetivo.TextAlign = ContentAlignment.BottomLeft;
             // 
@@ -666,12 +760,12 @@ namespace Staffly
             pnlCampoObjetivo.BackColor = Color.FromArgb(245, 242, 234);
             pnlCampoObjetivo.Controls.Add(txtObjetivo);
             pnlCampoObjetivo.Dock = DockStyle.Fill;
-            pnlCampoObjetivo.Location = new Point(18, 462);
+            pnlCampoObjetivo.Location = new Point(18, 606);
             pnlCampoObjetivo.Margin = new Padding(0);
             pnlCampoObjetivo.Name = "pnlCampoObjetivo";
             pnlCampoObjetivo.Padding = new Padding(12, 10, 12, 8);
-            pnlCampoObjetivo.Size = new Size(317, 324);
-            pnlCampoObjetivo.TabIndex = 10;
+            pnlCampoObjetivo.Size = new Size(317, 180);
+            pnlCampoObjetivo.TabIndex = 14;
             pnlCampoObjetivo.Tag = "campo";
             // 
             // txtObjetivo
@@ -686,8 +780,8 @@ namespace Staffly
             txtObjetivo.Name = "txtObjetivo";
             txtObjetivo.PlaceholderText = "Describe el objetivo profesional";
             txtObjetivo.ScrollBars = ScrollBars.Vertical;
-            txtObjetivo.Size = new Size(293, 306);
-            txtObjetivo.TabIndex = 4;
+            txtObjetivo.Size = new Size(293, 162);
+            txtObjetivo.TabIndex = 6;
             // 
             // lblContador
             // 
@@ -698,7 +792,7 @@ namespace Staffly
             lblContador.Margin = new Padding(0);
             lblContador.Name = "lblContador";
             lblContador.Size = new Size(317, 20);
-            lblContador.TabIndex = 11;
+            lblContador.TabIndex = 15;
             lblContador.Text = "0 / 300";
             lblContador.TextAlign = ContentAlignment.MiddleRight;
             // 
@@ -2295,9 +2389,12 @@ namespace Staffly
             tlpTelDepto.ResumeLayout(false);
             pnlCampoTelefono.ResumeLayout(false);
             pnlCampoTelefono.PerformLayout();
+            pnlCampoDui.ResumeLayout(false);
+            pnlCampoDui.PerformLayout();
             pnlCampoDepartamento.ResumeLayout(false);
             pnlCampoEmail.ResumeLayout(false);
             pnlCampoEmail.PerformLayout();
+            pnlCampoCargoColaborador.ResumeLayout(false);
             tlpEstado.ResumeLayout(false);
             pnlCampoObjetivo.ResumeLayout(false);
             pnlCampoObjetivo.PerformLayout();
@@ -2390,12 +2487,18 @@ namespace Staffly
         private Label lblTelefono;
         private Panel pnlCampoTelefono;
         private TextBox txtTelefono;
+        private Label lblDui;
+        private Panel pnlCampoDui;
+        private TextBox txtDui;
         private Label lblDepartamento;
         private Panel pnlCampoDepartamento;
         private ComboBox cboDepartamento;
         private Label lblEmail;
         private Panel pnlCampoEmail;
         private TextBox txtEmail;
+        private Label lblCargoColaborador;
+        private Panel pnlCampoCargoColaborador;
+        private ComboBox cboCargo;
         private Label lblEstado;
         private TableLayoutPanel tlpEstado;
         private Button btnActivo;

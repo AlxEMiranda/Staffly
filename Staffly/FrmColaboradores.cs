@@ -12,28 +12,54 @@ namespace Staffly
     {
         private int idDepartamentoFiltro = 0;
         private int idEstadoFiltro = 0;
-        private int paginaActual = 1;
-        private int totalRegistros = 0;
         private DataTable datosColaboradores;
-
-        // evita recargar la tabla cuando el cambio viene del código
         private bool actualizando = false;
+
+        // Variable para almacenar el ID seleccionado
+        private int idColaboradorSeleccionado = 0;
 
         public FrmColaboradores()
         {
             InitializeComponent();
+
+            // ELIMINADA LA LÍNEA: btnActualizar.Click += btnActualizar_Click;
+            // Confía en que el evento está conectado desde el Diseñador (Properties -> Events -> Click)
+            // O si prefieres código, asegúrate de borrar cualquier conexión en el diseñador.
+
             ConfigurarTabla();
             CargarDatosIniciales();
 
-            // Filtros: se ejecutan solo cuando el usuario elige una opción
             cmbDepartamento.SelectionChangeCommitted += cmbDepartamento_SelectionChangeCommitted;
             customComboBox2.SelectionChangeCommitted += cmbEstado_SelectionChangeCommitted;
+            txtBuscar.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) CargarTabla(); };
         }
 
-        // el estilo vive en TablaEstilizada; aquí solo se indica qué columna es badge
-        // (dgvColaboradores debe ser de tipo TablaEstilizada en el Designer)
+        // MÉTODO PÚBLICO PARA REFRESCAR DESDE EL HIJO
+        public void RefrescarTabla()
+        {
+            CargarTabla();
+            CargarEstadisticas();
+        }
+
         private void ConfigurarTabla()
         {
+            dgvColaboradores.AutoGenerateColumns = false;
+            dgvColaboradores.Columns.Clear();
+
+            var colId = new DataGridViewTextBoxColumn { DataPropertyName = "IdColaborador", Visible = false };
+            var colNombre = new DataGridViewTextBoxColumn { DataPropertyName = "Nombre", HeaderText = "Colaborador", Width = 200 };
+            var colDepto = new DataGridViewTextBoxColumn { DataPropertyName = "Departamento", HeaderText = "Departamento", Width = 150 };
+            var colCargo = new DataGridViewTextBoxColumn { DataPropertyName = "Cargo", HeaderText = "Cargo", Width = 180 };
+            var colTel = new DataGridViewTextBoxColumn { DataPropertyName = "Telefono", HeaderText = "Teléfono", Width = 120 };
+            var colEstado = new DataGridViewTextBoxColumn
+            {
+                DataPropertyName = "EstadoColaborador",
+                HeaderText = "Estado",
+                Width = 100,
+                Name = "EstadoColaborador"
+            };
+
+            dgvColaboradores.Columns.AddRange(colId, colNombre, colDepto, colCargo, colTel, colEstado);
             dgvColaboradores.ColumnaBadge = "EstadoColaborador";
             dgvColaboradores.EnvolverEnTarjeta();
 
@@ -41,44 +67,24 @@ namespace Staffly
             dgvColaboradores.CellClick += dgvColaboradores_CellClick;
         }
 
-        private void CargarDatosIniciales()
-        {
-            actualizando = true;
-            CargarDepartamentos();
-            CargarEstados();
-            CargarEstadisticas();
-            actualizando = false;
-
-            CargarTabla();
-        }
+        private void CargarDatosIniciales() { actualizando = true; CargarDepartamentos(); CargarEstados(); CargarEstadisticas(); actualizando = false; CargarTabla(); }
 
         private void CargarDepartamentos()
         {
             DataTable dt = ControllerColaboradores.ObtenerDepartamentos();
             if (dt == null) return;
-
             cmbDepartamento.Items.Clear();
             cmbDepartamento.Items.Add(new ComboBoxItem("Todos los departamentos", 0));
-
-            foreach (DataRow row in dt.Rows)
-            {
-                string departamento = row["Departamento"].ToString();
-                int id = Convert.ToInt32(row["IdDepartamento"]);
-                cmbDepartamento.Items.Add(new ComboBoxItem(departamento, id));
-            }
-
+            foreach (DataRow row in dt.Rows) cmbDepartamento.Items.Add(new ComboBoxItem(row["Departamento"].ToString(), Convert.ToInt32(row["IdDepartamento"])));
             cmbDepartamento.SelectedIndex = 0;
         }
 
-        // OJO: ajusta los Id a los de tu tabla de estados
-        // (o cárgalos desde la base de datos como los departamentos)
         private void CargarEstados()
         {
             customComboBox2.Items.Clear();
             customComboBox2.Items.Add(new ComboBoxItem("Todos los estados", 0));
             customComboBox2.Items.Add(new ComboBoxItem("Activo", 1));
             customComboBox2.Items.Add(new ComboBoxItem("Inactivo", 2));
-
             customComboBox2.SelectedIndex = 0;
         }
 
@@ -86,14 +92,11 @@ namespace Staffly
         {
             var estadisticas = ControllerColaboradores.ObtenerEstadisticas();
             if (estadisticas == null) return;
-
-            var itemsProgreso = new List<ProgressItem>
-            {
+            var itemsProgreso = new List<ProgressItem> {
                 new ProgressItem { Label = "Activos", Value = estadisticas["Activos"], Color = Color.FromArgb(16, 185, 129) },
                 new ProgressItem { Label = "Inactivos", Value = estadisticas["Inactivos"], Color = Color.FromArgb(239, 68, 68) },
                 new ProgressItem { Label = "Hojas incompletas", Value = estadisticas["HojasIncompletas"], Color = Color.FromArgb(245, 158, 27) }
             };
-
             customProgressCard1.SetItems(itemsProgreso);
             customProgressCard1.CardTitle = "Estado de colaboradores";
             customProgressCard1.FooterText = $"Calculado sobre {estadisticas["Total"]} colaboradores";
@@ -105,155 +108,68 @@ namespace Staffly
             try
             {
                 string busqueda = txtBuscar.Text.Trim();
-                // ignora el placeholder
-                if (busqueda == "Por ejemplo trabajo en equipo") busqueda = "";
-
+                if (busqueda == txtBuscar.PlaceholderText) busqueda = "";
                 datosColaboradores = ControllerColaboradores.ObtenerColaboradores(busqueda, idDepartamentoFiltro, idEstadoFiltro);
-
-                if (datosColaboradores == null)
-                {
-                    MessageBox.Show("Error: No se pudieron obtener los datos.\nVerifica la conexión a la base de datos.",
-                                  "Error de conexión", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
-                }
-
-                if (datosColaboradores.Rows.Count == 0)
-                {
-                    MessageBox.Show("No se encontraron colaboradores con los filtros seleccionados.",
-                                  "Sin resultados", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    dgvColaboradores.DataSource = null;
-                    return;
-                }
-
-                dgvColaboradores.AutoGenerateColumns = true;
+                if (datosColaboradores == null || datosColaboradores.Rows.Count == 0) { dgvColaboradores.DataSource = null; return; }
                 dgvColaboradores.DataSource = datosColaboradores;
-
-                ConfigurarColumnasDataGridView();
-
-                totalRegistros = datosColaboradores.Rows.Count;
+                dgvColaboradores.Refresh();
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error al cargar la tabla:\n\n{ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            catch (Exception ex) { MessageBox.Show($"Error al cargar la tabla:\n\n{ex.Message}", "Error"); }
         }
 
-        private void ConfigurarColumnasDataGridView()
-        {
-            if (dgvColaboradores.Columns.Count == 0) return;
+        private void cmbDepartamento_SelectionChangeCommitted(object sender, EventArgs e) { if (actualizando) return; if (cmbDepartamento.SelectedItem is ComboBoxItem item) { idDepartamentoFiltro = item.Id; CargarTabla(); } }
+        private void cmbEstado_SelectionChangeCommitted(object sender, EventArgs e) { if (actualizando) return; if (customComboBox2.SelectedItem is ComboBoxItem item) { idEstadoFiltro = item.Id; CargarTabla(); } }
+        private void btnBuscar_Click(object sender, EventArgs e) => CargarTabla();
+        private void roundedButton1_Click(object sender, EventArgs e) { actualizando = true; txtBuscar.Clear(); cmbDepartamento.SelectedIndex = 0; customComboBox2.SelectedIndex = 0; actualizando = false; idDepartamentoFiltro = 0; idEstadoFiltro = 0; CargarTabla(); }
 
-            // Ocultar columnas innecesarias
-            OcultarColumnaSiExiste("IdColaborador");
-            OcultarColumnaSiExiste("Correo");
-            OcultarColumnaSiExiste("FechaIngreso");
-            OcultarColumnaSiExiste("IdDepartamento");
-            OcultarColumnaSiExiste("IdEstadoColaborador");
-
-            // Encabezados de las columnas visibles
-            PonerEncabezado("Nombre", "Colaborador");
-            PonerEncabezado("Departamento", "Departamento");
-            PonerEncabezado("Cargo", "Cargo");
-            PonerEncabezado("Telefono", "Teléfono");
-            PonerEncabezado("EstadoColaborador", "Estado");
-        }
-
-        private void OcultarColumnaSiExiste(string nombreColumna)
-        {
-            if (dgvColaboradores.Columns.Contains(nombreColumna))
-                dgvColaboradores.Columns[nombreColumna].Visible = false;
-        }
-
-        private void PonerEncabezado(string nombreColumna, string headerText)
-        {
-            if (dgvColaboradores.Columns.Contains(nombreColumna))
-                dgvColaboradores.Columns[nombreColumna].HeaderText = headerText;
-        }
-
-        // ==========================================
-        // FILTROS
-        // ==========================================
-
-        private void cmbDepartamento_SelectionChangeCommitted(object sender, EventArgs e)
-        {
-            if (actualizando) return;
-
-            if (cmbDepartamento.SelectedItem is ComboBoxItem item)
-            {
-                idDepartamentoFiltro = item.Id;
-                paginaActual = 1;
-                CargarTabla();
-            }
-        }
-
-        private void cmbEstado_SelectionChangeCommitted(object sender, EventArgs e)
-        {
-            if (actualizando) return;
-
-            if (customComboBox2.SelectedItem is ComboBoxItem item)
-            {
-                idEstadoFiltro = item.Id;
-                paginaActual = 1;
-                CargarTabla();
-            }
-        }
-
+        // CAPTURA DEL ID POR ÍNDICE
         private void dgvColaboradores_CellClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex >= 0 && dgvColaboradores.DataSource != null)
             {
-                DataGridViewRow row = dgvColaboradores.Rows[e.RowIndex];
-                string nombre = row.Cells["Nombre"].Value?.ToString() ?? "Desconocido";
-                string correo = row.Cells["Correo"].Value?.ToString() ?? "Sin correo";
-
-                MessageBox.Show($"Detalles del colaborador:\n\nNombre: {nombre}\nCorreo: {correo}",
-                              "Información", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                object valorCelda = dgvColaboradores[0, e.RowIndex].Value;
+                idColaboradorSeleccionado = (valorCelda != null && valorCelda != DBNull.Value) ? Convert.ToInt32(valorCelda) : 0;
             }
         }
 
-        private void btnBuscar_Click(object sender, EventArgs e)
+        // BOTÓN ACTUALIZAR: SOLO UNA INSTANCIA
+        private void btnActualizar_Click(object sender, EventArgs e)
         {
-            paginaActual = 1;
-            CargarTabla();
+            if (idColaboradorSeleccionado <= 0)
+            {
+                MessageBox.Show("Seleccione un colaborador de la tabla para actualizar.", "Advertencia");
+                return;
+            }
+
+            // Pasar 'this' como referencia y '1' como modo edición
+            FrmRegistrarColaborador frmEditar = new FrmRegistrarColaborador(this, 1, idColaboradorSeleccionado);
+            frmEditar.Show(); // USAR SHOW
         }
 
-        private void roundedButton1_Click(object sender, EventArgs e)
+        // BOTÓN ELIMINAR
+        private void btnEliminar_Click(object sender, EventArgs e)
         {
-            actualizando = true;
-            txtBuscar.Clear();
-            cmbDepartamento.SelectedIndex = 0;
-            customComboBox2.SelectedIndex = 0;
-            actualizando = false;
+            if (idColaboradorSeleccionado <= 0) { MessageBox.Show("Seleccione un colaborador.", "Advertencia"); return; }
+            string nombre = dgvColaboradores.CurrentRow?.Cells[1].Value?.ToString() ?? "Desconocido";
 
-            idDepartamentoFiltro = 0;
-            idEstadoFiltro = 0;
-            CargarTabla();
+            if (MessageBox.Show($"¿Eliminar a '{nombre}'?", "Confirmar", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            {
+                if (ControllerColaboradores.EliminarColaborador(idColaboradorSeleccionado))
+                {
+                    MessageBox.Show("Eliminado exitosamente.", "Éxito");
+                    RefrescarTabla();
+                    idColaboradorSeleccionado = 0;
+                }
+            }
         }
 
+        // BOTÓN AGREGAR
         private void roundedButton2_Click(object sender, EventArgs e)
         {
-            FrmRegistrarColaborador frmRegistrar = new FrmRegistrarColaborador();
-
-            frmRegistrar.Show(this);
-
-
+            FrmRegistrarColaborador frmNuevo = new FrmRegistrarColaborador(this);
+            frmNuevo.Show();
         }
     }
 
-    // ==========================================
-    // CLASES AUXILIARES
-    // ==========================================
-
-    public class ComboBoxItem
-    {
-        public string Texto { get; set; }
-        public int Id { get; set; }
-
-        public ComboBoxItem(string texto, int id)
-        {
-            Texto = texto;
-            Id = id;
-        }
-
-        public override string ToString() => Texto;
-    }
+    public class ComboBoxItem { public string Texto { get; set; } public int Id { get; set; } public ComboBoxItem(string texto, int id) { Texto = texto; Id = id; } public override string ToString() => Texto; }
 }

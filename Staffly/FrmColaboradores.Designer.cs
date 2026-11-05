@@ -28,8 +28,8 @@
         /// </summary>
         private void InitializeComponent()
         {
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle3 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle4 = new System.Windows.Forms.DataGridViewCellStyle();
             tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             dgvColaboradores = new Staffly.Componentes.TablaEstilizada();
             roundedPanel1 = new Staffly.Componentes.RoundedPanel();
@@ -49,9 +49,9 @@
             tableLayoutPanel4 = new System.Windows.Forms.TableLayoutPanel();
             tableLayoutPanel5 = new System.Windows.Forms.TableLayoutPanel();
             roundedButton5 = new Staffly.Componentes.RoundedButton();
-            roundedButton4 = new Staffly.Componentes.RoundedButton();
+            btnEliminar = new Staffly.Componentes.RoundedButton();
             roundedButton2 = new Staffly.Componentes.RoundedButton();
-            roundedButton3 = new Staffly.Componentes.RoundedButton();
+            btnActualizar = new Staffly.Componentes.RoundedButton();
             tableLayoutPanel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvColaboradores).BeginInit();
             roundedPanel1.SuspendLayout();
@@ -97,25 +97,25 @@
             dgvColaboradores.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal;
             dgvColaboradores.ColorBordeTarjeta = System.Drawing.Color.FromArgb(235, 233, 225);
             dgvColaboradores.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
-            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle1.BackColor = System.Drawing.Color.White;
-            dataGridViewCellStyle1.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            dataGridViewCellStyle1.ForeColor = System.Drawing.Color.FromArgb(100, 100, 100);
-            dataGridViewCellStyle1.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
-            dataGridViewCellStyle1.SelectionBackColor = System.Drawing.Color.White;
-            dataGridViewCellStyle1.SelectionForeColor = System.Drawing.Color.FromArgb(100, 100, 100);
-            dgvColaboradores.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle3.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(100, 100, 100);
+            dataGridViewCellStyle3.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
+            dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(100, 100, 100);
+            dgvColaboradores.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle3;
             dgvColaboradores.ColumnHeadersHeight = 44;
             dgvColaboradores.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle2.BackColor = System.Drawing.Color.White;
-            dataGridViewCellStyle2.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
-            dataGridViewCellStyle2.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
-            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(249, 248, 244);
-            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
-            dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
-            dgvColaboradores.DefaultCellStyle = dataGridViewCellStyle2;
+            dataGridViewCellStyle4.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle4.BackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle4.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            dataGridViewCellStyle4.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            dataGridViewCellStyle4.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
+            dataGridViewCellStyle4.SelectionBackColor = System.Drawing.Color.FromArgb(249, 248, 244);
+            dataGridViewCellStyle4.SelectionForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            dataGridViewCellStyle4.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
+            dgvColaboradores.DefaultCellStyle = dataGridViewCellStyle4;
             dgvColaboradores.EnableHeadersVisualStyles = false;
             dgvColaboradores.GridColor = System.Drawing.Color.FromArgb(235, 233, 225);
             dgvColaboradores.Location = new System.Drawing.Point(18, 222);
@@ -393,9 +393,9 @@
             tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             tableLayoutPanel5.Controls.Add(roundedButton5, 1, 1);
-            tableLayoutPanel5.Controls.Add(roundedButton4, 0, 1);
+            tableLayoutPanel5.Controls.Add(btnEliminar, 0, 1);
             tableLayoutPanel5.Controls.Add(roundedButton2, 0, 0);
-            tableLayoutPanel5.Controls.Add(roundedButton3, 1, 0);
+            tableLayoutPanel5.Controls.Add(btnActualizar, 1, 0);
             tableLayoutPanel5.Dock = System.Windows.Forms.DockStyle.Fill;
             tableLayoutPanel5.Location = new System.Drawing.Point(1029, 502);
             tableLayoutPanel5.Margin = new System.Windows.Forms.Padding(15, 15, 0, 0);
@@ -427,26 +427,27 @@
             roundedButton5.Text = "Generar pdf";
             roundedButton5.UseVisualStyleBackColor = false;
             // 
-            // roundedButton4
+            // btnEliminar
             // 
-            roundedButton4.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left;
-            roundedButton4.BackColor = System.Drawing.Color.FromArgb(245, 183, 49);
-            roundedButton4.BorderColor = System.Drawing.Color.FromArgb(233, 230, 222);
-            roundedButton4.BorderRadius = 25;
-            roundedButton4.Cursor = System.Windows.Forms.Cursors.Hand;
-            roundedButton4.FlatAppearance.BorderSize = 0;
-            roundedButton4.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            roundedButton4.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            roundedButton4.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
-            roundedButton4.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
-            roundedButton4.Location = new System.Drawing.Point(4, 91);
-            roundedButton4.Margin = new System.Windows.Forms.Padding(4, 3, 4, 0);
-            roundedButton4.Name = "roundedButton4";
-            roundedButton4.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
-            roundedButton4.Size = new System.Drawing.Size(150, 43);
-            roundedButton4.TabIndex = 2;
-            roundedButton4.Text = "Eliminar";
-            roundedButton4.UseVisualStyleBackColor = false;
+            btnEliminar.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left;
+            btnEliminar.BackColor = System.Drawing.Color.FromArgb(245, 183, 49);
+            btnEliminar.BorderColor = System.Drawing.Color.FromArgb(233, 230, 222);
+            btnEliminar.BorderRadius = 25;
+            btnEliminar.Cursor = System.Windows.Forms.Cursors.Hand;
+            btnEliminar.FlatAppearance.BorderSize = 0;
+            btnEliminar.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnEliminar.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            btnEliminar.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
+            btnEliminar.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
+            btnEliminar.Location = new System.Drawing.Point(4, 91);
+            btnEliminar.Margin = new System.Windows.Forms.Padding(4, 3, 4, 0);
+            btnEliminar.Name = "btnEliminar";
+            btnEliminar.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
+            btnEliminar.Size = new System.Drawing.Size(150, 43);
+            btnEliminar.TabIndex = 2;
+            btnEliminar.Text = "Eliminar";
+            btnEliminar.UseVisualStyleBackColor = false;
+            btnEliminar.Click += btnEliminar_Click;
             // 
             // roundedButton2
             // 
@@ -470,26 +471,27 @@
             roundedButton2.UseVisualStyleBackColor = false;
             roundedButton2.Click += roundedButton2_Click;
             // 
-            // roundedButton3
+            // btnActualizar
             // 
-            roundedButton3.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left;
-            roundedButton3.BackColor = System.Drawing.Color.FromArgb(245, 183, 49);
-            roundedButton3.BorderColor = System.Drawing.Color.FromArgb(233, 230, 222);
-            roundedButton3.BorderRadius = 25;
-            roundedButton3.Cursor = System.Windows.Forms.Cursors.Hand;
-            roundedButton3.FlatAppearance.BorderSize = 0;
-            roundedButton3.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            roundedButton3.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            roundedButton3.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
-            roundedButton3.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
-            roundedButton3.Location = new System.Drawing.Point(162, 21);
-            roundedButton3.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            roundedButton3.Name = "roundedButton3";
-            roundedButton3.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
-            roundedButton3.Size = new System.Drawing.Size(151, 43);
-            roundedButton3.TabIndex = 0;
-            roundedButton3.Text = "Actualizar";
-            roundedButton3.UseVisualStyleBackColor = false;
+            btnActualizar.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left;
+            btnActualizar.BackColor = System.Drawing.Color.FromArgb(245, 183, 49);
+            btnActualizar.BorderColor = System.Drawing.Color.FromArgb(233, 230, 222);
+            btnActualizar.BorderRadius = 25;
+            btnActualizar.Cursor = System.Windows.Forms.Cursors.Hand;
+            btnActualizar.FlatAppearance.BorderSize = 0;
+            btnActualizar.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnActualizar.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            btnActualizar.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
+            btnActualizar.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
+            btnActualizar.Location = new System.Drawing.Point(162, 21);
+            btnActualizar.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            btnActualizar.Name = "btnActualizar";
+            btnActualizar.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
+            btnActualizar.Size = new System.Drawing.Size(151, 43);
+            btnActualizar.TabIndex = 0;
+            btnActualizar.Text = "Actualizar";
+            btnActualizar.UseVisualStyleBackColor = false;
+            btnActualizar.Click += btnActualizar_Click;
             // 
             // FrmColaboradores
             // 
@@ -524,7 +526,7 @@
         private Componentes.RoundedButton roundedButton1;
         private Componentes.RoundedButton btnBuscar;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel4;
-        private Componentes.RoundedButton roundedButton3;
+        private Componentes.RoundedButton btnActualizar;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel3;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Label label5;
@@ -533,7 +535,7 @@
         private Componentes.CustomProgressCard customProgressCard1;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel5;
         private Componentes.RoundedButton roundedButton5;
-        private Componentes.RoundedButton roundedButton4;
+        private Componentes.RoundedButton btnEliminar;
         private Componentes.RoundedButton roundedButton2;
         private Componentes.CustomComboBox cmbDepartamento;
     }
