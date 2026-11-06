@@ -1,5 +1,6 @@
 ﻿using Controlador;
 using Staffly.Componentes;
+using Staffly.Utilidades;
 using System;
 using System.Drawing;
 using System.Reflection;
@@ -58,6 +59,23 @@ namespace Staffly
             customHeaderBar1.SelectedIndex = 0;
 
             ActualizarHeader();
+        }
+
+        // Pregunta confirmación solo cuando el usuario cierra con la X.
+        // No borra la sesión guardada: la próxima vez entra directo.
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            base.OnFormClosing(e);
+
+            if (!_cerrandoSesion && e.CloseReason == CloseReason.UserClosing)
+            {
+                var r = MessageBox.Show("¿Desea salir de la aplicación?",
+                                        "Confirmar salida",
+                                        MessageBoxButtons.YesNo,
+                                        MessageBoxIcon.Question);
+                if (r == DialogResult.No)
+                    e.Cancel = true;
+            }
         }
 
         // Si se cerró por la X (no por "Cerrar sesión"), termina la aplicación
@@ -192,8 +210,9 @@ namespace Staffly
 
             if (resultado == DialogResult.Yes)
             {
-                // 1. Limpiar estado
+                // 1. Limpiar estado y borrar la sesión guardada
                 ControllerLogin.CerrarSesion();
+                SesionLocal.Borrar();
                 ControllerReestablecerCredenciales.LimpiarEstado();
                 ControllerRecuperarContrasena.ReiniciarFlujo();
 

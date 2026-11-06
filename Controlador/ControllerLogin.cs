@@ -28,7 +28,7 @@ namespace Controlador
 
             try
             {
-                var resultado = ModeloLogin.ValidarCredenciales(usuario, contrasena);
+                var resultado = ModelLogin.ValidarCredenciales(usuario, contrasena);
 
                 if (resultado.Exito)
                 {
@@ -70,6 +70,31 @@ namespace Controlador
         public static void ConfirmarCambioClave()
         {
             _debeCambiarClave = false;
+        }
+
+        // ACCIÓN PÚBLICA: Restaurar sesión desde el id guardado
+        public static int RestaurarSesion(int idUsuario)
+        {
+            LimpiarInterno();
+            try
+            {
+                var resultado = ModelLogin.ObtenerPorId(idUsuario); // por implementar en el modelo
+
+                // Solo se restaura si existe, está activo, no está bloqueado y no debe cambiar clave
+                if (resultado.Exito && !resultado.DebeCambiarClave)
+                {
+                    _idUsuario = resultado.IdUsuario;
+                    _idRol = resultado.IdRol;
+                    _debeCambiarClave = false;
+                    _nombreUsuario = resultado.NombreUsuario;
+                    return 0;
+                }
+                return resultado.CodigoError != 0 ? resultado.CodigoError : -1;
+            }
+            catch
+            {
+                return -1;
+            }
         }
     }
 }

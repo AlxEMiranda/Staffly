@@ -32,9 +32,9 @@ namespace Modelo
     }
 
     // Lógica de validación de credenciales
-    public class ModeloLogin
+    public class ModelLogin
     {
-        private ModeloLogin() { }
+        private ModelLogin() { }
 
         // Valida credenciales y retorna objeto ResultadoLogin
         public static ResultadoLogin ValidarCredenciales(string nombreUsuario, string contrasena)
@@ -185,6 +185,73 @@ namespace Modelo
                 var builder = new StringBuilder();
                 foreach (byte b in bytes) builder.Append(b.ToString("x2"));
                 return builder.ToString();
+            }
+        }
+
+        // Obtiene un usuario por id para restaurar una sesión guardada.
+        // No toca intentos fallidos ni último acceso: no es un inicio de sesión con credenciales.
+        public static ResultadoLogin ObtenerPorId(int idUsuario)
+        {
+            var resultado = new ResultadoLogin();
+
+            try
+            {
+                string query = @"SELECT id_usuario, nombre_usuario, id_rol, id_estado_usuario,
+                                debe_cambiar_clave, bloqueado_hasta
+                         FROM usuarios
+                         WHERE id_usuario = @IdUsuario";
+
+                using (var conexion = DbConnectionHelper.GetConexion())
+                {
+                    if (conexion == null)
+                    {
+                        resultado.CodigoError = -4;
+                        return resultado;
+                    }
+
+                    using (var cmd = new SqlCommand(query, conexion))
+                    {
+                        cmd.Parameters.AddWithValue("@IdUsuario", idUsuario);
+
+                        using (var reader = cmd.ExecuteReader())
+                        {
+                            if (!reader.Read())
+                            {
+                                resultado.CodigoError = -1; // El usuario ya no existe
+                                return resultado;
+                            }
+
+                            resultado.IdUsuario = Convert.ToInt32(reader["id_usuario"]);
+                            resultado.NombreUsuario = Convert.ToString(reader["nombre_usuario"]) ?? string.Empty;
+                            resultado.IdRol = Convert.ToInt32(reader["id_rol"]);
+                            resultado.DebeCambiarClave = Convert.ToInt32(reader["debe_cambiar_clave"]) == 1;
+
+                            var idEstadoUsuario = Convert.ToInt32(reader["id_estado_usuario"]);
+                            var bloqueadoHasta = reader["bloqueado_hasta"] as DateTime?;
+
+                            if (bloqueadoHasta.HasValue && bloqueadoHasta.Value > DateTime.Now)
+                            {
+                                resultado.CodigoError = -3;
+                                return resultado;
+                            }
+
+                            if (idEstadoUsuario != 1)
+                            {
+                                resultado.CodigoError = -2;
+                                return resultado;
+                            }
+
+                            resultado.Exito = true;
+                            resultado.CodigoError = 0;
+                        }
+                    }
+                }
+                return resultado;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error al obtener usuario por id: {ex.Message}");
+                return resultado;
             }
         }
     }

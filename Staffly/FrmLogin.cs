@@ -71,7 +71,7 @@ namespace Staffly
                     default: // Éxito
                         intentosFallidos = 0;
                         MessageBox.Show($"¡Bienvenido, {ControllerLogin.NombreUsuario}!",
-                                      "Inicio de sesión exitoso", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                                        "Inicio de sesión exitoso", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                         if (ControllerLogin.DebeCambiarClave)
                         {
@@ -82,7 +82,6 @@ namespace Staffly
 
                             using (var frmCambiar = new FrmReestablecerCredenciales())
                             {
-                                // Sin el parámetro "this": el diálogo no tiene dueño visible
                                 if (frmCambiar.ShowDialog() != DialogResult.OK)
                                 {
                                     // Cerró el diálogo sin cambiar la clave: vuelve al login
@@ -96,6 +95,8 @@ namespace Staffly
                         }
 
                         // Llega aquí con la sesión activa y la clave ya cambiada
+                        SesionLocal.Guardar(ControllerLogin.IdUsuario);
+
                         var frmMenu = new FrmContenedor();
                         frmMenu.Show();
                         this.Close();
