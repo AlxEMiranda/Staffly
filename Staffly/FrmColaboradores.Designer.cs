@@ -28,8 +28,8 @@
         /// </summary>
         private void InitializeComponent()
         {
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle3 = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle4 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
             tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             dgvColaboradores = new Staffly.Componentes.TablaEstilizada();
             roundedPanel1 = new Staffly.Componentes.RoundedPanel();
@@ -48,7 +48,7 @@
             customProgressCard1 = new Staffly.Componentes.CustomProgressCard();
             tableLayoutPanel4 = new System.Windows.Forms.TableLayoutPanel();
             tableLayoutPanel5 = new System.Windows.Forms.TableLayoutPanel();
-            roundedButton5 = new Staffly.Componentes.RoundedButton();
+            btnGenerarPdf = new Staffly.Componentes.RoundedButton();
             btnEliminar = new Staffly.Componentes.RoundedButton();
             roundedButton2 = new Staffly.Componentes.RoundedButton();
             btnActualizar = new Staffly.Componentes.RoundedButton();
@@ -97,25 +97,25 @@
             dgvColaboradores.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal;
             dgvColaboradores.ColorBordeTarjeta = System.Drawing.Color.FromArgb(235, 233, 225);
             dgvColaboradores.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
-            dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
-            dataGridViewCellStyle3.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(100, 100, 100);
-            dataGridViewCellStyle3.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
-            dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.White;
-            dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(100, 100, 100);
-            dgvColaboradores.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle3;
+            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle1.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            dataGridViewCellStyle1.ForeColor = System.Drawing.Color.FromArgb(100, 100, 100);
+            dataGridViewCellStyle1.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
+            dataGridViewCellStyle1.SelectionBackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle1.SelectionForeColor = System.Drawing.Color.FromArgb(100, 100, 100);
+            dgvColaboradores.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             dgvColaboradores.ColumnHeadersHeight = 44;
             dgvColaboradores.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dataGridViewCellStyle4.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle4.BackColor = System.Drawing.Color.White;
-            dataGridViewCellStyle4.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            dataGridViewCellStyle4.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
-            dataGridViewCellStyle4.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
-            dataGridViewCellStyle4.SelectionBackColor = System.Drawing.Color.FromArgb(249, 248, 244);
-            dataGridViewCellStyle4.SelectionForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
-            dataGridViewCellStyle4.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
-            dgvColaboradores.DefaultCellStyle = dataGridViewCellStyle4;
+            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle2.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            dataGridViewCellStyle2.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
+            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(249, 248, 244);
+            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
+            dgvColaboradores.DefaultCellStyle = dataGridViewCellStyle2;
             dgvColaboradores.EnableHeadersVisualStyles = false;
             dgvColaboradores.GridColor = System.Drawing.Color.FromArgb(235, 233, 225);
             dgvColaboradores.Location = new System.Drawing.Point(18, 222);
@@ -392,7 +392,7 @@
             tableLayoutPanel5.ColumnCount = 2;
             tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            tableLayoutPanel5.Controls.Add(roundedButton5, 1, 1);
+            tableLayoutPanel5.Controls.Add(btnGenerarPdf, 1, 1);
             tableLayoutPanel5.Controls.Add(btnEliminar, 0, 1);
             tableLayoutPanel5.Controls.Add(roundedButton2, 0, 0);
             tableLayoutPanel5.Controls.Add(btnActualizar, 1, 0);
@@ -406,26 +406,27 @@
             tableLayoutPanel5.Size = new System.Drawing.Size(317, 134);
             tableLayoutPanel5.TabIndex = 7;
             // 
-            // roundedButton5
+            // btnGenerarPdf
             // 
-            roundedButton5.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left;
-            roundedButton5.BackColor = System.Drawing.Color.FromArgb(245, 183, 49);
-            roundedButton5.BorderColor = System.Drawing.Color.FromArgb(233, 230, 222);
-            roundedButton5.BorderRadius = 25;
-            roundedButton5.Cursor = System.Windows.Forms.Cursors.Hand;
-            roundedButton5.FlatAppearance.BorderSize = 0;
-            roundedButton5.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            roundedButton5.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
-            roundedButton5.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
-            roundedButton5.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
-            roundedButton5.Location = new System.Drawing.Point(162, 91);
-            roundedButton5.Margin = new System.Windows.Forms.Padding(4, 3, 4, 0);
-            roundedButton5.Name = "roundedButton5";
-            roundedButton5.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
-            roundedButton5.Size = new System.Drawing.Size(150, 43);
-            roundedButton5.TabIndex = 3;
-            roundedButton5.Text = "Generar pdf";
-            roundedButton5.UseVisualStyleBackColor = false;
+            btnGenerarPdf.Anchor = System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left;
+            btnGenerarPdf.BackColor = System.Drawing.Color.FromArgb(245, 183, 49);
+            btnGenerarPdf.BorderColor = System.Drawing.Color.FromArgb(233, 230, 222);
+            btnGenerarPdf.BorderRadius = 25;
+            btnGenerarPdf.Cursor = System.Windows.Forms.Cursors.Hand;
+            btnGenerarPdf.FlatAppearance.BorderSize = 0;
+            btnGenerarPdf.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            btnGenerarPdf.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            btnGenerarPdf.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
+            btnGenerarPdf.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
+            btnGenerarPdf.Location = new System.Drawing.Point(162, 91);
+            btnGenerarPdf.Margin = new System.Windows.Forms.Padding(4, 3, 4, 0);
+            btnGenerarPdf.Name = "btnGenerarPdf";
+            btnGenerarPdf.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
+            btnGenerarPdf.Size = new System.Drawing.Size(150, 43);
+            btnGenerarPdf.TabIndex = 3;
+            btnGenerarPdf.Text = "Generar pdf";
+            btnGenerarPdf.UseVisualStyleBackColor = false;
+            btnGenerarPdf.Click += btnGenerarPdf_Click;
             // 
             // btnEliminar
             // 
@@ -534,7 +535,7 @@
         private Componentes.TablaEstilizada dgvColaboradores;
         private Componentes.CustomProgressCard customProgressCard1;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel5;
-        private Componentes.RoundedButton roundedButton5;
+        private Componentes.RoundedButton btnGenerarPdf;
         private Componentes.RoundedButton btnEliminar;
         private Componentes.RoundedButton roundedButton2;
         private Componentes.CustomComboBox cmbDepartamento;
