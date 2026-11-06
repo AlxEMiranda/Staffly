@@ -9,46 +9,73 @@ namespace Modelo
     public class ModelColaboradores
     {
         // CONSULTAS
+        // Búsqueda general por datos personales, cargo, departamento y hoja de vida.
         public static DataTable ObtenerColaboradores(string filtro = "", int idDepto = 0, int idEstado = 0)
         {
-            try
+            string query = @"SELECT c.id_colaborador, c.nombre, c.correo, cat.cargo, c.telefono,
+                    c.fecha_ingreso, d.departamento, ec.estado_colaborador,
+                    c.id_departamento, c.id_estado_colaborador
+                FROM colaboradores c
+                INNER JOIN departamentos d ON c.id_departamento = d.id_departamento
+                INNER JOIN estado_colaboradores ec ON c.id_estado_colaborador = ec.id_estado_colaborador
+                LEFT JOIN cargos cat ON c.id_cargo = cat.id_cargo
+                WHERE (
+                    @Filtro = ''
+                    OR c.nombre LIKE '%' + @Filtro + '%'
+                    OR c.correo LIKE '%' + @Filtro + '%'
+                    OR c.telefono LIKE '%' + @Filtro + '%'
+                    OR cat.cargo LIKE '%' + @Filtro + '%'
+                    OR d.departamento LIKE '%' + @Filtro + '%'
+                    OR c.objetivo LIKE '%' + @Filtro + '%'
+                    OR EXISTS (
+                        SELECT 1 FROM habilidades_colaborador hc
+                        INNER JOIN habilidades h ON hc.id_habilidad = h.id_habilidad
+                        WHERE hc.id_colaborador = c.id_colaborador
+                          AND h.habilidad LIKE '%' + @Filtro + '%'
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM competencias_colaborador cc
+                        INNER JOIN competencias co ON cc.id_competencia = co.id_competencia
+                        WHERE cc.id_colaborador = c.id_colaborador
+                          AND co.competencia LIKE '%' + @Filtro + '%'
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM experiencias ex
+                        WHERE ex.id_colaborador = c.id_colaborador
+                          AND (ex.cargo LIKE '%' + @Filtro + '%'
+                               OR ex.institucion LIKE '%' + @Filtro + '%')
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM formaciones f
+                        WHERE f.id_colaborador = c.id_colaborador
+                          AND (f.titulo LIKE '%' + @Filtro + '%'
+                               OR f.institucion LIKE '%' + @Filtro + '%')
+                    )
+                )
+                AND (@IdDepto = 0 OR c.id_departamento = @IdDepto)
+                AND (@IdEstado = 0 OR c.id_estado_colaborador = @IdEstado)
+                ORDER BY c.fecha_ingreso DESC";
+
+            using (var conexion = DbConnectionHelper.GetConexion())
             {
-                string query = @"SELECT c.id_colaborador, c.nombre, c.correo, cat.cargo, c.telefono, 
-                        c.fecha_ingreso, d.departamento, ec.estado_colaborador, 
-                        c.id_departamento, c.id_estado_colaborador
-                    FROM colaboradores c
-                    INNER JOIN departamentos d ON c.id_departamento = d.id_departamento
-                    INNER JOIN estado_colaboradores ec ON c.id_estado_colaborador = ec.id_estado_colaborador
-                    LEFT JOIN cargos cat ON c.id_cargo = cat.id_cargo
-                    WHERE (@Filtro = '' OR @Filtro IS NULL OR
-                         c.nombre LIKE @Filtro + '%' OR           
-                         c.nombre LIKE '% ' + @Filtro + '%' OR    
-                         c.correo LIKE @Filtro + '%' OR           
-                         cat.cargo LIKE @Filtro + '%')              
-                    AND (@IdDepto = 0 OR c.id_departamento = @IdDepto)
-                    AND (@IdEstado = 0 OR c.id_estado_colaborador = @IdEstado)
-                    ORDER BY c.fecha_ingreso DESC";
+                if (conexion == null)
+                    throw new Exception("No se pudo establecer conexión con SQL Server.");
 
-                using (var conexion = DbConnectionHelper.GetConexion())
+                using (var cmd = new SqlCommand(query, conexion))
                 {
-                    if (conexion == null) return null;
+                    cmd.Parameters.Add("@Filtro", SqlDbType.NVarChar, 250).Value =
+                        (filtro ?? "").Trim();
+                    cmd.Parameters.Add("@IdDepto", SqlDbType.Int).Value = idDepto;
+                    cmd.Parameters.Add("@IdEstado", SqlDbType.Int).Value = idEstado;
 
-                    using (var cmd = new SqlCommand(query, conexion))
+                    using (var adapter = new SqlDataAdapter(cmd))
                     {
-                        cmd.Parameters.AddWithValue("@Filtro", string.IsNullOrEmpty(filtro) ? DBNull.Value : (object)filtro.Trim());
-                        cmd.Parameters.AddWithValue("@IdDepto", idDepto);
-                        cmd.Parameters.AddWithValue("@IdEstado", idEstado);
-
-                        using (var adapter = new SqlDataAdapter(cmd))
-                        {
-                            var dt = new DataTable();
-                            adapter.Fill(dt);
-                            return dt;
-                        }
+                        var dt = new DataTable();
+                        adapter.Fill(dt);
+                        return dt;
                     }
                 }
             }
-            catch { return null; }
         }
 
         public static DataTable ObtenerColaboradorPorId(int id)
@@ -171,6 +198,27 @@ namespace Modelo
                 }
             }
             catch { return null; }
+        }
+
+        // Obtener el nombre de la empresa configurada en Staffly.
+        // El esquema de la base de datos permite una sola empresa (id_empresa = 1).
+        public static string ObtenerNombreEmpresa()
+        {
+            const string query = "SELECT TOP (1) nombre_empresa FROM empresa WHERE id_empresa = 1";
+
+            using (var conexion = DbConnectionHelper.GetConexion())
+            {
+                if (conexion == null)
+                    throw new Exception("No se pudo establecer la conexión con SQL Server.");
+
+                using (var cmd = new SqlCommand(query, conexion))
+                {
+                    object resultado = cmd.ExecuteScalar();
+                    return resultado == null || resultado == DBNull.Value
+                        ? ""
+                        : Convert.ToString(resultado);
+                }
+            }
         }
 
         // Consultas para listas existentes (para edición)
@@ -386,7 +434,7 @@ namespace Modelo
             catch { return false; }
         }
 
-        public static bool InsertarExperiencia(int id, string car, string ent, int ai, int af)
+        public static bool InsertarExperiencia(int id, string car, string ent, int ai, int? af)
         {
             try
             {
@@ -397,7 +445,9 @@ namespace Modelo
                     using (var cmd = new SqlCommand(q, conexion))
                     {
                         cmd.Parameters.AddWithValue("@C", car); cmd.Parameters.AddWithValue("@I", ent);
-                        cmd.Parameters.AddWithValue("@AI", ai); cmd.Parameters.AddWithValue("@AF", af); cmd.Parameters.AddWithValue("@Co", id); return cmd.ExecuteNonQuery() > 0;
+                        cmd.Parameters.AddWithValue("@AI", ai);
+                        cmd.Parameters.Add("@AF", SqlDbType.Int).Value = af.HasValue ? (object)af.Value : DBNull.Value;
+                        cmd.Parameters.AddWithValue("@Co", id); return cmd.ExecuteNonQuery() > 0;
                     }
                 }
             }

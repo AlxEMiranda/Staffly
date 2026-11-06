@@ -16,6 +16,7 @@ namespace Staffly.Utilidades
 
         // ============================================================
         // MÉTODO PRINCIPAL PARA GENERAR EL PDF
+        // RECIBE LOS 6 ARGUMENTOS DE FrmColaboradores
         // ============================================================
         public static void Generar(
             string ruta,
@@ -25,7 +26,7 @@ namespace Staffly.Utilidades
             DataTable habilidades,
             DataTable competencias)
         {
-            // Validar que existan datos
+            // Validar los datos del colaborador
             if (colaborador == null || colaborador.Rows.Count == 0)
             {
                 throw new Exception(
@@ -38,44 +39,39 @@ namespace Staffly.Utilidades
                     "La ruta del documento PDF no es válida.");
             }
 
-            // Obtener datos principales
             DataRow datos = colaborador.Rows[0];
 
+            // Obtener información principal
             string nombre = Valor(datos, "nombre");
             string telefono = Valor(datos, "telefono");
             string correo = Valor(datos, "correo");
             string objetivo = Valor(datos, "objetivo");
             string cargo = Valor(datos, "cargo");
 
+            // Buscar el cargo con otro nombre de columna
             if (string.IsNullOrWhiteSpace(cargo))
             {
                 cargo = Valor(datos, "nombre_cargo");
             }
 
-            // ========================================================
-            // CONFIGURACIÓN DE QUESTPDF
-            // ========================================================
-
-            // Utilizar esta licencia únicamente si se cumplen
-            // las condiciones de QuestPDF Community.
+            // Configurar licencia
+            // Community solo si se cumplen sus condiciones.
             QuestPDF.Settings.License = LicenseType.Community;
 
             // ========================================================
-            // CREACIÓN DEL DOCUMENTO
+            // CREAR EL DOCUMENTO PDF
             // ========================================================
             Document.Create(documento =>
             {
                 documento.Page(pagina =>
                 {
-                    // Tamaño de hoja A4
+                    // Tamaño A4
                     pagina.Size(PageSizes.A4);
 
                     // Márgenes
                     pagina.Margin(42);
 
-                    // Fuente principal
-                    // Se utiliza Lato porque QuestPDF ya la tiene
-                    // registrada y no depende de Arial de Windows.
+                    // Fuente Lato para evitar el error de Arial
                     pagina.DefaultTextStyle(x =>
                         x.FontFamily("Lato")
                          .FontSize(10)
@@ -96,7 +92,7 @@ namespace Staffly.Utilidades
                             .FontColor(Azul);
 
                         // ============================================
-                        // CARGO PROFESIONAL
+                        // CARGO ACTUAL
                         // ============================================
                         if (!string.IsNullOrWhiteSpace(cargo))
                         {
@@ -142,26 +138,31 @@ namespace Staffly.Utilidades
                         }
 
                         // ============================================
-                        // EXPERIENCIA LABORAL
+                        // EXPERIENCIA PROFESIONAL
                         // ============================================
                         if (experiencias != null &&
                             experiencias.Rows.Count > 0)
                         {
                             Seccion(
                                 columna,
-                                "EXPERIENCIA LABORAL");
+                                "EXPERIENCIA PROFESIONAL");
 
-                            foreach (DataRow r in experiencias.Rows)
+                            foreach (DataRow fila in experiencias.Rows)
                             {
-                                string puesto = Valor(r, "cargo");
-                                string empresa = Valor(r, "institucion");
-                                string periodo = Periodo(r);
+                                string puesto =
+                                    Valor(fila, "cargo");
+
+                                string empresa =
+                                    Valor(fila, "institucion");
+
+                                string periodo =
+                                    Periodo(fila);
 
                                 columna.Item().Column(item =>
                                 {
                                     item.Spacing(2);
 
-                                    // Puesto desempeñado
+                                    // Cargo desempeñado
                                     if (!string.IsNullOrWhiteSpace(puesto))
                                     {
                                         item.Item()
@@ -169,14 +170,14 @@ namespace Staffly.Utilidades
                                             .SemiBold();
                                     }
 
-                                    // Nombre de la empresa
+                                    // Empresa o institución
                                     if (!string.IsNullOrWhiteSpace(empresa))
                                     {
                                         item.Item()
                                             .Text(empresa);
                                     }
 
-                                    // Período laboral
+                                    // Años de experiencia
                                     if (!string.IsNullOrWhiteSpace(periodo))
                                     {
                                         item.Item()
@@ -198,12 +199,16 @@ namespace Staffly.Utilidades
                                 columna,
                                 "FORMACIÓN ACADÉMICA");
 
-                            foreach (DataRow r in formaciones.Rows)
+                            foreach (DataRow fila in formaciones.Rows)
                             {
-                                string titulo = Valor(r, "titulo");
+                                string titulo =
+                                    Valor(fila, "titulo");
+
                                 string institucion =
-                                    Valor(r, "institucion");
-                                string periodo = Periodo(r);
+                                    Valor(fila, "institucion");
+
+                                string periodo =
+                                    Periodo(fila);
 
                                 columna.Item().Column(item =>
                                 {
@@ -224,7 +229,7 @@ namespace Staffly.Utilidades
                                             .Text(institucion);
                                     }
 
-                                    // Años de estudio
+                                    // Período de estudios
                                     if (!string.IsNullOrWhiteSpace(periodo))
                                     {
                                         item.Item()
@@ -245,10 +250,10 @@ namespace Staffly.Utilidades
                             string listaHabilidades = string.Join(
                                 "  •  ",
                                 habilidades.AsEnumerable()
-                                    .Select(r =>
-                                        Valor(r, "habilidad"))
-                                    .Where(x =>
-                                        !string.IsNullOrWhiteSpace(x)));
+                                    .Select(fila =>
+                                        Valor(fila, "habilidad"))
+                                    .Where(valor =>
+                                        !string.IsNullOrWhiteSpace(valor)));
 
                             if (!string.IsNullOrWhiteSpace(listaHabilidades))
                             {
@@ -271,17 +276,17 @@ namespace Staffly.Utilidades
                                 columna,
                                 "COMPETENCIAS");
 
-                            foreach (DataRow r in competencias.Rows)
+                            foreach (DataRow fila in competencias.Rows)
                             {
                                 string competencia =
-                                    Valor(r, "competencia");
+                                    Valor(fila, "competencia");
 
                                 if (string.IsNullOrWhiteSpace(competencia))
                                     continue;
 
                                 // Obtener nivel de dominio
                                 int.TryParse(
-                                    Valor(r, "id_dominio"),
+                                    Valor(fila, "id_dominio"),
                                     out int nivel);
 
                                 string dominio = nivel == 1
@@ -310,7 +315,7 @@ namespace Staffly.Utilidades
         }
 
         // ============================================================
-        // MÉTODO PARA CREAR LOS TÍTULOS DE CADA SECCIÓN
+        // MÉTODO PARA CREAR LOS TÍTULOS DE LAS SECCIONES
         // ============================================================
         private static void Seccion(
             ColumnDescriptor columna,
@@ -325,7 +330,7 @@ namespace Staffly.Utilidades
         }
 
         // ============================================================
-        // MÉTODO PARA OBTENER DATOS DEL DATATABLE
+        // MÉTODO PARA LEER VALORES DEL DATATABLE
         // ============================================================
         private static string Valor(
             DataRow fila,
@@ -343,17 +348,27 @@ namespace Staffly.Utilidades
 
         // ============================================================
         // MÉTODO PARA FORMATEAR LOS PERÍODOS
+        // NULL EN anio_fin SIGNIFICA ACTUALIDAD
         // ============================================================
         private static string Periodo(DataRow fila)
         {
             string inicio = Valor(fila, "anio_inicio");
-            string fin = Valor(fila, "anio_fin");
 
-            if (string.IsNullOrWhiteSpace(inicio) &&
-                string.IsNullOrWhiteSpace(fin))
+            // Si no existe la columna, no podemos determinar el fin.
+            if (!fila.Table.Columns.Contains("anio_fin"))
             {
-                return "";
+                return inicio;
             }
+
+            // Si el año final es NULL, la experiencia está vigente.
+            if (fila["anio_fin"] == DBNull.Value)
+            {
+                return string.IsNullOrWhiteSpace(inicio)
+                    ? "Actualidad"
+                    : inicio + " – Actualidad";
+            }
+
+            string fin = Valor(fila, "anio_fin");
 
             if (string.IsNullOrWhiteSpace(inicio))
             {

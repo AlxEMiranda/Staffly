@@ -29,6 +29,9 @@ namespace Staffly
         private int dominioSeleccionado = 2;
         private int tipoRefSeleccionado = 1;
         private byte[] fotoBytes = null;
+        private int? anioIngresoActual = null;
+        // Referencia exclusiva a la experiencia agregada automáticamente.
+        private object experienciaAutomatica = null;
 
         // CONSTRUCTOR PARA NUEVO REGISTRO
         public FrmRegistrarColaborador(FrmColaboradores padre)
@@ -54,10 +57,20 @@ namespace Staffly
         private void InicializarFormulario()
         {
             CargarCatalogos();
+            cboCargo.SelectionChangeCommitted += (s, e) =>
+            {
+                if (modoEdicion == 0)
+                    AgregarExperienciaActualAutomatica();
+                else
+                    CompletarCargoActual();
+            };
             ConfigurarEventosYValidaciones();
             ConfigurarBotonesToggle();
             ActualizarBadges();
             ToggleEstado(btnActivo, btnInactivo, 1);
+
+            if (modoEdicion == 0)
+                AgregarExperienciaActualAutomatica();
 
             if (modoEdicion == 1)
             {
@@ -157,7 +170,93 @@ namespace Staffly
                 estado == 1 ? btnInactivo : btnActivo,
                 estado);
 
+            if (row.Table.Columns.Contains("fecha_ingreso") && row["fecha_ingreso"] != DBNull.Value)
+                anioIngresoActual = Convert.ToDateTime(row["fecha_ingreso"]).Year;
+
             CargarListasExistentes(id);
+            CompletarExperienciaActual(row);
+        }
+
+        // Carga el cargo y la empresa en los campos, sin modificar la lista.
+        private void CompletarCargoActual()
+        {
+            if (cboCargo.SelectedIndex < 0 || cboCargo.SelectedValue == null)
+                return;
+
+            txtCargo.Text = cboCargo.Text.Trim();
+
+            try
+            {
+                string empresa = ControllerColaboradores.ObtenerNombreEmpresa();
+                if (!string.IsNullOrWhiteSpace(empresa))
+                    txtEntidad.Text = empresa;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("No se pudo consultar la empresa: " + ex.Message,
+                    "Advertencia", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+            if (modoEdicion == 0)
+            {
+                if (string.IsNullOrWhiteSpace(txtAnioInicioExp.Text))
+                    txtAnioInicioExp.Text = DateTime.Now.Year.ToString();
+                if (string.IsNullOrWhiteSpace(txtAnioFinExp.Text))
+                    txtAnioFinExp.Text = "Actualidad";
+            }
+        }
+
+        // Agrega una experiencia vigente a la lista al abrir "Agregar colaborador".
+        // Al cambiar de cargo, reemplaza SOLO la experiencia creada automáticamente.
+        // No inserta nada en SQL Server hasta pulsar Guardar colaborador.
+        private void AgregarExperienciaActualAutomatica()
+        {
+            if (modoEdicion != 0)
+                return;
+
+            CompletarCargoActual();
+
+            string cargo = txtCargo.Text.Trim();
+            string empresa = txtEntidad.Text.Trim();
+            if (string.IsNullOrWhiteSpace(cargo) ||
+                string.IsNullOrWhiteSpace(empresa))
+                return;
+
+            if (experienciaAutomatica != null)
+            {
+                listaExperiencias.Remove(experienciaAutomatica);
+                experienciaAutomatica = null;
+            }
+
+            // Mantener exactamente la misma estructura que las experiencias manuales.
+            var nueva = new
+            {
+                Cargo = cargo,
+                Entidad = empresa,
+                AnioInicio = DateTime.Now.Year,
+                AnioFin = (int?)null,
+                EsActual = true
+            };
+
+            listaExperiencias.Add(nueva);
+            experienciaAutomatica = nueva;
+            RenderizarLista(tlpItemsExperiencia, GetDescripcionesExperiencias());
+            LimpiarCamposExperiencia();
+        }
+
+        private void CompletarExperienciaActual(DataRow colaborador)
+        {
+            CompletarCargoActual();
+
+            if (colaborador.Table.Columns.Contains("fecha_ingreso") &&
+                colaborador["fecha_ingreso"] != DBNull.Value)
+            {
+                DateTime fecha = Convert.ToDateTime(colaborador["fecha_ingreso"]);
+                txtAnioInicioExp.Text = fecha.Year.ToString();
+            }
+
+            // Propuesta para el empleo vigente. El usuario puede cambiarla.
+            txtAnioFinExp.Text = "Actualidad";
         }
 
         private void CargarListasExistentes(int id)
@@ -195,12 +294,16 @@ namespace Staffly
             {
                 foreach (DataRow r in dtExp.Rows)
                 {
+                    int? anioFinGuardado = r["anio_fin"] == DBNull.Value
+                        ? (int?)null
+                        : Convert.ToInt32(r["anio_fin"]);
                     listaExperiencias.Add(new
                     {
                         Cargo = r["cargo"].ToString(),
                         Entidad = r["institucion"].ToString(),
                         AnioInicio = Convert.ToInt32(r["anio_inicio"]),
-                        AnioFin = Convert.ToInt32(r["anio_fin"])
+                        AnioFin = anioFinGuardado,
+                        EsActual = !anioFinGuardado.HasValue
                     });
                 }
 
@@ -417,32 +520,46 @@ namespace Staffly
             LimpiarCamposFormacion();
         }
 
-        private void btnAgregarExperiencia_Click(
-            object s,
-            EventArgs e)
+        private void btnAgregarExperiencia_Click(object s, EventArgs e)
         {
             if (Validaciones.EsVacioOBlanco(txtCargo.Text) ||
                 Validaciones.EsVacioOBlanco(txtEntidad.Text))
+            {
+                MessageBox.Show("Ingrese el cargo y la empresa.");
                 return;
+            }
 
-            var item = new
+            int actual = DateTime.Now.Year;
+            if (!int.TryParse(txtAnioInicioExp.Text.Trim(), out int inicio) ||
+                inicio < 1950 || inicio > actual)
+            {
+                MessageBox.Show($"El año de inicio debe estar entre 1950 y {actual}.");
+                txtAnioInicioExp.Focus();
+                return;
+            }
+
+            string textoFin = txtAnioFinExp.Text.Trim();
+            bool esActual = string.Equals(textoFin, "Actualidad", StringComparison.OrdinalIgnoreCase);
+            int fin = 0;
+            if (!esActual &&
+                (!int.TryParse(textoFin, out fin) || fin < inicio || fin > actual))
+            {
+                MessageBox.Show($"Escriba 'Actualidad' o un año entre {inicio} y {actual}.");
+                txtAnioFinExp.Focus();
+                return;
+            }
+
+            // NULL representa Actualidad de forma persistente en anio_fin (INT NULL).
+            listaExperiencias.Add(new
             {
                 Cargo = txtCargo.Text.Trim(),
                 Entidad = txtEntidad.Text.Trim(),
-                AnioInicio = int.TryParse(
-                    txtAnioInicioExp.Text,
-                    out int ai) ? ai : DateTime.Now.Year,
-                AnioFin = int.TryParse(
-                    txtAnioFinExp.Text,
-                    out int af) ? af : DateTime.Now.Year
-            };
+                AnioInicio = inicio,
+                AnioFin = esActual ? (int?)null : fin,
+                EsActual = esActual
+            });
 
-            listaExperiencias.Add(item);
-
-            RenderizarLista(
-                tlpItemsExperiencia,
-                GetDescripcionesExperiencias());
-
+            RenderizarLista(tlpItemsExperiencia, GetDescripcionesExperiencias());
             LimpiarCamposExperiencia();
         }
 
@@ -533,8 +650,10 @@ namespace Staffly
             var desc = new List<string>();
 
             foreach (dynamic e in listaExperiencias)
-                desc.Add(
-                    $"{e.Cargo} - {e.Entidad} ({e.AnioInicio}-{e.AnioFin})");
+            {
+                string fin = e.EsActual ? "Actualidad" : e.AnioFin.ToString();
+                desc.Add($"{e.Cargo} - {e.Entidad} ({e.AnioInicio}-{fin})");
+            }
 
             return desc;
         }
@@ -643,6 +762,8 @@ namespace Staffly
             }
             else if (p == tlpItemsExperiencia)
             {
+                if (ReferenceEquals(listaExperiencias[idx], experienciaAutomatica))
+                    experienciaAutomatica = null;
                 listaExperiencias.RemoveAt(idx);
 
                 RenderizarLista(
@@ -1066,7 +1187,7 @@ namespace Staffly
                     e.Cargo,
                     e.Entidad,
                     e.AnioInicio,
-                    e.AnioFin))
+                    (int?)e.AnioFin))
                     ok = false;
             }
 
@@ -1104,6 +1225,7 @@ namespace Staffly
         {
             listaFormaciones.Clear();
             listaExperiencias.Clear();
+            experienciaAutomatica = null;
             listaHabilidades.Clear();
             listaCompetencias.Clear();
             listaReferencias.Clear();
