@@ -16,16 +16,28 @@ namespace Staffly
 
             // Determinar qué form mostrar primero
             Form startupForm;
-            string rutaConfig = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ConfigIp.Dat");
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string rutaConfig = Path.Combine(baseDir, "ConfigIp.Dat");
 
             if (File.Exists(rutaConfig))
             {
                 // Cargar config temporalmente para verificar estado
-                ControllerConfiguracion.Ip = Serializar.DeserializarObjeto<string>(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ConfigIp.Dat")) ?? "";
-                ControllerConfiguracion.Port = Serializar.DeserializarObjeto<string>(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ConfigPort.Dat")) ?? "";
-                ControllerConfiguracion.Database = Serializar.DeserializarObjeto<string>(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ConfigDatabase.Dat")) ?? "";
-                ControllerConfiguracion.User = Serializar.DeserializarObjeto<string>(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ConfigUser.Dat")) ?? "";
-                ControllerConfiguracion.Password = Serializar.DeserializarObjeto<string>(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ConfigClave.Dat")) ?? "";
+                ControllerConfiguracion.Ip = Serializar.DeserializarObjeto<string>(Path.Combine(baseDir, "ConfigIp.Dat")) ?? "";
+                ControllerConfiguracion.Port = Serializar.DeserializarObjeto<string>(Path.Combine(baseDir, "ConfigPort.Dat")) ?? "";
+                ControllerConfiguracion.Database = Serializar.DeserializarObjeto<string>(Path.Combine(baseDir, "ConfigDatabase.Dat")) ?? "";
+                ControllerConfiguracion.User = Serializar.DeserializarObjeto<string>(Path.Combine(baseDir, "ConfigUser.Dat")) ?? "";
+
+                // La contraseña va cifrada con DPAPI
+                string rutaClave = Path.Combine(baseDir, "ConfigClave.Dat");
+                string clave = Serializar.DeserializarProtegido<string>(rutaClave);
+
+                if (clave == null)
+                {
+                    // Formato antiguo (texto plano): se lee y se vuelve a guardar cifrado
+                    clave = Serializar.DeserializarObjeto<string>(rutaClave);
+                    if (clave != null) Serializar.SerializarProtegido(rutaClave, clave);
+                }
+                ControllerConfiguracion.Password = clave ?? "";
 
                 try
                 {

@@ -35,7 +35,9 @@ namespace Staffly
             Serializar.SerializarObjeto("ConfigPort.Dat", txtPort.Text);
             Serializar.SerializarObjeto("ConfigDatabase.Dat", txtDatabase.Text);
             Serializar.SerializarObjeto("ConfigUser.Dat", txtUser.Text);
-            Serializar.SerializarObjeto("ConfigClave.Dat", txtClave.Text);
+
+            // La contraseña se guarda cifrada con DPAPI
+            Serializar.SerializarProtegido("ConfigClave.Dat", txtClave.Text);
         }
 
         public void DeserializarCampos()
@@ -44,7 +46,10 @@ namespace Staffly
             string port = Serializar.DeserializarObjeto<string>("ConfigPort.Dat");
             string db = Serializar.DeserializarObjeto<string>("ConfigDatabase.Dat");
             string user = Serializar.DeserializarObjeto<string>("ConfigUser.Dat");
-            string password = Serializar.DeserializarObjeto<string>("ConfigClave.Dat");
+
+            // Primero intenta leer el formato cifrado; si no, el antiguo en texto plano
+            string password = Serializar.DeserializarProtegido<string>("ConfigClave.Dat")
+                              ?? Serializar.DeserializarObjeto<string>("ConfigClave.Dat");
 
             txtIp.Text = ip ?? "";
             txtUser.Text = user ?? "";
@@ -52,7 +57,6 @@ namespace Staffly
             txtClave.Text = password ?? "";
             txtDatabase.Text = db ?? "";
         }
-
         private void btnContinuar_Click(object sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(txtIp.Text) ||

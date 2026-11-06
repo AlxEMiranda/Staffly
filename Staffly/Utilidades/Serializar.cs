@@ -1,6 +1,8 @@
 ﻿using System;
-using System.Text.Json;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace Staffly.Utilidades
 {
@@ -41,6 +43,45 @@ namespace Staffly.Utilidades
                 {
                     string json = File.ReadAllText(direccionArchivo);
                     objeto = JsonSerializer.Deserialize<T>(json);
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine(e.Message);
+            }
+            return objeto;
+        }
+
+        // Serializa a JSON y cifra con DPAPI: solo este usuario de Windows puede leerlo
+        public static bool SerializarProtegido(string direccionArchivo, object objeto)
+        {
+            bool sw = false;
+            try
+            {
+                byte[] plano = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(objeto));
+                byte[] cifrado = ProtectedData.Protect(plano, null, DataProtectionScope.CurrentUser);
+                File.WriteAllBytes(direccionArchivo, cifrado);
+                sw = true;
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine(e.Message);
+            }
+            return sw;
+        }
+
+        // Lee y descifra un archivo guardado con SerializarProtegido.
+        // Devuelve default si no existe, está corrupto, o está en el formato antiguo (texto plano).
+        public static T DeserializarProtegido<T>(string direccionArchivo)
+        {
+            T objeto = default;
+            try
+            {
+                if (File.Exists(direccionArchivo))
+                {
+                    byte[] cifrado = File.ReadAllBytes(direccionArchivo);
+                    byte[] plano = ProtectedData.Unprotect(cifrado, null, DataProtectionScope.CurrentUser);
+                    objeto = JsonSerializer.Deserialize<T>(Encoding.UTF8.GetString(plano));
                 }
             }
             catch (Exception e)
