@@ -1,110 +1,75 @@
-﻿using Microsoft.Data.SqlClient;
-using Modelo;
+﻿using Modelo;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Controlador
 {
     public class ControllerLogin
     {
-        // Campos privados estáticos en camelCase para almacenar el estado de la sesión
-        private static int idUsuario;
-        private static int idRol;
-        private static bool debeCambiarClave;
-        private static string nombreUsuario;
+        // Estado INTERNO y PRIVADO. La vista NO puede modificarlo directamente.
+        private static int _idUsuario = 0;
+        private static int _idRol = 0;
+        private static bool _debeCambiarClave = false;
+        private static string _nombreUsuario = "";
 
-        // Constructor privado para evitar la instanciación de esta clase
-        private ControllerLogin()
-        {
-        }
+        private ControllerLogin() { }
 
-        // Propiedad pública que permite obtener y modificar el Id del usuario en sesión
-        public static int IdUsuario
-        {
-            get { return idUsuario; }
-            set { idUsuario = value; }
-        }
+        // PROPIEDADES DE SOLO LECTURA (Getters únicamente)
+        // La vista puede CONSULTAR el estado, pero NUNCA asignarlo.
+        public static int IdUsuario => _idUsuario;
+        public static int IdRol => _idRol;
+        public static bool DebeCambiarClave => _debeCambiarClave;
+        public static string NombreUsuario => _nombreUsuario;
 
-        // Propiedad pública que permite obtener y modificar el Id del rol del usuario
-        public static int IdRol
-        {
-            get { return idRol; }
-            set { idRol = value; }
-        }
-
-        // Propiedad pública que permite obtener y modificar si el usuario debe cambiar su clave
-        public static bool DebeCambiarClave
-        {
-            get { return debeCambiarClave; }
-            set { debeCambiarClave = value; }
-        }
-
-        // Propiedad pública que permite obtener y modificar el nombre de usuario en sesión
-        public static string NombreUsuario
-        {
-            get { return nombreUsuario; }
-            set { nombreUsuario = value; }
-        }
-
-        /// <summary>
-        /// Coordina la validación de credenciales con el Modelo y actualiza el estado de la sesión.
-        /// </summary>
-        /// <param name="usuario">Nombre de usuario ingresado</param>
-        /// <param name="contrasena">Contraseña ingresada</param>
-        /// <returns>
-        /// 0 = Éxito
-        /// -1 = Credenciales incorrectas
-        /// -2 = Usuario inactivo
-        /// -3 = Usuario bloqueado temporalmente
-        /// -4 = Error de conexión a la base de datos
-        /// </returns>
+        // ACCIÓN PÚBLICA: Iniciar sesión
+        // Solo este método tiene permiso para modificar el estado interno.
         public static int IniciarSesion(string usuario, string contrasena)
         {
+            LimpiarInterno(); // Limpieza automática antes de validar
+
             try
             {
-                // 1. El Controlador solicita la conexión
-                using (SqlConnection conexion = ControllerConexion.GetConexionController())
+                var resultado = ModeloLogin.ValidarCredenciales(usuario, contrasena);
+
+                if (resultado.Exito)
                 {
-                    if (conexion == null)
-                    {
-                        return -4; // Error de conexión
-                    }
-
-                    // 2. El Controlador le pide al Modelo que valide las credenciales
-                    ResultadoLogin resultado = ModeloLogin.ValidarCredenciales(conexion, usuario, contrasena);
-
-                    // 3. Si el Modelo reporta éxito, el Controlador actualiza SU PROPIO estado
-                    if (resultado.Exito)
-                    {
-                        IdUsuario = resultado.IdUsuario;
-                        IdRol = resultado.IdRol;
-                        DebeCambiarClave = resultado.DebeCambiarClave;
-                        NombreUsuario = resultado.NombreUsuario;
-                    }
-
-                    // 4. El Controlador devuelve el código de resultado a la Vista
-                    return resultado.CodigoError;
+                    // Asignación INTERNA controlada
+                    _idUsuario = resultado.IdUsuario;
+                    _idRol = resultado.IdRol;
+                    _debeCambiarClave = resultado.DebeCambiarClave;
+                    _nombreUsuario = resultado.NombreUsuario;
                 }
+
+                return resultado.CodigoError;
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Error en ControllerLogin: {ex.Message}");
-                return -1; // En caso de excepción inesperada, tratar como credenciales inválidas
+                return -1;
             }
         }
 
-        /// <summary>
-        /// Limpia el estado de la sesión actual (se usa al cerrar sesión).
-        /// </summary>
+        // ACCIÓN PÚBLICA: Cerrar sesión
+        // La vista llama a esta acción, no manipula variables.
         public static void CerrarSesion()
         {
-            idUsuario = 0;
-            idRol = 0;
-            debeCambiarClave = false;
-            nombreUsuario = string.Empty;
+            LimpiarInterno();
+        }
+
+        // MÉTODO PRIVADO: Encapsula la lógica de limpieza
+        // Nadie fuera de esta clase puede llamarlo directamente.
+        private static void LimpiarInterno()
+        {
+            _idUsuario = 0;
+            _idRol = 0;
+            _debeCambiarClave = false;
+            _nombreUsuario = "";
+        }
+
+        // ACCIÓN PÚBLICA: Marcar que la clave temporal ya fue cambiada
+        // La sesión se mantiene; solo se quita la obligación de cambiarla.
+        public static void ConfirmarCambioClave()
+        {
+            _debeCambiarClave = false;
         }
     }
 }

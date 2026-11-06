@@ -1,5 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
-using Modelo;
+﻿using Modelo;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -8,7 +7,10 @@ namespace Controlador
 {
     public class ControllerColaboradores
     {
+        // ==========================================
         // PROPIEDADES ESTÁTICAS PARA DATOS PRINCIPALES
+        // (Actúan como DTO temporal entre Vista y Modelo)
+        // ==========================================
         private static string regNombre, regTelefono, regCorreo, regDUI, regObjetivo;
         private static byte[] regFoto;
         private static int regIdDepto, regIdCargo, regIdEstado, regIdUser;
@@ -24,66 +26,88 @@ namespace Controlador
         public static int IdEstadoColaborador { get => regIdEstado; set => regIdEstado = value; }
         public static int IdUsuarioRegistro { get => regIdUser; set => regIdUser = value; }
 
-        // CONSULTAS
+        // ==========================================
+        // CONSULTAS (Solo delegan al Modelo)
+        // ==========================================
         public static DataTable ObtenerColaboradores(string filtro = "", int depto = 0, int estado = 0)
         {
-            try { using (var c = ControllerConexion.GetConexionController()) return c == null ? null : ModelColaboradores.ObtenerColaboradores(c, filtro, depto, estado); } catch { return null; }
+            try { return ModelColaboradores.ObtenerColaboradores(filtro, depto, estado); }
+            catch { return null; }
         }
 
         public static DataTable ObtenerColaboradorPorId(int id)
         {
-            try { using (var c = ControllerConexion.GetConexionController()) return c == null ? null : ModelColaboradores.ObtenerColaboradorPorId(c, id); } catch { return null; }
+            try { return ModelColaboradores.ObtenerColaboradorPorId(id); }
+            catch { return null; }
         }
 
         public static Dictionary<string, int> ObtenerEstadisticas()
         {
-            try { using (var c = ControllerConexion.GetConexionController()) return c == null ? null : ModelColaboradores.ObtenerEstadisticas(c); } catch { return null; }
+            try { return ModelColaboradores.ObtenerEstadisticas(); }
+            catch { return null; }
         }
+
         public static DataTable ObtenerConteoPorDepartamento()
         {
-            try { using (var c = ControllerConexion.GetConexionController()) return c == null ? null : ModelColaboradores.ObtenerConteoPorDepartamento(c); } catch { return null; }
+            try { return ModelColaboradores.ObtenerConteoPorDepartamento(); }
+            catch { return null; }
         }
+
         public static DataTable ObtenerDepartamentos()
         {
-            try { using (var c = ControllerConexion.GetConexionController()) return c == null ? null : ModelColaboradores.ObtenerDepartamentos(c); } catch { return null; }
+            try { return ModelColaboradores.ObtenerDepartamentos(); }
+            catch { return null; }
         }
+
         public static DataTable ObtenerCargos()
         {
-            try { using (var c = ControllerConexion.GetConexionController()) return c == null ? null : ModelColaboradores.ObtenerCargos(c); } catch { return null; }
+            try { return ModelColaboradores.ObtenerCargos(); }
+            catch { return null; }
         }
 
         // CONSULTAS PARA EDICIÓN (LISTAS)
         public static DataTable ObtenerFormacionesPorColaborador(int id)
         {
-            using (var c = ControllerConexion.GetConexionController()) { if (c.State != ConnectionState.Open) c.Open(); return ModelColaboradores.ObtenerFormacionesPorColaborador(c, id); }
-        }
-        public static DataTable ObtenerExperienciasPorColaborador(int id)
-        {
-            using (var c = ControllerConexion.GetConexionController()) { if (c.State != ConnectionState.Open) c.Open(); return ModelColaboradores.ObtenerExperienciasPorColaborador(c, id); }
-        }
-        public static DataTable ObtenerHabilidadesPorColaborador(int id)
-        {
-            using (var c = ControllerConexion.GetConexionController()) { if (c.State != ConnectionState.Open) c.Open(); return ModelColaboradores.ObtenerHabilidadesPorColaborador(c, id); }
-        }
-        public static DataTable ObtenerCompetenciasPorColaborador(int id)
-        {
-            using (var c = ControllerConexion.GetConexionController()) { if (c.State != ConnectionState.Open) c.Open(); return ModelColaboradores.ObtenerCompetenciasPorColaborador(c, id); }
-        }
-        public static DataTable ObtenerReferenciasPorColaborador(int id)
-        {
-            using (var c = ControllerConexion.GetConexionController()) { if (c.State != ConnectionState.Open) c.Open(); return ModelColaboradores.ObtenerReferenciasPorColaborador(c, id); }
+            try { return ModelColaboradores.ObtenerFormacionesPorColaborador(id); }
+            catch { return null; }
         }
 
-        // REGISTRO Y ACTUALIZACIÓN
+        public static DataTable ObtenerExperienciasPorColaborador(int id)
+        {
+            try { return ModelColaboradores.ObtenerExperienciasPorColaborador(id); }
+            catch { return null; }
+        }
+
+        public static DataTable ObtenerHabilidadesPorColaborador(int id)
+        {
+            try { return ModelColaboradores.ObtenerHabilidadesPorColaborador(id); }
+            catch { return null; }
+        }
+
+        public static DataTable ObtenerCompetenciasPorColaborador(int id)
+        {
+            try { return ModelColaboradores.ObtenerCompetenciasPorColaborador(id); }
+            catch { return null; }
+        }
+
+        public static DataTable ObtenerReferenciasPorColaborador(int id)
+        {
+            try { return ModelColaboradores.ObtenerReferenciasPorColaborador(id); }
+            catch { return null; }
+        }
+
+        // ==========================================
+        // OPERACIONES DE ESCRITURA (Solo delegan al Modelo)
+        // ==========================================
+
         public static int RegistrarColaboradorPrincipal()
         {
             try
             {
-                using (SqlConnection c = ControllerConexion.GetConexionController())
-                {
-                    if (c == null) return -1;
-                    return ModelColaboradores.RegistrarColaboradorPrincipal(c, regNombre, regTelefono, regCorreo, regDUI, regIdCargo, regObjetivo, regFoto, regIdDepto, regIdEstado, regIdUser);
-                }
+                return ModelColaboradores.RegistrarColaboradorPrincipal(
+                    regNombre, regTelefono, regCorreo, regDUI,
+                    regIdCargo, regObjetivo, regFoto,
+                    regIdDepto, regIdEstado, regIdUser);
             }
             catch { return -1; }
         }
@@ -92,68 +116,58 @@ namespace Controlador
         {
             try
             {
-                using (SqlConnection c = ControllerConexion.GetConexionController())
-                {
-                    if (c == null) return false;
-                    return ModelColaboradores.ActualizarColaboradorPrincipal(c, idColaborador, regNombre, regTelefono, regCorreo, regDUI, regIdCargo, regObjetivo, regFoto, regIdDepto, regIdEstado);
-                }
+                return ModelColaboradores.ActualizarColaboradorPrincipal(
+                    idColaborador, regNombre, regTelefono, regCorreo, regDUI,
+                    regIdCargo, regObjetivo, regFoto,
+                    regIdDepto, regIdEstado);
             }
             catch (Exception ex)
             {
-                // Propagar el error real del modelo para ver qué falla
                 throw new Exception(ex.Message);
             }
         }
 
-        // ELIMINACIÓN
         public static bool EliminarColaborador(int idColaborador)
         {
-            try
-            {
-                using (SqlConnection c = ControllerConexion.GetConexionController())
-                {
-                    if (c == null) return false;
-                    if (c.State != ConnectionState.Open) c.Open();
-                    return ModelColaboradores.EliminarColaborador(c, idColaborador);
-                }
-            }
+            try { return ModelColaboradores.EliminarColaborador(idColaborador); }
             catch { return false; }
         }
 
         public static void EliminarListasColaborador(int idColaborador)
         {
-            try
-            {
-                using (SqlConnection c = ControllerConexion.GetConexionController())
-                {
-                    if (c == null) return;
-                    if (c.State != ConnectionState.Open) c.Open();
-                    ModelColaboradores.EliminarListasColaborador(c, idColaborador);
-                }
-            }
+            try { ModelColaboradores.EliminarListasColaborador(idColaborador); }
             catch { /* Ignorar */ }
         }
 
         // PUENTES ATÓMICOS PARA LISTAS
-        public static bool InsertarFormacion(int id, string i, string t, int ai, int af, int? d)
+        public static bool InsertarFormacion(int id, string inst, string tit, int ai, int af, int? d)
         {
-            using (var c = ControllerConexion.GetConexionController()) { if (c.State != ConnectionState.Open) c.Open(); return ModelColaboradores.InsertarFormacion(c, id, i, t, ai, af, d); }
+            try { return ModelColaboradores.InsertarFormacion(id, inst, tit, ai, af, d); }
+            catch { return false; }
         }
-        public static bool InsertarExperiencia(int id, string c, string e, int ai, int af)
+
+        public static bool InsertarExperiencia(int id, string car, string ent, int ai, int af)
         {
-            using (var cn = ControllerConexion.GetConexionController()) { if (cn.State != ConnectionState.Open) cn.Open(); return ModelColaboradores.InsertarExperiencia(cn, id, c, e, ai, af); }
+            try { return ModelColaboradores.InsertarExperiencia(id, car, ent, ai, af); }
+            catch { return false; }
         }
-        public static bool ProcesarHabilidad(int id, string h)
+
+        public static bool ProcesarHabilidad(int id, string hab)
         {
-            using (var c = ControllerConexion.GetConexionController()) { if (c.State != ConnectionState.Open) c.Open(); int ih = ModelColaboradores.ObtenerOCrearHabilidad(c, h); return ih > 0 && ModelColaboradores.RelacionarHabilidad(c, id, ih); }
+            try { return ModelColaboradores.ProcesarHabilidad(id, hab); }
+            catch { return false; }
         }
-        public static bool ProcesarCompetencia(int id, string co, int d)
+
+        public static bool ProcesarCompetencia(int id, string comp, int dom)
         {
-            using (var c = ControllerConexion.GetConexionController()) { if (c.State != ConnectionState.Open) c.Open(); int ic = ModelColaboradores.ObtenerOCrearCompetencia(c, co); return ic > 0 && ModelColaboradores.RelacionarCompetencia(c, id, ic, d); }
+            try { return ModelColaboradores.ProcesarCompetencia(id, comp, dom); }
+            catch { return false; }
         }
-        public static bool InsertarReferencia(int id, string n, string t, int tr)
+
+        public static bool InsertarReferencia(int id, string nom, string tel, int tipo)
         {
-            using (var c = ControllerConexion.GetConexionController()) { if (c.State != ConnectionState.Open) c.Open(); return ModelColaboradores.InsertarReferencia(c, id, n, t, tr); }
+            try { return ModelColaboradores.InsertarReferencia(id, nom, tel, tipo); }
+            catch { return false; }
         }
     }
 }

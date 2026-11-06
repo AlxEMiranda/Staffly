@@ -1,241 +1,189 @@
-﻿using System;
+﻿using Microsoft.Data.SqlClient;
+using Modelo.DataAccess;
+using System;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Data.SqlClient;
 
 namespace Modelo
 {
-    /// <summary>
-    /// Clase de transporte de datos (DTO) que encapsula el resultado 
-    /// de la validación de credenciales de inicio de sesión.
-    /// </summary>
+    // DTO para encapsular el resultado del login
     public class ResultadoLogin
     {
-        // Campos privados en camelCase
-        private bool exito;
-        private int codigoError;
-        private int idUsuario;
-        private int idRol;
-        private bool debeCambiarClave;
-        private string nombreUsuario;
+        private bool _exito;
+        private int _codigoError;
+        private int _idUsuario;
+        private int _idRol;
+        private bool _debeCambiarClave;
+        private string _nombreUsuario;
 
-        // Constructor de la clase
         public ResultadoLogin()
         {
-            // Valores por defecto para un intento fallido
-            this.exito = false;
-            this.codigoError = -1; // -1 = credenciales incorrectas por defecto
-            this.nombreUsuario = string.Empty;
+            _exito = false;
+            _codigoError = -1; // -1 = credenciales incorrectas por defecto
+            _nombreUsuario = string.Empty;
         }
 
-        // Propiedad pública que permite obtener y modificar el estado de éxito
-        public bool Exito
-        {
-            get { return this.exito; }
-            set { this.exito = value; }
-        }
-
-        // Propiedad pública que permite obtener y modificar el código de error
-        // (0 = éxito, -1 = credenciales, -2 = inactivo, -3 = bloqueado)
-        public int CodigoError
-        {
-            get { return this.codigoError; }
-            set { this.codigoError = value; }
-        }
-
-        // Propiedad pública que permite obtener y modificar el Id del usuario
-        public int IdUsuario
-        {
-            get { return this.idUsuario; }
-            set { this.idUsuario = value; }
-        }
-
-        // Propiedad pública que permite obtener y modificar el Id del rol
-        public int IdRol
-        {
-            get { return this.idRol; }
-            set { this.idRol = value; }
-        }
-
-        // Propiedad pública que permite obtener y modificar si debe cambiar la clave
-        public bool DebeCambiarClave
-        {
-            get { return this.debeCambiarClave; }
-            set { this.debeCambiarClave = value; }
-        }
-
-        // Propiedad pública que permite obtener y modificar el nombre de usuario
-        public string NombreUsuario
-        {
-            get { return this.nombreUsuario; }
-            set { this.nombreUsuario = value; }
-        }
+        public bool Exito { get => _exito; set => _exito = value; }
+        public int CodigoError { get => _codigoError; set => _codigoError = value; }
+        public int IdUsuario { get => _idUsuario; set => _idUsuario = value; }
+        public int IdRol { get => _idRol; set => _idRol = value; }
+        public bool DebeCambiarClave { get => _debeCambiarClave; set => _debeCambiarClave = value; }
+        public string NombreUsuario { get => _nombreUsuario; set => _nombreUsuario = value; }
     }
 
-    /// <summary>
-    /// Clase encargada de la lógica de validación de credenciales contra la base de datos.
-    /// </summary>
+    // Lógica de validación de credenciales
     public class ModeloLogin
     {
-        // Constructor privado para evitar la instanciación de esta clase utilitaria
-        private ModeloLogin()
-        {
-        }
+        private ModeloLogin() { }
 
-        /// <summary>
-        /// Valida las credenciales del usuario y retorna un objeto ResultadoLogin con los datos.
-        /// </summary>
-        public static ResultadoLogin ValidarCredenciales(SqlConnection conexion, string nombreUsuario, string contrasena)
+        // Valida credenciales y retorna objeto ResultadoLogin
+        public static ResultadoLogin ValidarCredenciales(string nombreUsuario, string contrasena)
         {
-            // Instanciamos el objeto de retorno con valores por defecto (fallido)
-            ResultadoLogin resultado = new ResultadoLogin();
-            resultado.NombreUsuario = nombreUsuario;
+            var resultado = new ResultadoLogin { NombreUsuario = nombreUsuario };
 
             try
             {
-                // Encriptar la contraseña ingresada para compararla con la BD
                 string contrasenaEncriptada = EncriptarContrasena(contrasena);
 
-                string query = @"SELECT IdUsuario, IdRol, IdEstadoUsuario, DebeCambiarClave, BloqueadoHasta 
-                                FROM Usuarios 
-                                WHERE NombreUsuario = @NombreUsuario AND Clave = @Clave";
+                // Query adaptada a snake_case
+                string query = @"SELECT id_usuario, id_rol, id_estado_usuario, debe_cambiar_clave, bloqueado_hasta 
+                                FROM usuarios 
+                                WHERE nombre_usuario = @NombreUsuario AND clave = @Clave";
 
-                using (SqlCommand cmd = new SqlCommand(query, conexion))
+                using (var conexion = DbConnectionHelper.GetConexion())
                 {
-                    cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
-                    cmd.Parameters.AddWithValue("@Clave", contrasenaEncriptada);
-
-                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    if (conexion == null)
                     {
-                        if (reader.Read())
+                        resultado.CodigoError = -4;
+                        return resultado;
+                    }
+
+                    using (var cmd = new SqlCommand(query, conexion))
+                    {
+                        cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
+                        cmd.Parameters.AddWithValue("@Clave", contrasenaEncriptada);
+
+                        using (var reader = cmd.ExecuteReader())
                         {
-                            // Asignamos los datos obtenidos a las propiedades del objeto resultado
-                            resultado.IdUsuario = Convert.ToInt32(reader["IdUsuario"]);
-                            resultado.IdRol = Convert.ToInt32(reader["IdRol"]);
-                            resultado.DebeCambiarClave = Convert.ToInt32(reader["DebeCambiarClave"]) == 1;
-
-                            int idEstadoUsuario = Convert.ToInt32(reader["IdEstadoUsuario"]);
-                            DateTime? bloqueadoHasta = reader["BloqueadoHasta"] as DateTime?;
-
-                            // 1. Verificar si el usuario está bloqueado temporalmente
-                            if (bloqueadoHasta.HasValue && bloqueadoHasta.Value > DateTime.Now)
+                            if (reader.Read())
                             {
-                                resultado.CodigoError = -3;
-                                return resultado;
-                            }
+                                resultado.IdUsuario = Convert.ToInt32(reader["id_usuario"]);
+                                resultado.IdRol = Convert.ToInt32(reader["id_rol"]);
+                                resultado.DebeCambiarClave = Convert.ToInt32(reader["debe_cambiar_clave"]) == 1;
 
-                            // 2. Verificar si el usuario está activo (1 = Activo)
-                            if (idEstadoUsuario != 1)
+                                var idEstadoUsuario = Convert.ToInt32(reader["id_estado_usuario"]);
+                                var bloqueadoHasta = reader["bloqueado_hasta"] as DateTime?;
+
+                                // Verificar bloqueo temporal
+                                if (bloqueadoHasta.HasValue && bloqueadoHasta.Value > DateTime.Now)
+                                {
+                                    resultado.CodigoError = -3;
+                                    return resultado;
+                                }
+
+                                // Verificar estado activo
+                                if (idEstadoUsuario != 1)
+                                {
+                                    resultado.CodigoError = -2;
+                                    return resultado;
+                                }
+
+                                // Login exitoso
+                                resultado.Exito = true;
+                                resultado.CodigoError = 0;
+
+                                // Actualizar BD en background
+                                ActualizarUltimoAcceso(resultado.IdUsuario);
+                                LimpiarIntentosFallidos(resultado.IdUsuario);
+                            }
+                            else
                             {
-                                resultado.CodigoError = -2;
-                                return resultado;
+                                IncrementarIntentosFallidos(nombreUsuario);
                             }
-
-                            // 3. Si llegamos aquí, el login es exitoso
-                            resultado.Exito = true;
-                            resultado.CodigoError = 0;
-
-                            // Actualizar último acceso y limpiar intentos fallidos en la BD
-                            ActualizarUltimoAcceso(conexion, resultado.IdUsuario);
-                            LimpiarIntentosFallidos(conexion, resultado.IdUsuario);
-                        }
-                        else
-                        {
-                            // Credenciales incorrectas: incrementar intentos fallidos en la BD
-                            IncrementarIntentosFallidos(conexion, nombreUsuario);
                         }
                     }
                 }
-
                 return resultado;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error al validar credenciales en el Modelo: {ex.Message}");
-                return resultado; // Retorna el objeto con Exito = false y CodigoError = -1
+                Console.WriteLine($"Error al validar credenciales: {ex.Message}");
+                return resultado;
             }
         }
 
-        /// <summary>
-        /// Incrementa el contador de intentos fallidos y bloquea si supera el límite (5 intentos = 15 min)
-        /// </summary>
-        private static void IncrementarIntentosFallidos(SqlConnection conexion, string nombreUsuario)
+        // Incrementa intentos fallidos y bloquea si supera límite
+        private static void IncrementarIntentosFallidos(string nombreUsuario)
         {
             try
             {
-                string query = @"UPDATE Usuarios 
-                                SET IntentosFallidos = IntentosFallidos + 1,
-                                    BloqueadoHasta = CASE 
-                                        WHEN IntentosFallidos + 1 >= 5 THEN DATEADD(MINUTE, 15, GETDATE())
+                string query = @"UPDATE usuarios 
+                                SET intentos_fallidos = intentos_fallidos + 1,
+                                    bloqueado_hasta = CASE 
+                                        WHEN intentos_fallidos + 1 >= 5 THEN DATEADD(MINUTE, 15, GETDATE())
                                         ELSE NULL
                                     END
-                                WHERE NombreUsuario = @NombreUsuario";
+                                WHERE nombre_usuario = @NombreUsuario";
 
-                using (SqlCommand cmd = new SqlCommand(query, conexion))
+                using (var conexion = DbConnectionHelper.GetConexion())
                 {
-                    cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
-                    cmd.ExecuteNonQuery();
+                    if (conexion == null) return;
+                    using (var cmd = new SqlCommand(query, conexion))
+                    {
+                        cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
+                        cmd.ExecuteNonQuery();
+                    }
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error al incrementar intentos fallidos: {ex.Message}");
-            }
+            catch (Exception ex) { Console.WriteLine($"Error al incrementar intentos: {ex.Message}"); }
         }
 
-        /// <summary>
-        /// Limpia los intentos fallidos y el bloqueo después de un login exitoso
-        /// </summary>
-        private static void LimpiarIntentosFallidos(SqlConnection conexion, int idUsuario)
+        // Limpia intentos tras login exitoso
+        private static void LimpiarIntentosFallidos(int idUsuario)
         {
             try
             {
-                string query = "UPDATE Usuarios SET IntentosFallidos = 0, BloqueadoHasta = NULL WHERE IdUsuario = @IdUsuario";
-                using (SqlCommand cmd = new SqlCommand(query, conexion))
+                string query = "UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = @IdUsuario";
+                using (var conexion = DbConnectionHelper.GetConexion())
                 {
-                    cmd.Parameters.AddWithValue("@IdUsuario", idUsuario);
-                    cmd.ExecuteNonQuery();
+                    if (conexion == null) return;
+                    using (var cmd = new SqlCommand(query, conexion))
+                    {
+                        cmd.Parameters.AddWithValue("@IdUsuario", idUsuario);
+                        cmd.ExecuteNonQuery();
+                    }
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error al limpiar intentos fallidos: {ex.Message}");
-            }
+            catch (Exception ex) { Console.WriteLine($"Error al limpiar intentos: {ex.Message}"); }
         }
 
-        /// <summary>
-        /// Actualiza la fecha del último acceso del usuario
-        /// </summary>
-        private static void ActualizarUltimoAcceso(SqlConnection conexion, int idUsuario)
+        // Actualiza fecha de último acceso
+        private static void ActualizarUltimoAcceso(int idUsuario)
         {
             try
             {
-                string query = "UPDATE Usuarios SET UltimoAcceso = GETDATE() WHERE IdUsuario = @IdUsuario";
-                using (SqlCommand cmd = new SqlCommand(query, conexion))
+                string query = "UPDATE usuarios SET ultimo_acceso = GETDATE() WHERE id_usuario = @IdUsuario";
+                using (var conexion = DbConnectionHelper.GetConexion())
                 {
-                    cmd.Parameters.AddWithValue("@IdUsuario", idUsuario);
-                    cmd.ExecuteNonQuery();
+                    if (conexion == null) return;
+                    using (var cmd = new SqlCommand(query, conexion))
+                    {
+                        cmd.Parameters.AddWithValue("@IdUsuario", idUsuario);
+                        cmd.ExecuteNonQuery();
+                    }
                 }
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error al actualizar último acceso: {ex.Message}");
-            }
+            catch (Exception ex) { Console.WriteLine($"Error al actualizar acceso: {ex.Message}"); }
         }
 
-        /// <summary>
-        /// Encripta la contraseña usando el algoritmo SHA-256
-        /// </summary>
+        // Encriptación SHA-256
         private static string EncriptarContrasena(string contrasena)
         {
             using (SHA256 sha256 = SHA256.Create())
             {
                 byte[] bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(contrasena));
-                StringBuilder builder = new StringBuilder();
-                for (int i = 0; i < bytes.Length; i++)
-                {
-                    builder.Append(bytes[i].ToString("x2"));
-                }
+                var builder = new StringBuilder();
+                foreach (byte b in bytes) builder.Append(b.ToString("x2"));
                 return builder.ToString();
             }
         }

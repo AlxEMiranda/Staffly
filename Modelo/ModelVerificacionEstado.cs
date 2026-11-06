@@ -1,27 +1,48 @@
 ﻿using Microsoft.Data.SqlClient;
+using Modelo.DataAccess; // Namespace donde están AppConfig y DbConnectionHelper
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Modelo
 {
-    public class ModeloVerificacionEstado
+    // Clase encargada de verificar el estado inicial de la base de datos
+    public class ModelVerificacionEstado
     {
-        private ModeloVerificacionEstado() { }
+        private ModelVerificacionEstado() { }
 
-        /// <summary>
-        /// Verifica si existe al menos un registro en la tabla Empresa
-        /// </summary>
-        public static bool ExisteEmpresa(SqlConnection conexion)
+        // Verifica si el sistema está configurado completamente
+        // Retorna: 0 (Listo), 1 (Falta empresa), 2 (Falta admin), -1 (Error conexión)
+        public static int VerificarEstado()
+        {
+            // Obtiene la conexión usando el helper interno (lee AppConfig automáticamente)
+            using (var conexion = DbConnectionHelper.GetConexion())
+            {
+                if (conexion == null) return -1;
+
+                var hayEmpresa = ExisteEmpresa(conexion);
+                var hayAdmin = ExisteUsuarioAdministrador(conexion);
+
+                // Si hay empresa y administrador, el sistema está listo
+                if (hayEmpresa && hayAdmin) return 0;
+
+                // Si no hay empresa, falta todo el asistente de configuración
+                if (!hayEmpresa) return 1;
+
+                // Si hay empresa pero no admin, solo falta crear el usuario administrador
+                if (hayEmpresa && !hayAdmin) return 2;
+
+                return 0;
+            }
+        }
+
+        // Consulta si existe al menos un registro en la tabla empresa
+        private static bool ExisteEmpresa(SqlConnection conexion)
         {
             try
             {
-                string query = "SELECT COUNT(*) FROM Empresa";
-                using (SqlCommand cmd = new SqlCommand(query, conexion))
+                var query = "SELECT COUNT(*) FROM empresa";
+                using (var cmd = new SqlCommand(query, conexion))
                 {
-                    int cantidad = Convert.ToInt32(cmd.ExecuteScalar());
+                    var cantidad = Convert.ToInt32(cmd.ExecuteScalar());
                     return cantidad > 0;
                 }
             }
@@ -32,38 +53,15 @@ namespace Modelo
             }
         }
 
-        /// <summary>
-        /// Verifica si existe al menos un colaborador registrado
-        /// </summary>
-        public static bool ExisteColaborador(SqlConnection conexion)
+        // Consulta si existe al menos un usuario con rol de administrador (id_rol = 1)
+        private static bool ExisteUsuarioAdministrador(SqlConnection conexion)
         {
             try
             {
-                string query = "SELECT COUNT(*) FROM Colaboradores";
-                using (SqlCommand cmd = new SqlCommand(query, conexion))
+                var query = "SELECT COUNT(*) FROM usuarios WHERE id_rol = 1";
+                using (var cmd = new SqlCommand(query, conexion))
                 {
-                    int cantidad = Convert.ToInt32(cmd.ExecuteScalar());
-                    return cantidad > 0;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error al verificar colaborador: {ex.Message}");
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// Verifica si existe al menos un usuario administrador
-        /// </summary>
-        public static bool ExisteUsuarioAdministrador(SqlConnection conexion)
-        {
-            try
-            {
-                string query = "SELECT COUNT(*) FROM Usuarios WHERE IdRol = 1";
-                using (SqlCommand cmd = new SqlCommand(query, conexion))
-                {
-                    int cantidad = Convert.ToInt32(cmd.ExecuteScalar());
+                    var cantidad = Convert.ToInt32(cmd.ExecuteScalar());
                     return cantidad > 0;
                 }
             }

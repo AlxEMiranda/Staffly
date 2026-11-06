@@ -1,59 +1,57 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Modelo.DataAccess;
 
 namespace Controlador
 {
-    // Clase encargada de gestionar las variables de configuración del servidor
-    public class ControllerConfiguracion
+    // Puente de compatibilidad: delega toda la gestión a AppConfig
+    public static class ControllerConfiguracion
     {
-        // Variables privadas estáticas que almacenan los datos de conexión
-        private static string ip;
-        private static string port;
-        private static string database;
-        private static string user;
-        private static string password;
 
-        // Constructor privado para evitar la instanciación de esta clase
-        private ControllerConfiguracion()
-        {
-        }
-
-        // Propiedad pública para obtener y modificar la IP
         public static string Ip
         {
-            get { return ip; }
-            set { ip = value; }
+            get { return AppConfig.Ip; }
+            set { AppConfig.Ip = value; }
         }
 
-        // Propiedad pública para obtener y modificar el Puerto
         public static string Port
         {
-            get { return port; }
-            set { port = value; }
+            get { return AppConfig.Port; }
+            set { AppConfig.Port = value; }
         }
 
-        // Propiedad pública para obtener y modificar el Nombre de la Base de Datos
         public static string Database
         {
-            get { return database; }
-            set { database = value; }
+            get { return AppConfig.Database; }
+            set { AppConfig.Database = value; }
         }
 
-        // Propiedad pública para obtener y modificar el Usuario
         public static string User
         {
-            get { return user; }
-            set { user = value; }
+            get { return AppConfig.User; }
+            set { AppConfig.User = value; }
         }
 
-        // Propiedad pública para obtener y modificar la Contraseña
         public static string Password
         {
-            get { return password; }
-            set { password = value; }
+            get { return AppConfig.Password; }
+            set { AppConfig.Password = value; }
+        }
+
+        public static void Cargar(string ip, string port, string db, string user, string pass)
+        {
+            AppConfig.Cargar(ip, port, db, user, pass);
+        }
+
+        public static void Limpiar()
+        {
+            AppConfig.Limpiar();
+        }
+
+        public static bool ProbarConexion()
+        {
+            using (var conexion = DbConnectionHelper.GetConexion())
+            {
+                return conexion != null;
+            }
         }
     }
 }

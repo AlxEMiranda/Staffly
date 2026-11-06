@@ -1,40 +1,34 @@
-﻿using System;
-using System.Windows.Forms;
-using Microsoft.Data.SqlClient; // Necesario para probar la conexión
-using Controlador;
+﻿using Controlador;
 using Staffly.Utilidades;
+using System;
+using System.Windows.Forms;
+
 namespace Staffly
 {
     public partial class FrmConexion : Form
     {
-        // Campo privado para almacenar la instancia del siguiente formulario
         private FrmRegistroEmpresa frmSiguiente;
 
         public FrmConexion()
         {
             InitializeComponent();
-
-            // Inicializa el campo privado
             this.frmSiguiente = new FrmRegistroEmpresa();
-
-            // Centra el formulario en la pantalla
             this.StartPosition = FormStartPosition.CenterScreen;
-
-            // Carga los datos guardados previamente, si existen
             DeserializarCampos();
         }
 
-        // Método que valida los campos y los asigna al controlador de configuración
         public void ConfigServer()
         {
-            ControllerConfiguracion.Ip = txtIp.Text;
-            ControllerConfiguracion.Port = txtPort.Text;
-            ControllerConfiguracion.Database = txtDatabase.Text;
-            ControllerConfiguracion.User = txtUser.Text;
-            ControllerConfiguracion.Password = txtClave.Text;
+            // Usamos el método unificado Cargar
+            ControllerConfiguracion.Cargar(
+                txtIp.Text.Trim(),
+                txtPort.Text.Trim(),
+                txtDatabase.Text.Trim(),
+                txtUser.Text.Trim(),
+                txtClave.Text.Trim()
+            );
         }
 
-        // Método que guarda los datos de los campos de texto en archivos serializados
         public void SerializarCampos()
         {
             Serializar.SerializarObjeto("ConfigIp.Dat", txtIp.Text);
@@ -44,7 +38,6 @@ namespace Staffly
             Serializar.SerializarObjeto("ConfigClave.Dat", txtClave.Text);
         }
 
-        // Método que lee los archivos serializados y rellena los campos de texto
         public void DeserializarCampos()
         {
             string ip = Serializar.DeserializarObjeto<string>("ConfigIp.Dat");
@@ -53,7 +46,6 @@ namespace Staffly
             string user = Serializar.DeserializarObjeto<string>("ConfigUser.Dat");
             string password = Serializar.DeserializarObjeto<string>("ConfigClave.Dat");
 
-            // El operador ?? asigna una cadena vacía si el valor deserializado es nulo
             txtIp.Text = ip ?? "";
             txtUser.Text = user ?? "";
             txtPort.Text = port ?? "";
@@ -61,10 +53,8 @@ namespace Staffly
             txtDatabase.Text = db ?? "";
         }
 
-        // Evento principal del botón Continuar
         private void btnContinuar_Click(object sender, EventArgs e)
         {
-            // 1. VALIDAR: Verifica si los campos obligatorios están vacíos
             if (string.IsNullOrWhiteSpace(txtIp.Text) ||
                 string.IsNullOrWhiteSpace(txtDatabase.Text) ||
                 string.IsNullOrWhiteSpace(txtPort.Text) ||
@@ -72,42 +62,33 @@ namespace Staffly
             {
                 MessageBox.Show("Existen campos vacíos los cuales impiden el envío de argumentos.",
                                 "Error de validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return; // Detiene la ejecución aquí, no avanza
+                return;
             }
 
             try
             {
-                // 2. GUARDAR: Asigna los datos al controlador y los serializa en disco
+                // 1. Guardar configuración en memoria y disco
                 ConfigServer();
                 SerializarCampos();
 
-                // 3. PROBAR CONEXIÓN: Intenta conectar a la base de datos
-                // El 'using' asegura que la conexión se cierre y libere recursos automáticamente
-                using (SqlConnection conexion = ControllerConexion.GetConexionController())
+                // 2. Probar conexión A TRAVÉS DEL CONTROLADOR
+                // Ya no accedemos directamente al Modelo
+                if (ControllerConfiguracion.ProbarConexion())
                 {
-                    if (conexion != null)
-                    {
-                        // ✅ CONEXIÓN EXITOSA
-                        MessageBox.Show("Conexión a la base de datos establecida exitosamente.\nRedirigiendo al siguiente paso...",
-                                        "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("Conexión a la base de datos establecida exitosamente.\nRedirigiendo al siguiente paso...",
+                                    "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                        // Cierra este formulario y muestra el siguiente
-                        this.Close();
-                        frmSiguiente.Show();
-                    }
-                    else
-                    {
-                        // ❌ CONEXIÓN FALLIDA
-                        MessageBox.Show("Error E001: No se pudo establecer la conexión con la base de datos.\n\nVerifique que la IP, el puerto, el nombre de la base de datos y las credenciales sean correctos.",
-                                        "Error de Conexión", MessageBoxButtons.OK, MessageBoxIcon.Error);
-
-                        // No hacemos nada más. El usuario se queda en este formulario para corregir los datos.
-                    }
+                    this.Close();
+                    frmSiguiente.Show();
+                }
+                else
+                {
+                    MessageBox.Show("Error E001: No se pudo establecer la conexión con la base de datos.\n\nVerifique que la IP, el puerto, el nombre de la base de datos y las credenciales sean correctos.",
+                                    "Error de Conexión", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             catch (Exception ex)
             {
-                // Muestra mensaje de error en caso de una excepción inesperada
                 MessageBox.Show($"Error inesperado al procesar la conexión: {ex.Message}",
                                 "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }

@@ -1,14 +1,7 @@
 ﻿using Controlador;
 using Staffly.Utilidades;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Staffly
@@ -22,111 +15,89 @@ namespace Staffly
 
         private void btnBienvenida_Click(object sender, EventArgs e)
         {
-            // PRIMERO: Verificar si existen los archivos de configuración
+            // 1. Verificar si existen archivos de configuración local
             if (!ExistenArchivosConfiguracion())
             {
-                // No hay configuración guardada - Ir directo al asistente de conexión
                 IniciarAsistenteCompleto();
                 return;
             }
 
-            // SEGUNDO: Cargar la configuración guardada
+            // 2. Cargar configuración guardada en memoria
             CargarConfiguracionGuardada();
 
-            // TERCERO: Verificar el estado de la configuración en la base de datos
+            // 3. Verificar estado real en base de datos a través del Controlador
             int estado = ControllerVerificacionEstado.VerificarEstadoConfiguracion();
 
             switch (estado)
             {
                 case -1:
-                    // Error de conexión - Mostrar asistente completo para reconfigurar
-                    MessageBox.Show("No se pudo establecer conexión con la base de datos.\n" +
-                                  "Se iniciará el asistente de configuración desde el inicio.",
-                                  "Error de conexión", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    // Error de conexión: reconfigurar desde cero
+                    MessageBox.Show("No se pudo conectar a la base de datos.\nSe iniciará el asistente de configuración.",
+                                    "Error de conexión", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     IniciarAsistenteCompleto();
                     break;
 
                 case 0:
-                    // Todo completo (hay empresa y al menos 1 usuario) - Ir directo al Login
+                    // Sistema listo: ir al login
                     IrAlLogin();
                     break;
 
                 case 1:
-                    // No hay empresa - Asistente completo (empresa + admin)
+                    // Falta empresa: asistente completo
                     IniciarAsistenteCompleto();
                     break;
 
                 case 2:
-                    // Ya hay empresa - Solo falta el usuario administrador
+                    // Falta administrador: solo registro de usuario
                     IniciarDesdeAdministrador();
                     break;
 
                 default:
-                    MessageBox.Show("Estado de configuración no reconocido.",
-                                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Estado de configuración no reconocido.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     break;
             }
-
         }
 
-        /// <summary>
-        /// Verifica si existen los archivos de configuración de conexión
-        /// </summary>
+        // Verifica existencia de archivo de configuración IP como indicador
         private bool ExistenArchivosConfiguracion()
         {
-            string rutaEjecutable = AppDomain.CurrentDomain.BaseDirectory;
-            string rutaArchivo = Path.Combine(rutaEjecutable, "ConfigIp.Dat");
-            return File.Exists(rutaArchivo);
+            string rutaBase = AppDomain.CurrentDomain.BaseDirectory;
+            return File.Exists(Path.Combine(rutaBase, "ConfigIp.Dat"));
         }
 
-        /// <summary>
-        /// Carga la configuración guardada desde los archivos serializados
-        /// </summary>
+        // Carga datos serializados usando el método unificado del Controlador
         private void CargarConfiguracionGuardada()
         {
-            string rutaEjecutable = AppDomain.CurrentDomain.BaseDirectory;
+            string rutaBase = AppDomain.CurrentDomain.BaseDirectory;
 
-            ControllerConfiguracion.Ip = Serializar.DeserializarObjeto<string>(
-                Path.Combine(rutaEjecutable, "ConfigIp.Dat")) ?? "";
-            ControllerConfiguracion.Port = Serializar.DeserializarObjeto<string>(
-                Path.Combine(rutaEjecutable, "ConfigPort.Dat")) ?? "";
-            ControllerConfiguracion.Database = Serializar.DeserializarObjeto<string>(
-                Path.Combine(rutaEjecutable, "ConfigDatabase.Dat")) ?? "";
-            ControllerConfiguracion.User = Serializar.DeserializarObjeto<string>(
-                Path.Combine(rutaEjecutable, "ConfigUser.Dat")) ?? "";
-            ControllerConfiguracion.Password = Serializar.DeserializarObjeto<string>(
-                Path.Combine(rutaEjecutable, "ConfigClave.Dat")) ?? "";
+            ControllerConfiguracion.Cargar(
+                Serializar.DeserializarObjeto<string>(Path.Combine(rutaBase, "ConfigIp.Dat")) ?? "",
+                Serializar.DeserializarObjeto<string>(Path.Combine(rutaBase, "ConfigPort.Dat")) ?? "",
+                Serializar.DeserializarObjeto<string>(Path.Combine(rutaBase, "ConfigDatabase.Dat")) ?? "",
+                Serializar.DeserializarObjeto<string>(Path.Combine(rutaBase, "ConfigUser.Dat")) ?? "",
+                Serializar.DeserializarObjeto<string>(Path.Combine(rutaBase, "ConfigClave.Dat")) ?? ""
+            );
         }
 
-        /// <summary>
-        /// Inicia el asistente completo desde el formulario de conexión
-        /// </summary>
         private void IniciarAsistenteCompleto()
         {
-            FrmConexion frmConexion = new FrmConexion();
-            frmConexion.Show();
+            var frm = new FrmConexion();
+            frm.Show();
             this.Hide();
         }
 
-        /// <summary>
-        /// Inicia el asistente desde el registro de administrador (ya existe empresa)
-        /// </summary>
         private void IniciarDesdeAdministrador()
         {
-            FrmPrimerUsuario frmAdmin = new FrmPrimerUsuario();
-            frmAdmin.Show();
+            var frm = new FrmPrimerUsuario();
+            frm.Show();
             this.Hide();
         }
 
-        /// <summary>
-        /// Redirige al formulario de Login
-        /// </summary>
         private void IrAlLogin()
         {
-            FrmLogin frmLogin = new FrmLogin();
-            frmLogin.Show();
+            var frm = new FrmLogin();
+            frm.Show();
             this.Hide();
         }
-
     }
 }

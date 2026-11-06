@@ -63,7 +63,6 @@ C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmPrimerUsuario.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmRecuperarCorreo.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmReestablecerCredenciales.resources
-C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmRegistroCV.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmRegistroEmpresa.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.Properties.Resources.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Vista.csproj.GenerateResource.cache
@@ -77,3 +76,4 @@ C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Vista.genruntimeconfig.cache
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\ref\Staffly.dll
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmRegistrarColaborador.resources
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmRegistroCV.resources

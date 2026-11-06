@@ -1,42 +1,24 @@
 ﻿using Controlador;
 using Staffly.Utilidades;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Staffly
 {
     public partial class FrmLogin : Form
     {
-        // Campo privado para controlar el número de intentos en la sesión actual
         private int intentosFallidos;
 
         public FrmLogin()
         {
             InitializeComponent();
-
-            // Inicializa el contador de intentos
-            this.intentosFallidos = 0;
-
-            // Enfoca el campo de usuario al abrir el formulario
+            intentosFallidos = 0;
             txtUsuario.Focus();
-
-            
-        
         }
 
-        /// <summary>
-        /// Método principal que valida las credenciales e inicia sesión
-        /// </summary>
+        // Método principal de inicio de sesión
         private void IniciarSesion()
         {
-            // 1. VALIDACIÓN DE CAMPOS VACÍOS
             if (Validaciones.EsVacioOBlanco(txtUsuario.Text) ||
                 Validaciones.EsVacioOBlanco(txtContrasena.Text))
             {
@@ -45,118 +27,107 @@ namespace Staffly
                 return;
             }
 
-            // Cambia el cursor a modo espera mientras valida
             this.Cursor = Cursors.WaitCursor;
 
             try
             {
-                // 2. Llamar al Controlador para validar las credenciales
                 int resultado = ControllerLogin.IniciarSesion(
                     txtUsuario.Text.Trim(),
                     txtContrasena.Text
                 );
 
-                // 3. Procesar el resultado según el código de error
                 switch (resultado)
                 {
                     case -4:
-                        // Error de conexión
-                        MessageBox.Show("No se pudo conectar a la base de datos.\nVerifique la configuración de conexión.",
+                        MessageBox.Show("No se pudo conectar a la base de datos.\nVerifique la configuración.",
                                         "Error de conexión", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         break;
 
                     case -3:
-                        // Usuario bloqueado temporalmente
-                        MessageBox.Show("Su usuario está bloqueado temporalmente por múltiples intentos fallidos.\nIntente nuevamente en 15 minutos o contacte al administrador.",
+                        MessageBox.Show("Usuario bloqueado temporalmente.\nIntente en 15 minutos o contacte al admin.",
                                         "Usuario bloqueado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         break;
 
                     case -2:
-                        // Usuario inactivo
-                        MessageBox.Show("Su usuario está inactivo en el sistema.\nContacte al administrador para reactivarlo.",
+                        MessageBox.Show("Usuario inactivo.\nContacte al administrador para reactivarlo.",
                                         "Usuario inactivo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         break;
 
                     case -1:
-                        // Credenciales incorrectas
                         intentosFallidos++;
                         MessageBox.Show($"Usuario o contraseña incorrectos.\nIntento {intentosFallidos} de 3.",
                                         "Credenciales inválidas", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         txtContrasena.Clear();
                         txtContrasena.Focus();
 
-                        // Si supera 3 intentos en la sesión, mostrar advertencia adicional
                         if (intentosFallidos >= 3)
                         {
-                            MessageBox.Show("Ha superado el número de intentos permitidos en esta sesión.\nEl sistema se cerrará por seguridad.",
+                            MessageBox.Show("Límite de intentos superado.\nEl sistema se cerrará por seguridad.",
                                             "Seguridad", MessageBoxButtons.OK, MessageBoxIcon.Error);
                             Application.Exit();
                         }
                         break;
 
-                    default:
-                        // ÉXITO - resultado es el IdUsuario (código 0)
-                        intentosFallidos = 0; // Reinicia el contador
+                    default: // Éxito
+                        intentosFallidos = 0;
+                        MessageBox.Show($"¡Bienvenido, {ControllerLogin.NombreUsuario}!",
+                                      "Inicio de sesión exitoso", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                        MessageBox.Show($"¡Bienvenido al sistema, {ControllerLogin.NombreUsuario}!",
-                                      "Inicio de sesión exitoso",
-                                      MessageBoxButtons.OK,
-                                      MessageBoxIcon.Information);
-
-                        // Verificar si el usuario debe cambiar su contraseña temporal
                         if (ControllerLogin.DebeCambiarClave)
                         {
-                            MessageBox.Show("Por seguridad, debe cambiar su contraseña temporal antes de continuar.",
-                                          "Cambio de contraseña obligatorio",
-                                          MessageBoxButtons.OK,
-                                          MessageBoxIcon.Information);
+                            MessageBox.Show("Debe cambiar su contraseña temporal antes de continuar.",
+                                            "Cambio obligatorio", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                            // Abrir formulario de cambio de contraseña
-                            FrmReestablecerCredenciales frmCambiar = new FrmReestablecerCredenciales();
-                            frmCambiar.ShowDialog();
+                            this.Hide(); // Oculta el login mientras se cambia la clave
+
+                            using (var frmCambiar = new FrmReestablecerCredenciales())
+                            {
+                                // Sin el parámetro "this": el diálogo no tiene dueño visible
+                                if (frmCambiar.ShowDialog() != DialogResult.OK)
+                                {
+                                    // Cerró el diálogo sin cambiar la clave: vuelve al login
+                                    ControllerLogin.CerrarSesion();
+                                    txtContrasena.Clear();
+                                    txtContrasena.Focus();
+                                    this.Show();
+                                    return;
+                                }
+                            }
                         }
 
-                        // Abrir el menú principal / dashboard
-                        FrmContenedor frmMenu = new FrmContenedor();
+                        // Llega aquí con la sesión activa y la clave ya cambiada
+                        var frmMenu = new FrmContenedor();
                         frmMenu.Show();
-                        this.Hide();
+                        this.Close();
                         break;
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ocurrió un error inesperado: {ex.Message}",
-                                "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Error inesperado: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
-                // Restaura el cursor normal
                 this.Cursor = Cursors.Default;
             }
         }
 
-        private void btnIngresar_Click(object sender, EventArgs e)
-        {
-            IniciarSesion();
-        }
+        private void btnIngresar_Click(object sender, EventArgs e) => IniciarSesion();
 
         private void chkMostrarContrasena_CheckedChanged(object sender, EventArgs e)
         {
-            // Si está marcado, muestra la contraseña; si no, la oculta con caracteres
             txtContrasena.UseSystemPasswordChar = !chkMostrarContrasena.Checked;
         }
 
         private void lblOlvidasteContrasena_Click(object sender, EventArgs e)
         {
-
-            this.Hide(); // Oculta el formulario de inicio de sesión
-            FrmRecuperarCorreo frmRecuperar = new FrmRecuperarCorreo();
+            this.Hide();
+            var frmRecuperar = new FrmRecuperarCorreo();
             frmRecuperar.Show();
         }
 
         private void txtUsuario_KeyPress(object sender, KeyPressEventArgs e)
         {
-            // Al presionar Enter, mover el foco al campo de contraseña
             if (e.KeyChar == (char)Keys.Enter)
             {
                 e.Handled = true;
@@ -166,13 +137,11 @@ namespace Staffly
 
         private void txtContrasena_KeyPress(object sender, KeyPressEventArgs e)
         {
-            // Al presionar Enter, intentar iniciar sesión
             if (e.KeyChar == (char)Keys.Enter)
             {
                 e.Handled = true;
                 IniciarSesion();
             }
         }
-
     }
 }

@@ -1,6 +1,6 @@
 ﻿namespace Staffly
 {
-    partial class FrmReestablecerCredenciales
+    partial class FrmReestablecerCredenciales 
     {
         /// <summary>
         /// Required designer variable.

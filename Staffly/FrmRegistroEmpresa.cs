@@ -1,13 +1,6 @@
 ﻿using Controlador;
 using Staffly.Utilidades;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Staffly
@@ -20,13 +13,11 @@ namespace Staffly
         public FrmRegistroEmpresa()
         {
             InitializeComponent();
-
-            // Inicializa el siguiente formulario
+            // Simplificación de 'new' sugerida por IDE
             this.frmSiguiente = new FrmPrimerUsuario();
         }
 
-        /// Asigna los valores de la interfaz a las propiedades del controlador.
-        /// </summary>
+        // Asigna los valores de la interfaz a las propiedades del controlador
         private void ConfigurarEmpresa()
         {
             ControllerRegistroEmpresa.NombreEmpresa = txtNombreEmpresa.Text.Trim();
@@ -37,9 +28,7 @@ namespace Staffly
             ControllerRegistroEmpresa.Direccion = txtDireccion.Text.Trim();
         }
 
-        /// <summary>
-        /// Limpia todos los campos de texto del formulario.
-        /// </summary>
+        // Limpia todos los campos de texto del formulario
         public void LimpiarCampos()
         {
             txtNombreEmpresa.Clear();
@@ -50,10 +39,10 @@ namespace Staffly
             txtDireccion.Clear();
         }
 
-        /// Método principal que valida los datos y ejecuta el registro.
+        // Método principal que valida los datos y ejecuta el registro
         private void GuardarEmpresa()
         {
-            // 1. VALIDACIÓN DE CAMPOS VACÍOS (Usando la clase de utilidades)
+            // 1. VALIDACIÓN DE CAMPOS VACÍOS
             if (Validaciones.EsVacioOBlanco(txtNombreEmpresa.Text) ||
                 Validaciones.EsVacioOBlanco(txtNIT.Text) ||
                 Validaciones.EsVacioOBlanco(txtNRC.Text) ||
@@ -63,7 +52,7 @@ namespace Staffly
             {
                 MessageBox.Show("Por favor, complete todos los campos obligatorios.",
                                 "Advertencia", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return; // Detiene la ejecución
+                return;
             }
 
             // 2. VALIDACIÓN DE FORMATOS ESPECÍFICOS
@@ -110,10 +99,9 @@ namespace Staffly
             // 3. EJECUCIÓN DEL REGISTRO
             try
             {
-                // Prepara los datos en el controlador
                 ConfigurarEmpresa();
 
-                // Llama al controlador para que gestione la conexión y el modelo
+                // Llama al controlador (quien delega al modelo)
                 bool resultado = ControllerRegistroEmpresa.RegistrarEmpresa();
 
                 if (resultado)
@@ -122,8 +110,8 @@ namespace Staffly
                                     "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                     LimpiarCampos();
-                    this.Close(); // Cierra este formulario
-                    frmSiguiente.Show(); // Abre el siguiente
+                    this.Close();
+                    frmSiguiente.Show();
                 }
                 else
                 {
@@ -145,45 +133,34 @@ namespace Staffly
 
         private void btnAtras_Click(object sender, EventArgs e)
         {
-            // Cierra este formulario. 
             this.Close();
-            FrmConexion frmConexion = new FrmConexion();
+            var frmConexion = new FrmConexion();
             frmConexion.Show();
         }
 
+        // Eventos de validación en tiempo real (KeyPress)
         private void txtNombreEmpresa_KeyPress(object sender, KeyPressEventArgs e)
         {
-            // Permite letras, espacios y teclas de control (como Borrar)
             if (!Validaciones.SoloLetras(e.KeyChar.ToString()) && !char.IsControl(e.KeyChar))
-            {
-                e.Handled = true; // Bloquea la tecla
-            }
+                e.Handled = true;
         }
 
         private void txtNIT_KeyPress(object sender, KeyPressEventArgs e)
         {
             if (!Validaciones.SoloNumeros(e.KeyChar.ToString()) && !char.IsControl(e.KeyChar))
-            {
                 e.Handled = true;
-            }
         }
 
         private void txtNRC_KeyPress(object sender, KeyPressEventArgs e)
         {
-
             if (!Validaciones.SoloNumeros(e.KeyChar.ToString()) && !char.IsControl(e.KeyChar))
-            {
                 e.Handled = true;
-            }
         }
 
         private void txtTelefono_KeyPress(object sender, KeyPressEventArgs e)
         {
-            // Permite números, espacios, guiones, paréntesis, el símbolo + y teclas de control
             if (!Validaciones.EsTelefonoValido(e.KeyChar.ToString()) && !char.IsControl(e.KeyChar))
-            {
                 e.Handled = true;
-            }
         }
     }
 }

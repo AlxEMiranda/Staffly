@@ -1,13 +1,6 @@
 ﻿using Controlador;
 using Staffly.Utilidades;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Staffly
@@ -19,12 +12,9 @@ namespace Staffly
             InitializeComponent();
         }
 
-        /// <summary>
-        /// Valida el usuario y envía el PIN al correo registrado
-        /// </summary>
+        // Valida usuario y envía PIN al correo registrado
         private void EnviarPin()
         {
-            // 1. Validar campo vacío
             if (Validaciones.EsVacioOBlanco(txtUsuario.Text))
             {
                 MessageBox.Show("Por favor, ingrese su nombre de usuario.",
@@ -36,16 +26,14 @@ namespace Staffly
 
             try
             {
-                // 2. Llamar al controlador para generar y enviar el PIN
-                string correo = ControllerRecuperarContrasena.GenerarYEnviarPin(txtUsuario.Text.Trim());
+                var correo = ControllerRecuperarContrasena.GenerarYEnviarPin(txtUsuario.Text.Trim());
 
                 if (correo != null)
                 {
                     MessageBox.Show($"Se ha enviado un PIN de 6 dígitos al correo:\n{correo}",
                                     "PIN enviado", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-                    // 3. Abrir el formulario del PIN (Paso 2)
-                    FrmPin frmPin = new FrmPin();
+                    var frmPin = new FrmPin();
                     frmPin.Show();
                     this.Close();
                 }
@@ -57,8 +45,7 @@ namespace Staffly
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error: {ex.Message}",
-                                "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Error: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
@@ -66,14 +53,11 @@ namespace Staffly
             }
         }
 
-        private void btnEnviarPin_Click(object sender, EventArgs e)
-        {
-            EnviarPin();
-        }
+        private void btnEnviarPin_Click(object sender, EventArgs e) => EnviarPin();
 
         private void lblVolverInicioSesion_Click(object sender, EventArgs e)
         {
-            FrmLogin frmLogin = new FrmLogin();
+            var frmLogin = new FrmLogin();
             frmLogin.Show();
             this.Close();
         }

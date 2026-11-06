@@ -1,13 +1,7 @@
 ﻿using Controlador;
 using Staffly.Utilidades;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Staffly
@@ -17,14 +11,10 @@ namespace Staffly
         public FrmReestablecerCredenciales()
         {
             InitializeComponent();
-
-            // Enfoca el campo de nueva contraseña al abrir el formulario
             txtNuevaContrasena.Focus();
         }
 
-        /// <summary>
-        /// Valida las contraseñas y ejecuta el restablecimiento
-        /// </summary>
+        // Valida las contraseñas y ejecuta el restablecimiento
         private void GuardarContrasena()
         {
             // 1. VALIDACIÓN DE CAMPOS VACÍOS
@@ -39,8 +29,7 @@ namespace Staffly
             // 2. VALIDACIÓN DE SEGURIDAD DE LA CONTRASEÑA
             if (!Validaciones.EsContrasenaSegura(txtNuevaContrasena.Text))
             {
-                MessageBox.Show("La contraseña debe tener al menos 8 caracteres, " +
-                                "incluir una letra y un número.",
+                MessageBox.Show("La contraseña debe tener al menos 8 caracteres e incluir letras y números.",
                                 "Contraseña insegura", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 txtNuevaContrasena.Focus();
                 return;
@@ -56,7 +45,6 @@ namespace Staffly
                 return;
             }
 
-            // Cursor de espera mientras se procesa
             this.Cursor = Cursors.WaitCursor;
 
             try
@@ -79,24 +67,40 @@ namespace Staffly
                                         "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         break;
 
-                    case 0:
-                        // ÉXITO
-                        MessageBox.Show("¡Contraseña actualizada exitosamente!\n\n" +
-                                        "Por favor, inicie sesión nuevamente con su nueva contraseña.",
-                                        "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                        // Limpiar campos
+                    case 0: // ÉXITO
                         LimpiarCampos();
-
-                        // Limpiar el estado de los controladores para evitar datos residuales
                         ControllerReestablecerCredenciales.LimpiarEstado();
-                        ControllerLogin.CerrarSesion();
+                        ControllerRecuperarContrasena.ReiniciarFlujo();
 
-                        // Redirigir al Login para que inicie sesión con la nueva contraseña
-                        FrmLogin frmLogin = new FrmLogin();
-                        frmLogin.Show();
-                        this.Close();
+                        if (this.Modal)
+                        {
+                            // Cambio obligatorio desde el login: la sesión se mantiene
+                            ControllerLogin.ConfirmarCambioClave();
+
+                            MessageBox.Show("¡Contraseña actualizada exitosamente!",
+                                            "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                            this.DialogResult = DialogResult.OK;
+                            this.Close();
+                        }
+                        else
+                        {
+                            // Flujo "Olvidé mi contraseña": aquí no hay sesión, se vuelve al login
+                            MessageBox.Show("¡Contraseña actualizada exitosamente!\n\nInicie sesión nuevamente.",
+                                            "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+                            ControllerLogin.CerrarSesion();
+
+                            foreach (Form f in Application.OpenForms.Cast<Form>().Where(f => f != this).ToList())
+                                f.Close();
+
+                            var frmLogin = new FrmLogin();
+                            frmLogin.FormClosed += (s, e) => Application.Exit();
+                            this.Hide();
+                            frmLogin.Show();
+                        }
                         break;
+
                 }
             }
             catch (Exception ex)
@@ -110,9 +114,7 @@ namespace Staffly
             }
         }
 
-        /// <summary>
-        /// Limpia todos los campos del formulario
-        /// </summary>
+        // Limpia todos los campos del formulario
         private void LimpiarCampos()
         {
             txtNuevaContrasena.Clear();
@@ -120,21 +122,18 @@ namespace Staffly
             chkMostrarContrasena.Checked = false;
         }
 
-        private void btnGuardarContrasena_Click(object sender, EventArgs e)
-        {
-            GuardarContrasena();
-        }
+        // Eventos de UI
+        private void btnGuardarContrasena_Click(object sender, EventArgs e) => GuardarContrasena();
 
         private void chkMostrarContrasena_CheckedChanged(object sender, EventArgs e)
         {
-            // Aplica el mismo estado a ambos campos de contraseña
-            txtNuevaContrasena.UseSystemPasswordChar = !chkMostrarContrasena.Checked;
-            txtConfirmarContrasena.UseSystemPasswordChar = !chkMostrarContrasena.Checked;
+            bool mostrar = !chkMostrarContrasena.Checked;
+            txtNuevaContrasena.UseSystemPasswordChar = mostrar;
+            txtConfirmarContrasena.UseSystemPasswordChar = mostrar;
         }
 
         private void txtNuevaContrasena_KeyPress(object sender, KeyPressEventArgs e)
         {
-            // Al presionar Enter, mover el foco al campo de confirmación
             if (e.KeyChar == (char)Keys.Enter)
             {
                 e.Handled = true;
@@ -144,7 +143,6 @@ namespace Staffly
 
         private void txtConfirmarContrasena_KeyPress(object sender, KeyPressEventArgs e)
         {
-            // Al presionar Enter, guardar la contraseña
             if (e.KeyChar == (char)Keys.Enter)
             {
                 e.Handled = true;

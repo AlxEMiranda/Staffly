@@ -1,53 +1,49 @@
-﻿using System;
+﻿using Microsoft.Data.SqlClient;
+using Modelo.DataAccess;
+using System;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Data.SqlClient;
 
 namespace Modelo
 {
     public class ModelReestablecerCredenciales
     {
-        // Constructor privado
-        private ModelReestablecerCredenciales()
-        {
-        }
+        private ModelReestablecerCredenciales() { }
 
-        /// <summary>
-        /// Actualiza la contraseña del usuario en la base de datos usando el nombre de usuario.
-        /// </summary>
-        /// <param name="conexion">Conexión abierta a la base de datos</param>
-        /// <param name="nombreUsuario">Nombre de usuario cuya contraseña se actualizará</param>
-        /// <param name="nuevaContrasena">Nueva contraseña en texto plano</param>
-        /// <returns>True si la actualización fue exitosa</returns>
-        public static bool ActualizarContrasena(SqlConnection conexion, string nombreUsuario, string nuevaContrasena)
+        // Actualiza contraseña, limpia flags de seguridad y retorna éxito/fallo
+        public static bool ActualizarContrasena(string nombreUsuario, string nuevaContrasena)
         {
             try
             {
                 // 1. Encriptar la nueva contraseña con SHA-256
-                string contrasenaEncriptada = EncriptarContrasena(nuevaContrasena);
+                var contrasenaEncriptada = EncriptarContrasena(nuevaContrasena);
 
-                // 2. Query de actualización
-                string query = @"UPDATE Usuarios 
-                                SET Clave = @Clave, 
-                                    DebeCambiarClave = 0, 
-                                    IntentosFallidos = 0, 
-                                    BloqueadoHasta = NULL
-                                WHERE NombreUsuario = @NombreUsuario";
+                // 2. Query adaptada a snake_case
+                var query = @"UPDATE usuarios 
+                            SET clave = @Clave, 
+                                debe_cambiar_clave = 0, 
+                                intentos_fallidos = 0, 
+                                bloqueado_hasta = NULL
+                            WHERE nombre_usuario = @NombreUsuario";
 
-                using (SqlCommand cmd = new SqlCommand(query, conexion))
+                // 3. El modelo obtiene y gestiona su propia conexión
+                using (var conexion = DbConnectionHelper.GetConexion())
                 {
-                    cmd.Parameters.AddWithValue("@Clave", contrasenaEncriptada);
-                    cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
+                    if (conexion == null) return false;
 
-                    int filasAfectadas = cmd.ExecuteNonQuery();
+                    using (var cmd = new SqlCommand(query, conexion))
+                    {
+                        cmd.Parameters.AddWithValue("@Clave", contrasenaEncriptada);
+                        cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
 
-                    if (filasAfectadas > 0)
-                    {
-                        Console.WriteLine($"Contraseña actualizada exitosamente para: {nombreUsuario}");
-                        return true;
-                    }
-                    else
-                    {
+                        var filasAfectadas = cmd.ExecuteNonQuery();
+
+                        if (filasAfectadas > 0)
+                        {
+                            Console.WriteLine($"Contraseña actualizada exitosamente para: {nombreUsuario}");
+                            return true;
+                        }
+
                         Console.WriteLine($"No se encontró el usuario: {nombreUsuario}");
                         return false;
                     }
@@ -60,18 +56,16 @@ namespace Modelo
             }
         }
 
-        /// <summary>
-        /// Encripta la contraseña usando SHA-256
-        /// </summary>
+        // Encripta texto plano usando SHA-256
         private static string EncriptarContrasena(string contrasena)
         {
             using (SHA256 sha256 = SHA256.Create())
             {
                 byte[] bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(contrasena));
-                StringBuilder builder = new StringBuilder();
-                for (int i = 0; i < bytes.Length; i++)
+                var builder = new StringBuilder();
+                foreach (byte b in bytes)
                 {
-                    builder.Append(bytes[i].ToString("x2"));
+                    builder.Append(b.ToString("x2"));
                 }
                 return builder.ToString();
             }

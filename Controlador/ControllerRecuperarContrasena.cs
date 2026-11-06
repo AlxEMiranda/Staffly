@@ -1,47 +1,38 @@
-﻿using Microsoft.Data.SqlClient;
-using Modelo;
+﻿using Modelo;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Controlador
 {
     public class ControllerRecuperarContrasena
     {
-        private static string nombreUsuario;
-        private static string correoUsuario;
+        // Estado INTERNO y PRIVADO. La vista NO puede asignarlo.
+        private static string _nombreUsuario = "";
+        private static string _correoUsuario = "";
 
         private ControllerRecuperarContrasena() { }
 
-        public static string NombreUsuario { get { return nombreUsuario; } set { nombreUsuario = value; } }
-        public static string CorreoUsuario { get { return correoUsuario; } set { correoUsuario = value; } }
+        // PROPIEDADES DE SOLO LECTURA
+        // La vista puede consultar estos datos (ej: mostrar el correo en FrmPin), 
+        // pero nunca modificarlos directamente.
+        public static string NombreUsuario => _nombreUsuario;
+        public static string CorreoUsuario => _correoUsuario;
 
-        /// <summary>
-        /// Genera y envía el PIN al correo del usuario
-        /// </summary>
+        // ACCIÓN 1: Generar y enviar PIN
+        // Este método es el ÚNICO encargado de asignar el estado interno.
         public static string GenerarYEnviarPin(string usuario)
         {
             try
             {
-                using (SqlConnection conexion = ControllerConexion.GetConexionController())
+                var correo = ModelRecuperarContrasena.GenerarYGuardarPin(usuario);
+
+                if (correo != null)
                 {
-                    if (conexion == null)
-                    {
-                        return null;
-                    }
-
-                    string correo = ModelRecuperarContrasena.GenerarYGuardarPin(conexion, usuario);
-
-                    if (correo != null)
-                    {
-                        NombreUsuario = usuario;
-                        CorreoUsuario = correo;
-                    }
-
-                    return correo;
+                    // Asignación INTERNA controlada tras éxito
+                    _nombreUsuario = usuario;
+                    _correoUsuario = correo;
                 }
+
+                return correo;
             }
             catch (Exception ex)
             {
@@ -50,22 +41,13 @@ namespace Controlador
             }
         }
 
-        /// <summary>
-        /// Valida el PIN ingresado
-        /// </summary>
+        // ACCIÓN 2: Validar PIN
+        // Usa el estado interno automáticamente, sin que la vista lo pase como parámetro.
         public static bool ValidarPin(string pin)
         {
             try
             {
-                using (SqlConnection conexion = ControllerConexion.GetConexionController())
-                {
-                    if (conexion == null)
-                    {
-                        return false;
-                    }
-
-                    return ModelRecuperarContrasena.ValidarPin(conexion, nombreUsuario, pin);
-                }
+                return ModelRecuperarContrasena.ValidarPin(_nombreUsuario, pin);
             }
             catch (Exception ex)
             {
@@ -74,22 +56,13 @@ namespace Controlador
             }
         }
 
-        /// <summary>
-        /// Actualiza la contraseña del usuario
-        /// </summary>
+        // ACCIÓN 3: Actualizar contraseña
+        // Usa el estado interno automáticamente.
         public static bool ActualizarContrasena(string nuevaContrasena)
         {
             try
             {
-                using (SqlConnection conexion = ControllerConexion.GetConexionController())
-                {
-                    if (conexion == null)
-                    {
-                        return false;
-                    }
-
-                    return ModelRecuperarContrasena.ActualizarContrasena(conexion, nombreUsuario, nuevaContrasena);
-                }
+                return ModelRecuperarContrasena.ActualizarContrasena(_nombreUsuario, nuevaContrasena);
             }
             catch (Exception ex)
             {
@@ -97,6 +70,14 @@ namespace Controlador
                 return false;
             }
         }
-    }
 
+        // ACCIÓN PÚBLICA: Reiniciar flujo
+        // La vista llama a esta acción cuando cancela o termina el proceso.
+        // Internamente limpia las variables privadas.
+        public static void ReiniciarFlujo()
+        {
+            _nombreUsuario = "";
+            _correoUsuario = "";
+        }
+    }
 }

@@ -1,48 +1,31 @@
-﻿using Microsoft.Data.SqlClient;
+﻿using Controlador; // Necesario para acceder a ControllerLogin y ControllerRecuperarContrasena
 using Modelo;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Controlador
 {
     public class ControllerReestablecerCredenciales
     {
-        // Campo privado para almacenar el nombre de usuario
-        private static string nombreUsuario;
+        // Variable privada de respaldo (backing field)
+        private static string _nombreUsuario = "";
 
-        // Constructor privado
-        private ControllerReestablecerCredenciales()
-        {
-        }
+        private ControllerReestablecerCredenciales() { }
 
-        /// <summary>
-        /// Propiedad pública para obtener o asignar el nombre de usuario
-        /// </summary>
+        // Propiedad NombreUsuario con getter y setter explícitos
         public static string NombreUsuario
         {
-            get { return nombreUsuario; }
-            set { nombreUsuario = value; }
+            get { return _nombreUsuario; }
+            set { _nombreUsuario = value; }
         }
 
-        /// <summary>
-        /// Restablece la contraseña del usuario.
-        /// Detecta automáticamente de qué flujo viene (recuperación o cambio obligatorio).
-        /// </summary>
-        /// <param name="nuevaContrasena">La nueva contraseña en texto plano</param>
-        /// <returns>
-        ///  0 = Éxito
-        /// -1 = Error de conexión
-        /// -2 = Error al actualizar (usuario no encontrado o fallo en BD)
-        /// </returns>
+        // Restablece la contraseña detectando automáticamente el contexto
+        // Retorna: 0 = Éxito, -1 = Error Conexión, -2 = Error Actualización/Usuario
         public static int ReestablecerContrasena(string nuevaContrasena)
         {
             try
             {
                 // 1. Determinar el nombre de usuario según el contexto
-                string usuario = ObtenerNombreUsuario();
+                var usuario = ObtenerNombreUsuario();
 
                 if (string.IsNullOrEmpty(usuario))
                 {
@@ -50,32 +33,20 @@ namespace Controlador
                     return -2;
                 }
 
-                // 2. Obtener la conexión
-                using (SqlConnection conexion = ControllerConexion.GetConexionController())
+                // 2. Llamar al modelo (el modelo gestiona su propia conexión internamente)
+                bool actualizado = ModelReestablecerCredenciales.ActualizarContrasena(
+                    usuario,
+                    nuevaContrasena
+                );
+
+                if (actualizado)
                 {
-                    if (conexion == null)
-                    {
-                        return -1; // Error de conexión
-                    }
-
-                    // 3. Llamar al modelo para actualizar la contraseña
-                    bool actualizado = ModelReestablecerCredenciales.ActualizarContrasena(
-                        conexion,
-                        usuario,
-                        nuevaContrasena
-                    );
-
-                    if (actualizado)
-                    {
-                        // Limpiar el flag de "debe cambiar clave" en el ControllerLogin
-                        ControllerLogin.DebeCambiarClave = false;
-                        return 0; // Éxito
-                    }
-                    else
-                    {
-                        return -2; // Error al actualizar
-                    }
+                    // Limpiar flag de cambio obligatorio en sesión activa
+                    //ControllerLogin.DebeCambiarClave = false;
+                    return 0; // Éxito
                 }
+
+                return -2; // Error al actualizar en BD
             }
             catch (Exception ex)
             {
@@ -84,39 +55,34 @@ namespace Controlador
             }
         }
 
-        /// <summary>
-        /// Obtiene el nombre de usuario según el contexto actual.
-        /// Prioriza el flujo de recuperación de contraseña, luego el login.
-        /// </summary>
+        // Obtiene el nombre de usuario priorizando flujos
         private static string ObtenerNombreUsuario()
         {
-            // Si viene del flujo de recuperación de contraseña (PIN)
+            // Prioridad 1: Flujo de recuperación por PIN
             if (!string.IsNullOrEmpty(ControllerRecuperarContrasena.NombreUsuario))
             {
                 return ControllerRecuperarContrasena.NombreUsuario;
             }
 
-            // Si viene del login (DebeCambiarClave = true)
+            // Prioridad 2: Flujo de login (cambio obligatorio)
             if (!string.IsNullOrEmpty(ControllerLogin.NombreUsuario))
             {
                 return ControllerLogin.NombreUsuario;
             }
 
-            // Si se asignó directamente a este controlador
-            if (!string.IsNullOrEmpty(nombreUsuario))
+            // Prioridad 3: Asignación directa a este controlador
+            if (!string.IsNullOrEmpty(_nombreUsuario))
             {
-                return nombreUsuario;
+                return _nombreUsuario;
             }
 
             return null;
         }
 
-        /// <summary>
-        /// Limpia el estado del controlador (útil al cerrar sesión o cambiar de flujo)
-        /// </summary>
+        // Limpia el estado del controlador
         public static void LimpiarEstado()
         {
-            nombreUsuario = string.Empty;
+            _nombreUsuario = string.Empty;
         }
     }
 }
