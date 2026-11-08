@@ -94,3 +94,5 @@ C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\bin\Debug\
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\bin\Debug\net8.0-windows\runtimes\win-x64\native\qpdf.dll
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\bin\Debug\net8.0-windows\runtimes\win-x86\native\QuestPdfSkia.dll
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\bin\Debug\net8.0-windows\runtimes\win-x86\native\qpdf.dll
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.Frmregistrarusuario.resources
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmUsuarios.resources

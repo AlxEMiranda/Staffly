@@ -9,7 +9,7 @@ namespace Modelo
     public class ModelColaboradores
     {
         // Consultas
-        // Búsqueda general por datos personales, cargo, departamento y hoja de vida.
+        // Búsqueda general por datos personales, cargo, departamento y hoja de vida
         public static DataTable ObtenerColaboradores(string filtro = "", int idDepartamento = 0, int idEstado = 0)
         {
             string query = @"SELECT c.id_colaborador, c.nombre, c.correo, cat.cargo, c.telefono,

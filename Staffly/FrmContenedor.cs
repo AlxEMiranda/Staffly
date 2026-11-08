@@ -13,6 +13,7 @@ namespace Staffly
         private Form formActual = null!;
         private FrmDashboard frmDashboard = null!;
         private FrmColaboradores frmColaboradores = null!;
+        private FrmUsuarios frmUsuarios = null!;
         private System.Windows.Forms.Timer timerTransicion = null!;
 
         // Indica que el contenedor se cierra por "Cerrar sesión" y no por la X
@@ -191,6 +192,15 @@ namespace Staffly
                         PrepararFormulario(frmColaboradores);
                     }
                     MostrarFormulario(frmColaboradores);
+                    break;
+
+                case "Usuarios":
+                    if (frmUsuarios == null || frmUsuarios.IsDisposed)
+                    {
+                        frmUsuarios = new FrmUsuarios();
+                        PrepararFormulario(frmUsuarios);
+                    }
+                    MostrarFormulario(frmUsuarios);
                     break;
             }
         }

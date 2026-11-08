@@ -104,7 +104,13 @@
     <Compile Update="FrmRegistrarColaborador.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="FrmregistrarUsuario.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="FrmRegistroEmpresa.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="FrmUsuaios.cs">
       <SubType>Form</SubType>
     </Compile>
   </ItemGroup>
