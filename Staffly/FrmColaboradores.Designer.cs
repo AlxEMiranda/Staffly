@@ -45,13 +45,13 @@
             tableLayoutPanel3 = new System.Windows.Forms.TableLayoutPanel();
             label4 = new System.Windows.Forms.Label();
             label5 = new System.Windows.Forms.Label();
-            customProgressCard1 = new Staffly.Componentes.CustomProgressCard();
             tableLayoutPanel4 = new System.Windows.Forms.TableLayoutPanel();
             tableLayoutPanel5 = new System.Windows.Forms.TableLayoutPanel();
             btnGenerarPdf = new Staffly.Componentes.RoundedButton();
             btnEliminar = new Staffly.Componentes.RoundedButton();
             roundedButton2 = new Staffly.Componentes.RoundedButton();
             btnActualizar = new Staffly.Componentes.RoundedButton();
+            dashboardDonutChart1 = new Staffly.Componentes.DashboardDonutChart();
             tableLayoutPanel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvColaboradores).BeginInit();
             roundedPanel1.SuspendLayout();
@@ -69,9 +69,9 @@
             tableLayoutPanel1.Controls.Add(dgvColaboradores, 0, 2);
             tableLayoutPanel1.Controls.Add(roundedPanel1, 0, 1);
             tableLayoutPanel1.Controls.Add(tableLayoutPanel3, 0, 0);
-            tableLayoutPanel1.Controls.Add(customProgressCard1, 1, 2);
             tableLayoutPanel1.Controls.Add(tableLayoutPanel4, 1, 0);
             tableLayoutPanel1.Controls.Add(tableLayoutPanel5, 1, 3);
+            tableLayoutPanel1.Controls.Add(dashboardDonutChart1, 1, 2);
             tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             tableLayoutPanel1.Location = new System.Drawing.Point(0, 0);
             tableLayoutPanel1.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
@@ -80,8 +80,8 @@
             tableLayoutPanel1.RowCount = 4;
             tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 69F));
             tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 121F));
-            tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 65.26807F));
-            tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 34.7319336F));
+            tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 69.93007F));
+            tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 30.06993F));
             tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             tableLayoutPanel1.Size = new System.Drawing.Size(1364, 653);
             tableLayoutPanel1.TabIndex = 0;
@@ -353,25 +353,6 @@
             label5.TabIndex = 1;
             label5.Text = "Colaboradores";
             // 
-            // customProgressCard1
-            // 
-            customProgressCard1.BackColor = System.Drawing.Color.Transparent;
-            customProgressCard1.BorderColor = System.Drawing.Color.FromArgb(235, 233, 225);
-            customProgressCard1.BorderRadius = 14;
-            customProgressCard1.BorderThickness = 1;
-            customProgressCard1.CardTitle = "Estado general";
-            customProgressCard1.Dock = System.Windows.Forms.DockStyle.Fill;
-            customProgressCard1.FillColor = System.Drawing.Color.White;
-            customProgressCard1.FooterText = "Calculado sobre el total";
-            customProgressCard1.LabelColor = System.Drawing.Color.FromArgb(120, 120, 120);
-            customProgressCard1.Location = new System.Drawing.Point(1029, 222);
-            customProgressCard1.Margin = new System.Windows.Forms.Padding(15, 15, 0, 0);
-            customProgressCard1.Name = "customProgressCard1";
-            customProgressCard1.ReferenceMaxValue = 100;
-            customProgressCard1.Size = new System.Drawing.Size(317, 265);
-            customProgressCard1.TabIndex = 3;
-            customProgressCard1.TextColor = System.Drawing.Color.FromArgb(30, 30, 30);
-            // 
             // tableLayoutPanel4
             // 
             tableLayoutPanel4.ColumnCount = 2;
@@ -397,13 +378,13 @@
             tableLayoutPanel5.Controls.Add(roundedButton2, 0, 0);
             tableLayoutPanel5.Controls.Add(btnActualizar, 1, 0);
             tableLayoutPanel5.Dock = System.Windows.Forms.DockStyle.Fill;
-            tableLayoutPanel5.Location = new System.Drawing.Point(1029, 502);
+            tableLayoutPanel5.Location = new System.Drawing.Point(1029, 522);
             tableLayoutPanel5.Margin = new System.Windows.Forms.Padding(15, 15, 0, 0);
             tableLayoutPanel5.Name = "tableLayoutPanel5";
             tableLayoutPanel5.RowCount = 2;
             tableLayoutPanel5.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
             tableLayoutPanel5.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
-            tableLayoutPanel5.Size = new System.Drawing.Size(317, 134);
+            tableLayoutPanel5.Size = new System.Drawing.Size(317, 114);
             tableLayoutPanel5.TabIndex = 7;
             // 
             // btnGenerarPdf
@@ -418,11 +399,11 @@
             btnGenerarPdf.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             btnGenerarPdf.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
             btnGenerarPdf.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
-            btnGenerarPdf.Location = new System.Drawing.Point(162, 91);
+            btnGenerarPdf.Location = new System.Drawing.Point(162, 69);
             btnGenerarPdf.Margin = new System.Windows.Forms.Padding(4, 3, 4, 0);
             btnGenerarPdf.Name = "btnGenerarPdf";
             btnGenerarPdf.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
-            btnGenerarPdf.Size = new System.Drawing.Size(150, 43);
+            btnGenerarPdf.Size = new System.Drawing.Size(150, 45);
             btnGenerarPdf.TabIndex = 3;
             btnGenerarPdf.Text = "Generar pdf";
             btnGenerarPdf.UseVisualStyleBackColor = false;
@@ -440,11 +421,11 @@
             btnEliminar.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             btnEliminar.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
             btnEliminar.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
-            btnEliminar.Location = new System.Drawing.Point(4, 91);
+            btnEliminar.Location = new System.Drawing.Point(4, 69);
             btnEliminar.Margin = new System.Windows.Forms.Padding(4, 3, 4, 0);
             btnEliminar.Name = "btnEliminar";
             btnEliminar.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
-            btnEliminar.Size = new System.Drawing.Size(150, 43);
+            btnEliminar.Size = new System.Drawing.Size(150, 45);
             btnEliminar.TabIndex = 2;
             btnEliminar.Text = "Eliminar";
             btnEliminar.UseVisualStyleBackColor = false;
@@ -462,11 +443,11 @@
             roundedButton2.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             roundedButton2.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
             roundedButton2.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
-            roundedButton2.Location = new System.Drawing.Point(4, 21);
+            roundedButton2.Location = new System.Drawing.Point(4, 9);
             roundedButton2.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             roundedButton2.Name = "roundedButton2";
             roundedButton2.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
-            roundedButton2.Size = new System.Drawing.Size(150, 43);
+            roundedButton2.Size = new System.Drawing.Size(150, 45);
             roundedButton2.TabIndex = 1;
             roundedButton2.Text = "Agregar";
             roundedButton2.UseVisualStyleBackColor = false;
@@ -484,15 +465,36 @@
             btnActualizar.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             btnActualizar.ForeColor = System.Drawing.Color.FromArgb(31, 29, 26);
             btnActualizar.HoverBackColor = System.Drawing.Color.FromArgb(217, 154, 20);
-            btnActualizar.Location = new System.Drawing.Point(162, 21);
+            btnActualizar.Location = new System.Drawing.Point(162, 9);
             btnActualizar.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             btnActualizar.Name = "btnActualizar";
             btnActualizar.PressedBackColor = System.Drawing.Color.FromArgb(184, 138, 16);
-            btnActualizar.Size = new System.Drawing.Size(151, 43);
+            btnActualizar.Size = new System.Drawing.Size(151, 45);
             btnActualizar.TabIndex = 0;
             btnActualizar.Text = "Actualizar";
             btnActualizar.UseVisualStyleBackColor = false;
             btnActualizar.Click += btnActualizar_Click;
+            // 
+            // dashboardDonutChart1
+            // 
+            dashboardDonutChart1.BackColor = System.Drawing.Color.Transparent;
+            dashboardDonutChart1.BorderColor = System.Drawing.Color.FromArgb(235, 233, 225);
+            dashboardDonutChart1.BottomDescription = "descripción inferior";
+            dashboardDonutChart1.CenterSubtext = "subtexto";
+            dashboardDonutChart1.ColorActive = System.Drawing.Color.FromArgb(242, 175, 45);
+            dashboardDonutChart1.ColorRest = System.Drawing.Color.FromArgb(242, 241, 236);
+            dashboardDonutChart1.Dock = System.Windows.Forms.DockStyle.Fill;
+            dashboardDonutChart1.FillColor = System.Drawing.Color.FromArgb(254, 253, 250);
+            dashboardDonutChart1.Location = new System.Drawing.Point(1029, 222);
+            dashboardDonutChart1.MainTitle = "Título del Gráfico";
+            dashboardDonutChart1.Margin = new System.Windows.Forms.Padding(15, 15, 0, 0);
+            dashboardDonutChart1.Name = "dashboardDonutChart1";
+            dashboardDonutChart1.Series1Label = "Serie 1";
+            dashboardDonutChart1.Series2Label = "Serie 2";
+            dashboardDonutChart1.Size = new System.Drawing.Size(317, 285);
+            dashboardDonutChart1.TabIndex = 8;
+            dashboardDonutChart1.ValueActive = 0;
+            dashboardDonutChart1.ValueRest = 0;
             // 
             // FrmColaboradores
             // 
@@ -533,11 +535,11 @@
         private System.Windows.Forms.Label label5;
         private Componentes.CustomTextBox txtBuscar;
         private Componentes.TablaEstilizada dgvColaboradores;
-        private Componentes.CustomProgressCard customProgressCard1;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel5;
         private Componentes.RoundedButton btnGenerarPdf;
         private Componentes.RoundedButton btnEliminar;
         private Componentes.RoundedButton roundedButton2;
         private Componentes.CustomComboBox cmbDepartamento;
+        private Componentes.DashboardDonutChart dashboardDonutChart1;
     }
 }

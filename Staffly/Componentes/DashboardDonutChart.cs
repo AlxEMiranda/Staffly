@@ -100,6 +100,91 @@ namespace Staffly.Componentes
             set { colorRest = value; Invalidate(); }
         }
 
+        // Datos opcionales de multiples departamentos. Si no se establecen,
+        // el componente conserva el dibujo original de dos series.
+        private List<KeyValuePair<string, int>> departamentos = null;
+        private readonly Color[] coloresDepartamentos = new Color[]
+        {
+            Color.FromArgb(245, 183, 49), Color.FromArgb(38, 40, 43),
+            Color.FromArgb(57, 172, 142), Color.FromArgb(105, 131, 225),
+            Color.FromArgb(194, 125, 193), Color.FromArgb(231, 137, 91),
+            Color.FromArgb(76, 157, 190), Color.FromArgb(173, 176, 89)
+        };
+
+        public void SetDepartamentos(IEnumerable<KeyValuePair<string, int>> datos)
+        {
+            departamentos = datos == null
+                ? new List<KeyValuePair<string, int>>()
+                : datos.Where(x => x.Value > 0).ToList();
+            Invalidate();
+        }
+
+        public void LimpiarDepartamentos()
+        {
+            departamentos = null;
+            Invalidate();
+        }
+
+        private void DibujarDepartamentos(Graphics g)
+        {
+            int total = departamentos.Sum(x => x.Value);
+            using (var fuenteTitulo = new Font("Segoe UI", 10f, FontStyle.Bold))
+            using (var fuenteNumero = new Font("Segoe UI", 18f, FontStyle.Bold))
+            using (var fuenteLeyenda = new Font("Segoe UI", 8f))
+            using (var pincelTexto = new SolidBrush(Color.FromArgb(38, 40, 43)))
+            using (var pincelSecundario = new SolidBrush(Color.FromArgb(115, 115, 115)))
+            {
+                g.DrawString(MainTitle, fuenteTitulo, pincelTexto,
+                    new RectangleF(15, 13, Math.Max(10, Width - 85), 38));
+                using (var alineacion = new StringFormat { Alignment = StringAlignment.Far })
+                    g.DrawString(total.ToString(), fuenteLeyenda, pincelSecundario,
+                        new RectangleF(Math.Max(0, Width - 65), 18, 50, 20), alineacion);
+
+                float tamano = Math.Max(42, Math.Min(94, Math.Min(Width * .33f, Height - 85)));
+                var rect = new RectangleF(19, 63, tamano, tamano);
+                float grosor = Math.Max(8, tamano * .14f);
+                using (var fondo = new Pen(Color.FromArgb(239, 238, 234), grosor))
+                    g.DrawEllipse(fondo, rect);
+                if (total > 0)
+                {
+                    float angulo = -90f;
+                    for (int i = 0; i < departamentos.Count; i++)
+                    {
+                        float barrido = 360f * departamentos[i].Value / total;
+                        using (var lapiz = new Pen(coloresDepartamentos[i % coloresDepartamentos.Length], grosor))
+                            g.DrawArc(lapiz, rect, angulo, barrido);
+                        angulo += barrido;
+                    }
+                }
+                using (var centrado = new StringFormat
+                { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                {
+                    g.DrawString(total.ToString(), fuenteNumero, pincelTexto, rect, centrado);
+                }
+                float inicioX = rect.Right + 19;
+                float y = 56;
+                for (int i = 0; i < departamentos.Count; i++)
+                {
+                    if (y + 21 > Height - 8) break;
+                    var item = departamentos[i];
+                    using (var color = new SolidBrush(coloresDepartamentos[i % coloresDepartamentos.Length]))
+                        g.FillEllipse(color, inicioX, y + 5, 8, 8);
+                    float anchoNombre = Math.Max(12, Width - inicioX - 54);
+                    using (var formato = new StringFormat
+                    { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                        g.DrawString(item.Key, fuenteLeyenda, pincelSecundario,
+                            new RectangleF(inicioX + 13, y, anchoNombre, 19), formato);
+                    using (var derecha = new StringFormat { Alignment = StringAlignment.Far })
+                        g.DrawString(item.Value.ToString(), fuenteLeyenda, pincelTexto,
+                            new RectangleF(Math.Max(0, Width - 39), y, 24, 19), derecha);
+                    y += 23;
+                }
+                if (departamentos.Count == 0)
+                    g.DrawString("Sin colaboradores", fuenteLeyenda, pincelSecundario,
+                        new PointF(inicioX, 64));
+            }
+        }
+
         // ==========================================
         // CONSTRUCTOR
         // ==========================================
@@ -124,6 +209,12 @@ namespace Staffly.Componentes
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+            if (departamentos != null)
+            {
+                DibujarDepartamentos(g);
+                return;
+            }
 
             int total = ValueActive + ValueRest;
             int percentage = total > 0 ? (int)Math.Round((double)ValueActive * 100 / total) : 0;

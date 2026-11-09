@@ -13,6 +13,8 @@ namespace Staffly
 {
     public partial class FrmColaboradores : Form
     {
+        private DashboardDonutChart graficoDepartamentos;
+
         private int idDepartamentoFiltro = 0;
         private int idEstadoFiltro = 0;
         private DataTable datosColaboradores;
@@ -23,6 +25,8 @@ namespace Staffly
         {
             InitializeComponent();
             ConfigurarTabla();
+            ConfigurarGraficoDepartamentos();
+            AplicarPermisos();
             CargarDatosIniciales();
 
             cmbDepartamento.SelectionChangeCommitted +=
@@ -38,11 +42,67 @@ namespace Staffly
             };
         }
 
+        // Los permisos se consultan para el usuario que inició sesión.
+        private void AplicarPermisos()
+        {
+            roundedButton2.Visible = ControllerPermisos.TengoPermiso("Registrar colaboradores");
+            btnActualizar.Visible = ControllerPermisos.TengoPermiso("Actualizar colaboradores");
+            btnEliminar.Visible = ControllerPermisos.TengoPermiso("Dar de baja colaboradores");
+            btnGenerarPdf.Visible = ControllerPermisos.TengoPermiso("Ver colaboradores");
+        }
+
+        private bool AutorizarAccion(string permiso)
+        {
+            if (ControllerPermisos.TengoPermiso(permiso))
+                return true;
+
+            MessageBox.Show(
+                "No tiene permiso para realizar esta acción.",
+                "Acceso denegado",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            return false;
+        }
+
         // Método público para refrescar desde el hijo
         public void RefrescarTabla()
         {
             CargarTabla();
-            CargarEstadisticas();
+            CargarGraficoDepartamentos();
+        }
+
+        private void ConfigurarGraficoDepartamentos()
+        {
+            graficoDepartamentos = dashboardDonutChart1;
+            graficoDepartamentos.MainTitle = "Colaboradores por departamento";
+        }
+
+        private void CargarGraficoDepartamentos()
+        {
+            if (graficoDepartamentos == null) return;
+            try
+            {
+                DataTable datos = ControllerColaboradores.ObtenerConteoPorDepartamento();
+                if (datos == null)
+                {
+                    graficoDepartamentos.SetDepartamentos(new List<KeyValuePair<string, int>>());
+                    return;
+                }
+
+                var lista = new List<KeyValuePair<string, int>>();
+                foreach (DataRow fila in datos.Rows)
+                {
+                    lista.Add(new KeyValuePair<string, int>(
+                        Convert.ToString(fila["departamento"]) ?? "Sin departamento",
+                        Convert.ToInt32(fila["cantidad"])));
+                }
+                graficoDepartamentos.SetDepartamentos(lista);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("No se pudo cargar la distribución por departamento: " + ex.Message,
+                    "Estadísticas", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void ConfigurarTabla()
@@ -116,11 +176,11 @@ namespace Staffly
 
             CargarDepartamentos();
             CargarEstados();
-            CargarEstadisticas();
 
             actualizando = false;
 
             CargarTabla();
+            CargarGraficoDepartamentos();
         }
 
         private void CargarDepartamentos()
@@ -161,52 +221,6 @@ namespace Staffly
                 new ComboBoxItem("Inactivo", 2));
 
             customComboBox2.SelectedIndex = 0;
-        }
-
-        private void CargarEstadisticas()
-        {
-            var estadisticas =
-                ControllerColaboradores.ObtenerEstadisticas();
-
-            if (estadisticas == null)
-                return;
-
-            var itemsProgreso = new List<ProgressItem>
-            {
-                new ProgressItem
-                {
-                    Label = "Activos",
-                    Value = estadisticas["Activos"],
-                    Color = Color.FromArgb(16, 185, 129)
-                },
-
-                new ProgressItem
-                {
-                    Label = "Inactivos",
-                    Value = estadisticas["Inactivos"],
-                    Color = Color.FromArgb(239, 68, 68)
-                },
-
-                new ProgressItem
-                {
-                    Label = "Hojas incompletas",
-                    Value = estadisticas["HojasIncompletas"],
-                    Color = Color.FromArgb(245, 158, 27)
-                }
-            };
-
-            customProgressCard1.SetItems(itemsProgreso);
-
-            customProgressCard1.CardTitle =
-                "Estado de colaboradores";
-
-            customProgressCard1.FooterText =
-                $"Calculado sobre {estadisticas["Total"]} colaboradores";
-
-            customProgressCard1.ReferenceMaxValue =
-                estadisticas["Total"] > 0
-                    ? estadisticas["Total"]
-                    : 1;
         }
 
         private void CargarTabla()
@@ -317,6 +331,8 @@ namespace Staffly
         // BOTÓN ACTUALIZAR
         private void btnActualizar_Click(object sender, EventArgs e)
         {
+            if (!AutorizarAccion("Actualizar colaboradores")) return;
+
             if (idColaboradorSeleccionado <= 0)
             {
                 MessageBox.Show(
@@ -338,6 +354,8 @@ namespace Staffly
         // BOTÓN ELIMINAR
         private void btnEliminar_Click(object sender, EventArgs e)
         {
+            if (!AutorizarAccion("Dar de baja colaboradores")) return;
+
             if (idColaboradorSeleccionado <= 0)
             {
                 MessageBox.Show(
@@ -376,6 +394,8 @@ namespace Staffly
         // BOTÓN AGREGAR
         private void roundedButton2_Click(object sender, EventArgs e)
         {
+            if (!AutorizarAccion("Registrar colaboradores")) return;
+
             FrmRegistrarColaborador frmNuevo =
                 new FrmRegistrarColaborador(this);
 
@@ -387,6 +407,8 @@ namespace Staffly
         // ============================================================
         private void btnGenerarPdf_Click(object sender, EventArgs e)
         {
+            if (!AutorizarAccion("Ver colaboradores")) return;
+
             if (idColaboradorSeleccionado <= 0)
             {
                 MessageBox.Show(

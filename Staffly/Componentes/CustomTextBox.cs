@@ -89,6 +89,15 @@ namespace Staffly.Componentes
         }
 
         [Category("Custom Entry")]
+        [Description("Número máximo de caracteres permitidos cuando no hay máscara.")]
+        [DefaultValue(32767)]
+        public int MaxLength
+        {
+            get => textBoxInput.MaxLength;
+            set => textBoxInput.MaxLength = value;
+        }
+
+        [Category("Custom Entry")]
         public new string Text
         {
             get => textBoxInput.Text;

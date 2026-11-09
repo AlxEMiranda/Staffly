@@ -7,68 +7,61 @@ namespace Staffly
 {
     public partial class FrmRecuperarCorreo : Form
     {
-        public FrmRecuperarCorreo()
-        {
-            InitializeComponent();
-        }
+        public FrmRecuperarCorreo() { InitializeComponent(); }
 
-        // Valida usuario y envía PIN al correo registrado
         private void EnviarPin()
         {
             if (Validaciones.EsVacioOBlanco(txtUsuario.Text))
             {
                 MessageBox.Show("Por favor, ingrese su nombre de usuario.",
-                                "Campo requerido", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    "Campo requerido", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-
-            this.Cursor = Cursors.WaitCursor;
-
+            string usuario = txtUsuario.Text.Trim();
+            Cursor = Cursors.WaitCursor;
             try
             {
-                var correo = ControllerRecuperarContrasena.GenerarYEnviarPin(txtUsuario.Text.Trim());
-
-                if (correo != null)
+                int estado = ControllerRecuperarContrasena.EstadoRecuperacion(usuario);
+                if (estado != 0)
                 {
-                    MessageBox.Show($"Se ha enviado un PIN de 6 dígitos al correo:\n{correo}",
-                                    "PIN enviado", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                    var frmPin = new FrmPin();
-                    frmPin.Show();
-                    this.Close();
+                    string mensaje = estado == -4
+                        ? "No se pudo verificar la cuenta. Comprueba la conexión."
+                        : "No se puede recuperar esta cuenta. Si está bloqueada o inactiva, contacta al administrador.";
+                    MessageBox.Show(mensaje, "Recuperación no disponible",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
                 }
-                else
+                string correo = ControllerRecuperarContrasena.GenerarYEnviarPin(usuario);
+                if (correo == null)
                 {
-                    MessageBox.Show("No se encontró un usuario con ese nombre o hubo un error al enviar el PIN.",
-                                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("No se pudo iniciar la recuperación ni confirmar el envío del PIN.",
+                        "Recuperación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
                 }
+                MessageBox.Show("Se ha enviado un PIN de 6 dígitos al correo:\n" + correo,
+                    "PIN enviado", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                var frmPin = new FrmPin();
+                frmPin.Show();
+                Close();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Error al recuperar la cuenta: " + ex.Message,
+                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            finally
-            {
-                this.Cursor = Cursors.Default;
-            }
+            finally { Cursor = Cursors.Default; }
         }
-
         private void btnEnviarPin_Click(object sender, EventArgs e) => EnviarPin();
-
         private void lblVolverInicioSesion_Click(object sender, EventArgs e)
         {
-            var frmLogin = new FrmLogin();
-            frmLogin.Show();
-            this.Close();
+            ControllerRecuperarContrasena.ReiniciarFlujo();
+            var login = new FrmLogin();
+            login.Show();
+            Close();
         }
-
         private void txtUsuario_KeyPress(object sender, KeyPressEventArgs e)
         {
-            if (e.KeyChar == (char)Keys.Enter)
-            {
-                e.Handled = true;
-                EnviarPin();
-            }
+            if (e.KeyChar == (char)Keys.Enter) { e.Handled = true; EnviarPin(); }
         }
     }
 }

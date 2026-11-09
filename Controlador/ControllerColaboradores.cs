@@ -127,11 +127,25 @@ namespace Controlador
             try { return ModelColaboradores.InsertarFormacion(id, inst, tit, ai, af, d); }
             catch { return false; }
         }
-        public static bool InsertarExperiencia(int id, string car, string ent, int ai, int? af)
+
+        public static bool InsertarExperiencia(
+            int id,
+            string car,
+            string ent,
+            int ai,
+            int? af)
         {
-            try { return ModelColaboradores.InsertarExperiencia(id, car, ent, ai, af); }
-            catch { return false; }
+            try
+            {
+                return ModelColaboradores.InsertarExperiencia(
+                    id, car, ent, ai, af);
+            }
+            catch
+            {
+                return false;
+            }
         }
+
         public static bool ProcesarHabilidad(int id, string hab)
         {
             try { return ModelColaboradores.ProcesarHabilidad(id, hab); }

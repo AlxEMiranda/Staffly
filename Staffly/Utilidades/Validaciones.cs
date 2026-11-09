@@ -1,115 +1,98 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 
 namespace Staffly.Utilidades
 {
-    // Clase estática para evitar su instanciación y agrupar métodos de validación
     public static class Validaciones
     {
-       
-        /// Verifica si una cadena de texto está vacía o contiene solo espacios en blanco.
-        public static bool EsVacioOBlanco(string texto)
+        public static bool EsVacioOBlanco(string texto) => string.IsNullOrWhiteSpace(texto);
+
+        public static bool SoloLetras(string texto) =>
+            !EsVacioOBlanco(texto) && Regex.IsMatch(texto, @"^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$");
+
+        public static bool SoloNumeros(string texto) =>
+            !EsVacioOBlanco(texto) && Regex.IsMatch(texto, @"^[0-9]+$");
+
+        public static bool EsCorreoValido(string correo) =>
+            !EsVacioOBlanco(correo) && Regex.IsMatch(correo.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+
+        public static bool EsTelefonoValido(string telefono) =>
+            !EsVacioOBlanco(telefono) && Regex.IsMatch(telefono, @"^[\d\s+\-()]+$") &&
+            telefono.Count(char.IsDigit) >= 8;
+
+        public static bool LongitudMaxima(string texto, int longitudMaxima) =>
+            longitudMaxima >= 0 && (texto ?? "").Length <= longitudMaxima;
+
+        public static bool SoloLetrasYNumeros(string texto) =>
+            !EsVacioOBlanco(texto) && Regex.IsMatch(texto, @"^[a-zA-Z0-9]+$");
+
+        public static bool EsNombreUsuarioValido(string usuario) =>
+            !EsVacioOBlanco(usuario) && Regex.IsMatch(usuario.Trim(),
+                @"^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$") &&
+            usuario.Trim().Length >= 3 && usuario.Trim().Length <= 40;
+
+        public static bool EsContrasenaSegura(string contrasena) =>
+            !EsVacioOBlanco(contrasena) && contrasena.Length >= 8 && contrasena.Length <= 128 &&
+            contrasena.Any(char.IsUpper) && contrasena.Any(char.IsLower) &&
+            contrasena.Any(char.IsDigit) && contrasena.Any(c => !char.IsLetterOrDigit(c)) &&
+            !contrasena.Any(char.IsWhiteSpace);
+
+        public static bool CoincidenContrasenas(string contrasena, string confirmar) =>
+            !EsVacioOBlanco(contrasena) && string.Equals(contrasena, confirmar, StringComparison.Ordinal);
+
+        public static bool EsIdValido(int id) => id > 0;
+        public static bool EsRolUsuarioValido(int idRol) => idRol == 1 || idRol == 2;
+        public static bool EsEstadoUsuarioValido(int idEstado) => idEstado == 1 || idEstado == 2 || idEstado == 3;
+        public static bool PuedeAdministrarOtroUsuario(int idActual, int idObjetivo) =>
+            EsIdValido(idActual) && EsIdValido(idObjetivo) && idActual != idObjetivo;
+
+        // No usar Random: las contraseñas deben ser impredecibles.
+        public static string GenerarContrasenaSegura(int longitud = 8)
         {
-            return string.IsNullOrWhiteSpace(texto);
-        }
+            if (longitud < 8 || longitud > 128)
+                throw new ArgumentOutOfRangeException(nameof(longitud), "La longitud debe estar entre 8 y 128.");
 
-        /// Valida que una cadena de texto contenga únicamente letras y espacios.
-        public static bool SoloLetras(string texto)
-        {
-            if (EsVacioOBlanco(texto)) return false;
-            // Expresión regular que permite letras (incluyendo acentos y ñ) y espacios
-            string patron = @"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$";
-            return Regex.IsMatch(texto, patron);
-        }
+            const string mayusculas = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+            const string minusculas = "abcdefghijkmnpqrstuvwxyz";
+            const string numeros = "23456789";
+            const string simbolos = "!@#$%&*?";
+            string todos = mayusculas + minusculas + numeros + simbolos;
+            char[] resultado = new char[longitud];
 
-        /// Valida que una cadena de texto contenga únicamente números.
-        public static bool SoloNumeros(string texto)
-        {
-            if (EsVacioOBlanco(texto)) return false;
-            // Expresión regular que permite solo dígitos del 0 al 9
-            string patron = @"^\d+$";
-            return Regex.IsMatch(texto, patron);
-        }
-
-        /// Valida que una cadena de texto tenga el formato correcto de un correo electrónico.
-        public static bool EsCorreoValido(string correo)
-        {
-            if (EsVacioOBlanco(correo)) return false;
-            // Expresión regular estándar para validar correos electrónicos
-            string patron = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
-            return Regex.IsMatch(correo, patron);
-        }
-
-        /// Valida que una cadena de texto sea un número de teléfono válido 
-        /// (permite números, espacios, guiones, paréntesis y el símbolo +).
-        public static bool EsTelefonoValido(string telefono)
-        {
-            if (EsVacioOBlanco(telefono)) return false;
-            string patron = @"^[\d\s\+\-\(\)]+$";
-            return Regex.IsMatch(telefono, patron);
-        }
-
-        /// Verifica que la longitud de una cadena de texto no supere un límite máximo.
-        public static bool LongitudMaxima(string texto, int longitudMaxima)
-        {
-            if (EsVacioOBlanco(texto)) return true; // Si está vacío, no viola la longitud máxima
-            return texto.Length <= longitudMaxima;
-        }
-
-        /// Valida que una contraseña tenga al menos 8 caracteres, una letra y un número.
-        public static bool EsContrasenaSegura(string contrasena)
-        {
-            if (EsVacioOBlanco(contrasena) || contrasena.Length < 8) return false;
-            // Requiere al menos una letra y al menos un dígito
-            string patron = @"^(?=.*[A-Za-z])(?=.*\d).+$";
-            return Regex.IsMatch(contrasena, patron);
-        }
-
-        /// <summary>
-        /// Genera una contraseña aleatoria segura que cumple con los requisitos de complejidad.
-        /// </summary>
-        /// <param name="longitud">Longitud de la contraseña (mínimo 8)</param>
-        public static string GenerarContrasenaSegura(int longitud = 12)
-        {
-            if (longitud < 8) longitud = 8;
-
-            const string mayusculas = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // Sin Ñ para evitar problemas
-            const string minusculas = "abcdefghijkmnpqrstuvwxyz"; // Sin ñ
-            const string numeros = "23456789"; // Sin 0,1 para evitar confusión
-            const string especiales = "!@#$%&*?";
-
-            string todosCaracteres = mayusculas + minusculas + numeros + especiales;
-
-            // Asegurar al menos un carácter de cada tipo
-            StringBuilder contrasena = new StringBuilder();
-            contrasena.Append(mayusculas[new Random().Next(mayusculas.Length)]);
-            contrasena.Append(minusculas[new Random().Next(minusculas.Length)]);
-            contrasena.Append(numeros[new Random().Next(numeros.Length)]);
-            contrasena.Append(especiales[new Random().Next(especiales.Length)]);
-
-            // Rellenar el resto aleatoriamente
-            Random rand = new Random();
-            for (int i = 4; i < longitud; i++)
+            using (var rng = RandomNumberGenerator.Create())
             {
-                contrasena.Append(todosCaracteres[rand.Next(todosCaracteres.Length)]);
+                resultado[0] = mayusculas[IndiceSeguro(rng, mayusculas.Length)];
+                resultado[1] = minusculas[IndiceSeguro(rng, minusculas.Length)];
+                resultado[2] = numeros[IndiceSeguro(rng, numeros.Length)];
+                resultado[3] = simbolos[IndiceSeguro(rng, simbolos.Length)];
+                for (int i = 4; i < longitud; i++)
+                    resultado[i] = todos[IndiceSeguro(rng, todos.Length)];
+                for (int i = longitud - 1; i > 0; i--)
+                {
+                    int j = IndiceSeguro(rng, i + 1);
+                    char temporal = resultado[i];
+                    resultado[i] = resultado[j];
+                    resultado[j] = temporal;
+                }
             }
-
-            // Mezclar los caracteres para que no estén en orden predecible
-            return new string(contrasena.ToString().OrderBy(c => rand.Next()).ToArray());
+            return new string(resultado);
         }
 
-        /// <summary>
-        /// Valida que una cadena contenga únicamente letras y números.
-        /// </summary>
-        public static bool SoloLetrasYNumeros(string texto)
+        private static int IndiceSeguro(RandomNumberGenerator rng, int limite)
         {
-            if (EsVacioOBlanco(texto)) return false;
-            string patron = @"^[a-zA-Z0-9]+$";
-            return Regex.IsMatch(texto, patron);
+            byte[] bytes = new byte[4];
+            ulong rango = 1UL << 32;
+            ulong maximo = rango - rango % (uint)limite;
+            uint valor;
+            do
+            {
+                rng.GetBytes(bytes);
+                valor = BitConverter.ToUInt32(bytes, 0);
+            } while ((ulong)valor >= maximo);
+            return (int)(valor % (uint)limite);
         }
     }
 }

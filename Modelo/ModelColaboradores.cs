@@ -8,77 +8,50 @@ namespace Modelo
 {
     public class ModelColaboradores
     {
-        // Consultas
-        // Búsqueda general por datos personales, cargo, departamento y hoja de vida
-        public static DataTable ObtenerColaboradores(string filtro = "", int idDepartamento = 0, int idEstado = 0)
+        // CONSULTAS
+        public static DataTable ObtenerColaboradores(string filtro = "", int idDepto = 0, int idEstado = 0)
         {
-            string query = @"SELECT c.id_colaborador, c.nombre, c.correo, cat.cargo, c.telefono,
-                    c.fecha_ingreso, d.departamento, ec.estado_colaborador,
-                    c.id_departamento, c.id_estado_colaborador
-                FROM colaboradores c
-                INNER JOIN departamentos d ON c.id_departamento = d.id_departamento
-                INNER JOIN estado_colaboradores ec ON c.id_estado_colaborador = ec.id_estado_colaborador
-                LEFT JOIN cargos cat ON c.id_cargo = cat.id_cargo
-                WHERE (
-                    @Filtro = ''
-                    OR c.nombre LIKE '%' + @Filtro + '%'
-                    OR c.correo LIKE '%' + @Filtro + '%'
-                    OR c.telefono LIKE '%' + @Filtro + '%'
-                    OR cat.cargo LIKE '%' + @Filtro + '%'
-                    OR d.departamento LIKE '%' + @Filtro + '%'
-                    OR c.objetivo LIKE '%' + @Filtro + '%'
-                    OR EXISTS (
-                        SELECT 1 FROM habilidades_colaborador hc
-                        INNER JOIN habilidades h ON hc.id_habilidad = h.id_habilidad
-                        WHERE hc.id_colaborador = c.id_colaborador
-                          AND h.habilidad LIKE '%' + @Filtro + '%'
-                    )
-                    OR EXISTS (
-                        SELECT 1 FROM competencias_colaborador cc
-                        INNER JOIN competencias co ON cc.id_competencia = co.id_competencia
-                        WHERE cc.id_colaborador = c.id_colaborador
-                          AND co.competencia LIKE '%' + @Filtro + '%'
-                    )
-                    OR EXISTS (
-                        SELECT 1 FROM experiencias ex
-                        WHERE ex.id_colaborador = c.id_colaborador
-                          AND (ex.cargo LIKE '%' + @Filtro + '%'
-                               OR ex.institucion LIKE '%' + @Filtro + '%')
-                    )
-                    OR EXISTS (
-                        SELECT 1 FROM formaciones f
-                        WHERE f.id_colaborador = c.id_colaborador
-                          AND (f.titulo LIKE '%' + @Filtro + '%'
-                               OR f.institucion LIKE '%' + @Filtro + '%')
-                    )
-                )
-                AND (@IdDepto = 0 OR c.id_departamento = @IdDepto)
-                AND (@IdEstado = 0 OR c.id_estado_colaborador = @IdEstado)
-                ORDER BY c.fecha_ingreso DESC";
-
-            using (var conexion = DbConnectionHelper.GetConexion())
+            try
             {
-                if (conexion == null)
-                    throw new Exception("No se pudo establecer conexión con SQL Server.");
+                string query = @"SELECT c.id_colaborador, c.nombre, c.correo, cat.cargo, c.telefono, 
+                        c.fecha_ingreso, d.departamento, ec.estado_colaborador, 
+                        c.id_departamento, c.id_estado_colaborador
+                    FROM colaboradores c
+                    INNER JOIN departamentos d ON c.id_departamento = d.id_departamento
+                    INNER JOIN estado_colaboradores ec ON c.id_estado_colaborador = ec.id_estado_colaborador
+                    LEFT JOIN cargos cat ON c.id_cargo = cat.id_cargo
+                    WHERE (@Filtro = '' OR @Filtro IS NULL OR
+                         c.nombre LIKE @Filtro + '%' OR           
+                         c.nombre LIKE '% ' + @Filtro + '%' OR    
+                         c.correo LIKE @Filtro + '%' OR           
+                         cat.cargo LIKE @Filtro + '%')              
+                    AND (@IdDepto = 0 OR c.id_departamento = @IdDepto)
+                    AND (@IdEstado = 0 OR c.id_estado_colaborador = @IdEstado)
+                    ORDER BY c.fecha_ingreso DESC";
 
-                using (var comando = new SqlCommand(query, conexion))
+                using (var conexion = DbConnectionHelper.GetConexion())
                 {
-                    comando.Parameters.Add("@Filtro", SqlDbType.NVarChar, 250).Value =
-                        (filtro ?? "").Trim();
-                    comando.Parameters.Add("@IdDepto", SqlDbType.Int).Value = idDepartamento;
-                    comando.Parameters.Add("@IdEstado", SqlDbType.Int).Value = idEstado;
+                    if (conexion == null) return null;
 
-                    using (var adapter = new SqlDataAdapter(comando))
+                    using (var cmd = new SqlCommand(query, conexion))
                     {
-                        var tablaDatos = new DataTable();
-                        adapter.Fill(tablaDatos);
-                        return tablaDatos;
+                        cmd.Parameters.AddWithValue("@Filtro", string.IsNullOrEmpty(filtro) ? DBNull.Value : (object)filtro.Trim());
+                        cmd.Parameters.AddWithValue("@IdDepto", idDepto);
+                        cmd.Parameters.AddWithValue("@IdEstado", idEstado);
+
+                        using (var adapter = new SqlDataAdapter(cmd))
+                        {
+                            var dt = new DataTable();
+                            adapter.Fill(dt);
+                            return dt;
+                        }
                     }
                 }
             }
+            catch { return null; }
         }
 
-        public static DataTable ObtenerColaboradorPorId(int idColaborador)
+        public static DataTable ObtenerColaboradorPorId(int id)
         {
             try
             {
@@ -90,14 +63,14 @@ namespace Modelo
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return null;
-                    using (var comando = new SqlCommand(query, conexion))
+                    using (var cmd = new SqlCommand(query, conexion))
                     {
-                        comando.Parameters.AddWithValue("@Id", idColaborador);
-                        using (var adapter = new SqlDataAdapter(comando))
+                        cmd.Parameters.AddWithValue("@Id", id);
+                        using (var adapter = new SqlDataAdapter(cmd))
                         {
-                            var tablaDatos = new DataTable();
-                            adapter.Fill(tablaDatos);
-                            return tablaDatos;
+                            var dt = new DataTable();
+                            adapter.Fill(dt);
+                            return dt;
                         }
                     }
                 }
@@ -117,8 +90,8 @@ namespace Modelo
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return null;
-                    using (var comando = new SqlCommand(query, conexion))
-                    using (var reader = comando.ExecuteReader())
+                    using (var cmd = new SqlCommand(query, conexion))
+                    using (var reader = cmd.ExecuteReader())
                     {
                         if (reader.Read())
                         {
@@ -148,12 +121,12 @@ namespace Modelo
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return null;
-                    using (var comando = new SqlCommand(query, conexion))
-                    using (var adapter = new SqlDataAdapter(comando))
+                    using (var cmd = new SqlCommand(query, conexion))
+                    using (var adapter = new SqlDataAdapter(cmd))
                     {
-                        var tablaDatos = new DataTable();
-                        adapter.Fill(tablaDatos);
-                        return tablaDatos;
+                        var dt = new DataTable();
+                        adapter.Fill(dt);
+                        return dt;
                     }
                 }
             }
@@ -168,12 +141,12 @@ namespace Modelo
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return null;
-                    using (var comando = new SqlCommand(query, conexion))
-                    using (var adapter = new SqlDataAdapter(comando))
+                    using (var cmd = new SqlCommand(query, conexion))
+                    using (var adapter = new SqlDataAdapter(cmd))
                     {
-                        var tablaDatos = new DataTable();
-                        adapter.Fill(tablaDatos);
-                        return tablaDatos;
+                        var dt = new DataTable();
+                        adapter.Fill(dt);
+                        return dt;
                     }
                 }
             }
@@ -188,12 +161,12 @@ namespace Modelo
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return null;
-                    using (var comando = new SqlCommand(query, conexion))
-                    using (var adapter = new SqlDataAdapter(comando))
+                    using (var cmd = new SqlCommand(query, conexion))
+                    using (var adapter = new SqlDataAdapter(cmd))
                     {
-                        var tablaDatos = new DataTable();
-                        adapter.Fill(tablaDatos);
-                        return tablaDatos;
+                        var dt = new DataTable();
+                        adapter.Fill(dt);
+                        return dt;
                     }
                 }
             }
@@ -211,9 +184,9 @@ namespace Modelo
                 if (conexion == null)
                     throw new Exception("No se pudo establecer la conexión con SQL Server.");
 
-                using (var comando = new SqlCommand(query, conexion))
+                using (var cmd = new SqlCommand(query, conexion))
                 {
-                    object resultado = comando.ExecuteScalar();
+                    object resultado = cmd.ExecuteScalar();
                     return resultado == null || resultado == DBNull.Value
                         ? ""
                         : Convert.ToString(resultado);
@@ -222,80 +195,80 @@ namespace Modelo
         }
 
         // Consultas para listas existentes (para edición)
-        public static DataTable ObtenerFormacionesPorColaborador(int idColaborador)
+        public static DataTable ObtenerFormacionesPorColaborador(int id)
         {
-            string query = "SELECT institucion, titulo, anio_inicio, anio_fin, id_departamento FROM formaciones WHERE id_colaborador=@Id";
+            string q = "SELECT institucion, titulo, anio_inicio, anio_fin, id_departamento FROM formaciones WHERE id_colaborador=@Id";
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) return null;
-                using (var comando = new SqlCommand(query, conexion))
+                using (var cmd = new SqlCommand(q, conexion))
                 {
-                    comando.Parameters.AddWithValue("@Id", idColaborador);
-                    using (var adaptador = new SqlDataAdapter(comando)) { var tablaDatos = new DataTable(); adaptador.Fill(tablaDatos); return tablaDatos; }
+                    cmd.Parameters.AddWithValue("@Id", id);
+                    using (var da = new SqlDataAdapter(cmd)) { var dt = new DataTable(); da.Fill(dt); return dt; }
                 }
             }
         }
 
-        public static DataTable ObtenerExperienciasPorColaborador(int idColaborador)
+        public static DataTable ObtenerExperienciasPorColaborador(int id)
         {
-            string query = "SELECT cargo, institucion, anio_inicio, anio_fin FROM experiencias WHERE id_colaborador=@Id";
+            string q = "SELECT cargo, institucion, anio_inicio, anio_fin FROM experiencias WHERE id_colaborador=@Id";
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) return null;
-                using (var comando = new SqlCommand(query, conexion))
+                using (var cmd = new SqlCommand(q, conexion))
                 {
-                    comando.Parameters.AddWithValue("@Id", idColaborador);
-                    using (var adaptador = new SqlDataAdapter(comando)) { var tablaDatos = new DataTable(); adaptador.Fill(tablaDatos); return tablaDatos; }
+                    cmd.Parameters.AddWithValue("@Id", id);
+                    using (var da = new SqlDataAdapter(cmd)) { var dt = new DataTable(); da.Fill(dt); return dt; }
                 }
             }
         }
 
-        public static DataTable ObtenerHabilidadesPorColaborador(int idColaborador)
+        public static DataTable ObtenerHabilidadesPorColaborador(int id)
         {
-            string query = "SELECT h.habilidad FROM habilidades_colaborador hc JOIN habilidades h ON hc.id_habilidad=h.id_habilidad WHERE hc.id_colaborador=@Id";
+            string q = "SELECT h.habilidad FROM habilidades_colaborador hc JOIN habilidades h ON hc.id_habilidad=h.id_habilidad WHERE hc.id_colaborador=@Id";
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) return null;
-                using (var comando = new SqlCommand(query, conexion))
+                using (var cmd = new SqlCommand(q, conexion))
                 {
-                    comando.Parameters.AddWithValue("@Id", idColaborador);
-                    using (var adaptador = new SqlDataAdapter(comando)) { var tablaDatos = new DataTable(); adaptador.Fill(tablaDatos); return tablaDatos; }
+                    cmd.Parameters.AddWithValue("@Id", id);
+                    using (var da = new SqlDataAdapter(cmd)) { var dt = new DataTable(); da.Fill(dt); return dt; }
                 }
             }
         }
 
-        public static DataTable ObtenerCompetenciasPorColaborador(int idColaborador)
+        public static DataTable ObtenerCompetenciasPorColaborador(int id)
         {
-            string query = "SELECT comp.competencia, cc.id_dominio FROM competencias_colaborador cc JOIN competencias comp ON cc.id_competencia=comp.id_competencia WHERE cc.id_colaborador=@Id";
+            string q = "SELECT comp.competencia, cc.id_dominio FROM competencias_colaborador cc JOIN competencias comp ON cc.id_competencia=comp.id_competencia WHERE cc.id_colaborador=@Id";
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) return null;
-                using (var comando = new SqlCommand(query, conexion))
+                using (var cmd = new SqlCommand(q, conexion))
                 {
-                    comando.Parameters.AddWithValue("@Id", idColaborador);
-                    using (var adaptador = new SqlDataAdapter(comando)) { var tablaDatos = new DataTable(); adaptador.Fill(tablaDatos); return tablaDatos; }
+                    cmd.Parameters.AddWithValue("@Id", id);
+                    using (var da = new SqlDataAdapter(cmd)) { var dt = new DataTable(); da.Fill(dt); return dt; }
                 }
             }
         }
 
-        public static DataTable ObtenerReferenciasPorColaborador(int idColaborador)
+        public static DataTable ObtenerReferenciasPorColaborador(int id)
         {
-            string query = "SELECT nombre, telefono, id_tipo_referencia FROM referencias WHERE id_colaborador=@Id";
+            string q = "SELECT nombre, telefono, id_tipo_referencia FROM referencias WHERE id_colaborador=@Id";
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) return null;
-                using (var comando = new SqlCommand(query, conexion))
+                using (var cmd = new SqlCommand(q, conexion))
                 {
-                    comando.Parameters.AddWithValue("@Id", idColaborador);
-                    using (var adaptador = new SqlDataAdapter(comando)) { var tablaDatos = new DataTable(); adaptador.Fill(tablaDatos); return tablaDatos; }
+                    cmd.Parameters.AddWithValue("@Id", id);
+                    using (var da = new SqlDataAdapter(cmd)) { var dt = new DataTable(); da.Fill(dt); return dt; }
                 }
             }
         }
 
-        // Registro y actualización
+        // REGISTRO Y ACTUALIZACIÓN
         public static int RegistrarColaboradorPrincipal(
             string nombre, string telefono, string correo, string dui,
-            int idCargo, string objetivo, byte[] foto, int idDepartamento, int idEstado, int idUsuarioRegistro)
+            int idCargo, string objetivo, byte[] foto, int idDepto, int idEstado, int idUserReg)
         {
             try
             {
@@ -306,21 +279,21 @@ namespace Modelo
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return -1;
-                    using (var comando = new SqlCommand(query, conexion))
+                    using (var cmd = new SqlCommand(query, conexion))
                     {
-                        comando.Parameters.AddWithValue("@N", nombre);
-                        comando.Parameters.AddWithValue("@T", telefono);
-                        comando.Parameters.AddWithValue("@C", correo);
-                        comando.Parameters.AddWithValue("@DUI", (object)dui ?? DBNull.Value);
-                        comando.Parameters.AddWithValue("@IC", idCargo > 0 ? (object)idCargo : DBNull.Value);
-                        comando.Parameters.AddWithValue("@O", (object)objetivo ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@N", nombre);
+                        cmd.Parameters.AddWithValue("@T", telefono);
+                        cmd.Parameters.AddWithValue("@C", correo);
+                        cmd.Parameters.AddWithValue("@DUI", (object)dui ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@IC", idCargo > 0 ? (object)idCargo : DBNull.Value);
+                        cmd.Parameters.AddWithValue("@O", (object)objetivo ?? DBNull.Value);
                         // Tipo explícito: un DBNull sin tipo se envía como nvarchar y choca con la columna IMAGE
-                        comando.Parameters.Add("@F", SqlDbType.VarBinary, -1).Value = (object)foto ?? DBNull.Value;
-                        comando.Parameters.AddWithValue("@D", idDepartamento);
-                        comando.Parameters.AddWithValue("@E", idEstado);
-                        comando.Parameters.AddWithValue("@U", idUsuarioRegistro);
+                        cmd.Parameters.Add("@F", SqlDbType.VarBinary, -1).Value = (object)foto ?? DBNull.Value;
+                        cmd.Parameters.AddWithValue("@D", idDepto);
+                        cmd.Parameters.AddWithValue("@E", idEstado);
+                        cmd.Parameters.AddWithValue("@U", idUserReg);
 
-                        return Convert.ToInt32(comando.ExecuteScalar());
+                        return Convert.ToInt32(cmd.ExecuteScalar());
                     }
                 }
             }
@@ -329,43 +302,43 @@ namespace Modelo
 
         public static bool ActualizarColaboradorPrincipal(
             int idColaborador, string nombre, string telefono, string correo, string dui,
-            int idCargo, string objetivo, byte[] foto, int idDepartamento, int idEstado)
+            int idCargo, string objetivo, byte[] foto, int idDepto, int idEstado)
         {
             try
             {
                 // Si no se eligió una foto nueva, no se toca la columna foto (conserva la actual)
-                string asignacionFoto = foto != null ? "foto=@F, " : "";
+                string setFoto = foto != null ? "foto=@F, " : "";
                 string query = @"UPDATE colaboradores SET
                                 nombre=@N, telefono=@T, correo=@C, dui=@DUI, id_cargo=@IC,
-                                objetivo=@O, " + asignacionFoto + @"id_departamento=@D,
+                                objetivo=@O, " + setFoto + @"id_departamento=@D,
                                 id_estado_colaborador=@E WHERE id_colaborador=@Id";
 
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return false;
-                    using (var comando = new SqlCommand(query, conexion))
+                    using (var cmd = new SqlCommand(query, conexion))
                     {
-                        comando.Parameters.AddWithValue("@Id", idColaborador);
-                        comando.Parameters.AddWithValue("@N", nombre);
-                        comando.Parameters.AddWithValue("@T", telefono);
-                        comando.Parameters.AddWithValue("@C", correo);
-                        comando.Parameters.AddWithValue("@DUI", (object)dui ?? DBNull.Value);
-                        comando.Parameters.AddWithValue("@IC", idCargo > 0 ? (object)idCargo : DBNull.Value);
-                        comando.Parameters.AddWithValue("@O", (object)objetivo ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@Id", idColaborador);
+                        cmd.Parameters.AddWithValue("@N", nombre);
+                        cmd.Parameters.AddWithValue("@T", telefono);
+                        cmd.Parameters.AddWithValue("@C", correo);
+                        cmd.Parameters.AddWithValue("@DUI", (object)dui ?? DBNull.Value);
+                        cmd.Parameters.AddWithValue("@IC", idCargo > 0 ? (object)idCargo : DBNull.Value);
+                        cmd.Parameters.AddWithValue("@O", (object)objetivo ?? DBNull.Value);
 
-                        if (foto != null) comando.Parameters.Add("@F", SqlDbType.VarBinary, -1).Value = foto;
+                        if (foto != null) cmd.Parameters.Add("@F", SqlDbType.VarBinary, -1).Value = foto;
 
-                        comando.Parameters.AddWithValue("@D", idDepartamento);
-                        comando.Parameters.AddWithValue("@E", idEstado);
+                        cmd.Parameters.AddWithValue("@D", idDepto);
+                        cmd.Parameters.AddWithValue("@E", idEstado);
 
-                        return comando.ExecuteNonQuery() > 0;
+                        return cmd.ExecuteNonQuery() > 0;
                     }
                 }
             }
             catch (Exception ex) { throw new Exception("Error SQL al actualizar: " + ex.Message); }
         }
 
-        // Eliminación
+        // ELIMINACIÓN
         public static void EliminarListasColaborador(int idColaborador)
         {
             try
@@ -381,12 +354,12 @@ namespace Modelo
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return;
-                    foreach (string query in queries)
+                    foreach (string q in queries)
                     {
-                        using (var comando = new SqlCommand(query, conexion))
+                        using (var cmd = new SqlCommand(q, conexion))
                         {
-                            comando.Parameters.AddWithValue("@Id", idColaborador);
-                            comando.ExecuteNonQuery();
+                            cmd.Parameters.AddWithValue("@Id", idColaborador);
+                            cmd.ExecuteNonQuery();
                         }
                     }
                 }
@@ -403,143 +376,179 @@ namespace Modelo
                     if (conexion == null) return false;
                     EliminarListasColaborador(idColaborador);
 
-                    string query = "DELETE FROM colaboradores WHERE id_colaborador=@Id";
-                    using (var comando = new SqlCommand(query, conexion))
+                    string q = "DELETE FROM colaboradores WHERE id_colaborador=@Id";
+                    using (var cmd = new SqlCommand(q, conexion))
                     {
-                        comando.Parameters.AddWithValue("@Id", idColaborador);
-                        return comando.ExecuteNonQuery() > 0;
+                        cmd.Parameters.AddWithValue("@Id", idColaborador);
+                        return cmd.ExecuteNonQuery() > 0;
                     }
                 }
             }
             catch { return false; }
         }
 
-        // Inserción de listas
-        public static bool InsertarFormacion(int idColaborador, string institucion, string titulo, int anioInicio, int anioFin, int? idDepartamento)
+        // INSERCIÓN DE LISTAS (PUENTES ATÓMICOS)
+        public static bool InsertarFormacion(int id, string inst, string tit, int ai, int af, int? depto)
         {
             try
             {
-                string query = "INSERT INTO formaciones(institucion,titulo,anio_inicio,anio_fin,id_departamento,id_colaborador)VALUES(@I,@T,@AI,@AF,@D,@C)";
+                string q = "INSERT INTO formaciones(institucion,titulo,anio_inicio,anio_fin,id_departamento,id_colaborador)VALUES(@I,@T,@AI,@AF,@D,@C)";
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return false;
-                    using (var comando = new SqlCommand(query, conexion))
+                    using (var cmd = new SqlCommand(q, conexion))
                     {
-                        comando.Parameters.AddWithValue("@I", institucion); comando.Parameters.AddWithValue("@T", titulo);
-                        comando.Parameters.AddWithValue("@AI", anioInicio); comando.Parameters.AddWithValue("@AF", anioFin);
-                        comando.Parameters.AddWithValue("@D", idDepartamento.HasValue ? (object)idDepartamento.Value : DBNull.Value); comando.Parameters.AddWithValue("@C", idColaborador); return comando.ExecuteNonQuery() > 0;
+                        cmd.Parameters.AddWithValue("@I", inst); cmd.Parameters.AddWithValue("@T", tit);
+                        cmd.Parameters.AddWithValue("@AI", ai); cmd.Parameters.AddWithValue("@AF", af);
+                        cmd.Parameters.AddWithValue("@D", depto.HasValue ? (object)depto.Value : DBNull.Value); cmd.Parameters.AddWithValue("@C", id); return cmd.ExecuteNonQuery() > 0;
                     }
                 }
             }
             catch { return false; }
         }
 
-        public static bool InsertarExperiencia(int idColaborador, string cargo, string entidad, int anioInicio, int? anioFin)
+
+        public static bool InsertarExperiencia(
+            int id,
+            string car,
+            string ent,
+            int ai,
+            int? af)
         {
             try
             {
-                string query = "INSERT INTO experiencias(cargo,institucion,anio_inicio,anio_fin,id_colaborador)VALUES(@C,@I,@AI,@AF,@Co)";
+                string query = @"
+                        INSERT INTO experiencias
+                        (
+                            cargo,
+                            institucion,
+                            anio_inicio,
+                            anio_fin,
+                            id_colaborador
+                        )
+                        VALUES
+                        (
+                            @C,
+                            @I,
+                            @AI,
+                            @AF,
+                            @Co
+                        )";
+
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
-                    if (conexion == null) return false;
-                    using (var comando = new SqlCommand(query, conexion))
+                    if (conexion == null)
+                        return false;
+
+                    using (var cmd = new SqlCommand(query, conexion))
                     {
-                        comando.Parameters.AddWithValue("@C", cargo); comando.Parameters.AddWithValue("@I", entidad);
-                        comando.Parameters.AddWithValue("@AI", anioInicio);
-                        comando.Parameters.Add("@AF", SqlDbType.Int).Value = anioFin.HasValue ? (object)anioFin.Value : DBNull.Value;
-                        comando.Parameters.AddWithValue("@Co", idColaborador); return comando.ExecuteNonQuery() > 0;
+                        cmd.Parameters.AddWithValue("@C", car);
+                        cmd.Parameters.AddWithValue("@I", ent);
+                        cmd.Parameters.AddWithValue("@AI", ai);
+
+                        cmd.Parameters.Add("@AF", SqlDbType.Int).Value =
+                            af.HasValue
+                                ? (object)af.Value
+                                : DBNull.Value;
+
+                        cmd.Parameters.AddWithValue("@Co", id);
+
+                        return cmd.ExecuteNonQuery() > 0;
                     }
                 }
             }
-            catch { return false; }
+            catch
+            {
+                return false;
+            }
         }
 
-        public static int ObtenerOCrearHabilidad(string habilidad)
+        public static int ObtenerOCrearHabilidad(string hab)
         {
             try
             {
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return -1;
-                    using (var comandoConsulta = new SqlCommand("SELECT id_habilidad FROM habilidades WHERE habilidad=@H", conexion))
+                    using (var chk = new SqlCommand("SELECT id_habilidad FROM habilidades WHERE habilidad=@H", conexion))
                     {
-                        comandoConsulta.Parameters.AddWithValue("@H", habilidad); var resultadoConsulta = comandoConsulta.ExecuteScalar(); if (resultadoConsulta != null) return (int)resultadoConsulta;
+                        chk.Parameters.AddWithValue("@H", hab); var r = chk.ExecuteScalar(); if (r != null) return (int)r;
                     }
-                    using (var comandoInsercion = new SqlCommand("INSERT INTO habilidades(habilidad)OUTPUT INSERTED.id_habilidad VALUES(@H)", conexion))
+                    using (var ins = new SqlCommand("INSERT INTO habilidades(habilidad)OUTPUT INSERTED.id_habilidad VALUES(@H)", conexion))
                     {
-                        comandoInsercion.Parameters.AddWithValue("@H", habilidad); return (int)comandoInsercion.ExecuteScalar();
+                        ins.Parameters.AddWithValue("@H", hab); return (int)ins.ExecuteScalar();
                     }
                 }
             }
             catch { return -1; }
         }
 
-        public static bool RelacionarHabilidad(int idColaborador, int idHabilidad)
+        public static bool RelacionarHabilidad(int id, int idHab)
         {
             try
             {
-                string query = "INSERT INTO habilidades_colaborador(id_colaborador,id_habilidad)VALUES(@C,@H)";
+                string q = "INSERT INTO habilidades_colaborador(id_colaborador,id_habilidad)VALUES(@C,@H)";
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return false;
-                    using (var comando = new SqlCommand(query, conexion))
+                    using (var cmd = new SqlCommand(q, conexion))
                     {
-                        comando.Parameters.AddWithValue("@C", idColaborador); comando.Parameters.AddWithValue("@H", idHabilidad); return comando.ExecuteNonQuery() > 0;
+                        cmd.Parameters.AddWithValue("@C", id); cmd.Parameters.AddWithValue("@H", idHab); return cmd.ExecuteNonQuery() > 0;
                     }
                 }
             }
             catch { return false; }
         }
 
-        public static int ObtenerOCrearCompetencia(string competencia)
+        public static int ObtenerOCrearCompetencia(string comp)
         {
             try
             {
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return -1;
-                    using (var comandoConsulta = new SqlCommand("SELECT id_competencia FROM competencias WHERE competencia=@C", conexion))
+                    using (var chk = new SqlCommand("SELECT id_competencia FROM competencias WHERE competencia=@C", conexion))
                     {
-                        comandoConsulta.Parameters.AddWithValue("@C", competencia); var resultadoConsulta = comandoConsulta.ExecuteScalar(); if (resultadoConsulta != null) return (int)resultadoConsulta;
+                        chk.Parameters.AddWithValue("@C", comp); var r = chk.ExecuteScalar(); if (r != null) return (int)r;
                     }
-                    using (var comandoInsercion = new SqlCommand("INSERT INTO competencias(competencia)OUTPUT INSERTED.id_competencia VALUES(@C)", conexion))
+                    using (var ins = new SqlCommand("INSERT INTO competencias(competencia)OUTPUT INSERTED.id_competencia VALUES(@C)", conexion))
                     {
-                        comandoInsercion.Parameters.AddWithValue("@C", competencia); return (int)comandoInsercion.ExecuteScalar();
+                        ins.Parameters.AddWithValue("@C", comp); return (int)ins.ExecuteScalar();
                     }
                 }
             }
             catch { return -1; }
         }
 
-        public static bool RelacionarCompetencia(int idColaborador, int idCompetencia, int idDominio)
+        public static bool RelacionarCompetencia(int id, int idComp, int dom)
         {
             try
             {
-                string query = "INSERT INTO competencias_colaborador(id_colaborador,id_competencia,id_dominio)VALUES(@C,@Co,@D)";
+                string q = "INSERT INTO competencias_colaborador(id_colaborador,id_competencia,id_dominio)VALUES(@C,@Co,@D)";
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return false;
-                    using (var comando = new SqlCommand(query, conexion))
+                    using (var cmd = new SqlCommand(q, conexion))
                     {
-                        comando.Parameters.AddWithValue("@C", idColaborador); comando.Parameters.AddWithValue("@Co", idCompetencia); comando.Parameters.AddWithValue("@D", idDominio); return comando.ExecuteNonQuery() > 0;
+                        cmd.Parameters.AddWithValue("@C", id); cmd.Parameters.AddWithValue("@Co", idComp); cmd.Parameters.AddWithValue("@D", dom); return cmd.ExecuteNonQuery() > 0;
                     }
                 }
             }
             catch { return false; }
         }
 
-        public static bool InsertarReferencia(int idColaborador, string nombre, string telefono, int idTipoReferencia)
+        public static bool InsertarReferencia(int id, string nom, string tel, int tipo)
         {
             try
             {
-                string query = "INSERT INTO referencias(nombre,telefono,id_tipo_referencia,id_colaborador)VALUES(@N,@T,@TR,@C)";
+                string q = "INSERT INTO referencias(nombre,telefono,id_tipo_referencia,id_colaborador)VALUES(@N,@T,@TR,@C)";
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
                     if (conexion == null) return false;
-                    using (var comando = new SqlCommand(query, conexion))
+                    using (var cmd = new SqlCommand(q, conexion))
                     {
-                        comando.Parameters.AddWithValue("@N", nombre); comando.Parameters.AddWithValue("@T", telefono);
-                        comando.Parameters.AddWithValue("@TR", idTipoReferencia); comando.Parameters.AddWithValue("@C", idColaborador); return comando.ExecuteNonQuery() > 0;
+                        cmd.Parameters.AddWithValue("@N", nom); cmd.Parameters.AddWithValue("@T", tel);
+                        cmd.Parameters.AddWithValue("@TR", tipo); cmd.Parameters.AddWithValue("@C", id); return cmd.ExecuteNonQuery() > 0;
                     }
                 }
             }
@@ -547,18 +556,18 @@ namespace Modelo
         }
 
         // Métodos auxiliares para procesar habilidad/competencia completa
-        public static bool ProcesarHabilidad(int idColaborador, string habilidad)
+        public static bool ProcesarHabilidad(int id, string hab)
         {
-            int idHabilidad = ObtenerOCrearHabilidad(habilidad);
-            if (idHabilidad <= 0) return false;
-            return RelacionarHabilidad(idColaborador, idHabilidad);
+            int idHab = ObtenerOCrearHabilidad(hab);
+            if (idHab <= 0) return false;
+            return RelacionarHabilidad(id, idHab);
         }
 
-        public static bool ProcesarCompetencia(int idColaborador, string competencia, int idDominio)
+        public static bool ProcesarCompetencia(int id, string comp, int dom)
         {
-            int idCompetencia = ObtenerOCrearCompetencia(competencia);
-            if (idCompetencia <= 0) return false;
-            return RelacionarCompetencia(idColaborador, idCompetencia, idDominio);
+            int idComp = ObtenerOCrearCompetencia(comp);
+            if (idComp <= 0) return false;
+            return RelacionarCompetencia(id, idComp, dom);
         }
     }
 }

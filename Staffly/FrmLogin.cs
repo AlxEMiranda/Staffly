@@ -2,147 +2,70 @@
 using Staffly.Utilidades;
 using System;
 using System.Windows.Forms;
-
 namespace Staffly
 {
     public partial class FrmLogin : Form
     {
-        private int intentosFallidos;
-
-        public FrmLogin()
-        {
-            InitializeComponent();
-            intentosFallidos = 0;
-            txtUsuario.Focus();
-        }
-
-        // Método principal de inicio de sesión
+        public FrmLogin() { InitializeComponent(); txtUsuario.Focus(); }
         private void IniciarSesion()
         {
-            if (Validaciones.EsVacioOBlanco(txtUsuario.Text) ||
-                Validaciones.EsVacioOBlanco(txtContrasena.Text))
+            if (Validaciones.EsVacioOBlanco(txtUsuario.Text) || Validaciones.EsVacioOBlanco(txtContrasena.Text))
             {
-                MessageBox.Show("Por favor, ingrese su usuario y contraseña.",
-                                "Campos requeridos", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "Ingrese su usuario y contraseña.", "Campos requeridos",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-
-            this.Cursor = Cursors.WaitCursor;
-
+            Cursor = Cursors.WaitCursor;
             try
             {
-                int resultado = ControllerLogin.IniciarSesion(
-                    txtUsuario.Text.Trim(),
-                    txtContrasena.Text
-                );
-
+                int resultado = ControllerLogin.IniciarSesion(txtUsuario.Text.Trim(), txtContrasena.Text);
                 switch (resultado)
                 {
-                    case -4:
-                        MessageBox.Show("No se pudo conectar a la base de datos.\nVerifique la configuración.",
-                                        "Error de conexión", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        break;
-
+                    case -4: MessageBox.Show(this, "No fue posible consultar la base de datos.", "Error de conexión"); break;
+                    case -5: MessageBox.Show(this, "Cuenta bloqueada por el administrador. Contacte al administrador.", "Cuenta bloqueada"); break;
                     case -3:
-                        MessageBox.Show("Usuario bloqueado temporalmente.\nIntente en 15 minutos o contacte al admin.",
-                                        "Usuario bloqueado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        break;
-
-                    case -2:
-                        MessageBox.Show("Usuario inactivo.\nContacte al administrador para reactivarlo.",
-                                        "Usuario inactivo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        break;
-
-                    case -1:
-                        intentosFallidos++;
-                        MessageBox.Show($"Usuario o contraseña incorrectos.\nIntento {intentosFallidos} de 3.",
-                                        "Credenciales inválidas", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         txtContrasena.Clear();
+                        using (var frmBloqueo = new FrmBloqueoTemporal(txtUsuario.Text.Trim()))
+                            frmBloqueo.ShowDialog();
                         txtContrasena.Focus();
-
-                        if (intentosFallidos >= 3)
-                        {
-                            MessageBox.Show("Límite de intentos superado.\nEl sistema se cerrará por seguridad.",
-                                            "Seguridad", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                            Application.Exit();
-                        }
                         break;
-
-                    default: // Éxito
-                        intentosFallidos = 0;
-                        MessageBox.Show($"¡Bienvenido, {ControllerLogin.NombreUsuario}!",
-                                        "Inicio de sesión exitoso", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
+                    case -2: MessageBox.Show(this, "Cuenta inactiva. Contacte al administrador.", "Cuenta inactiva"); break;
+                    case -1:
+                        MessageBox.Show(this, "Usuario o contraseña incorrectos.", "Acceso denegado");
+                        txtContrasena.Clear(); txtContrasena.Focus(); break;
+                    case 0:
+                        MessageBox.Show(this, "¡Bienvenido, " + ControllerLogin.NombreUsuario + "!", "Staffly");
                         if (ControllerLogin.DebeCambiarClave)
                         {
-                            MessageBox.Show("Debe cambiar su contraseña temporal antes de continuar.",
-                                            "Cambio obligatorio", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                            this.Hide(); // Oculta el login mientras se cambia la clave
-
+                            Hide();
                             using (var frmCambiar = new FrmReestablecerCredenciales())
                             {
-                                if (frmCambiar.ShowDialog() != DialogResult.OK)
+                                if (frmCambiar.ShowDialog(this) != DialogResult.OK)
                                 {
-                                    // Cerró el diálogo sin cambiar la clave: vuelve al login
-                                    ControllerLogin.CerrarSesion();
-                                    txtContrasena.Clear();
-                                    txtContrasena.Focus();
-                                    this.Show();
-                                    return;
+                                    ControllerLogin.CerrarSesion(); txtContrasena.Clear(); Show(); return;
                                 }
                             }
                         }
-
-                        // Llega aquí con la sesión activa y la clave ya cambiada
-                        SesionLocal.Guardar(ControllerLogin.IdUsuario);
-
+                        // No persistir una sesión usando solamente el ID del usuario.
                         var frmMenu = new FrmContenedor();
                         frmMenu.Show();
-                        this.Close();
+                        Hide();
+                        frmMenu.FormClosed += (s, e) => Close();
                         break;
+                    default: MessageBox.Show(this, "No se pudo iniciar sesión.", "Staffly"); break;
                 }
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error inesperado: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                this.Cursor = Cursors.Default;
-            }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "Error inesperado"); }
+            finally { Cursor = Cursors.Default; }
         }
-
         private void btnIngresar_Click(object sender, EventArgs e) => IniciarSesion();
-
         private void chkMostrarContrasena_CheckedChanged(object sender, EventArgs e)
-        {
-            txtContrasena.UseSystemPasswordChar = !chkMostrarContrasena.Checked;
-        }
-
+        { txtContrasena.UseSystemPasswordChar = !chkMostrarContrasena.Checked; }
         private void lblOlvidasteContrasena_Click(object sender, EventArgs e)
-        {
-            this.Hide();
-            var frmRecuperar = new FrmRecuperarCorreo();
-            frmRecuperar.Show();
-        }
-
+        { Hide(); new FrmRecuperarCorreo().Show(); }
         private void txtUsuario_KeyPress(object sender, KeyPressEventArgs e)
-        {
-            if (e.KeyChar == (char)Keys.Enter)
-            {
-                e.Handled = true;
-                txtContrasena.Focus();
-            }
-        }
-
+        { if (e.KeyChar == (char)Keys.Enter) { e.Handled = true; txtContrasena.Focus(); } }
         private void txtContrasena_KeyPress(object sender, KeyPressEventArgs e)
-        {
-            if (e.KeyChar == (char)Keys.Enter)
-            {
-                e.Handled = true;
-                IniciarSesion();
-            }
-        }
+        { if (e.KeyChar == (char)Keys.Enter) { e.Handled = true; IniciarSesion(); } }
     }
 }

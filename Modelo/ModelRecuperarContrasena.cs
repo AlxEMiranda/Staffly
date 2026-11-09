@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.SqlClient;
 using Modelo.DataAccess;
 using System;
+using System.Data;
 using System.Net;
 using System.Net.Mail;
 using System.Security.Cryptography;
@@ -8,275 +9,241 @@ using System.Text;
 
 namespace Modelo
 {
-    public class ModelRecuperarContrasena
+    public static class ModelRecuperarContrasena
     {
-        private ModelRecuperarContrasena() { }
+        // 0 disponible, -1 inexistente, -2 inactivo, -3 temporal, -4 error, -5 bloqueo administrativo.
+        public static int EstadoRecuperacion(string nombreUsuario)
+        {
+            if (string.IsNullOrWhiteSpace(nombreUsuario)) return -1;
+            using (var cn = DbConnectionHelper.GetConexion())
+            {
+                if (cn == null) return -4;
+                using (var cmd = new SqlCommand(@"SELECT id_estado_usuario, bloqueado_hasta,
+                    GETDATE() AS ahora FROM usuarios WHERE nombre_usuario=@usuario", cn))
+                {
+                    cmd.Parameters.AddWithValue("@usuario", nombreUsuario.Trim());
+                    using (var r = cmd.ExecuteReader())
+                    {
+                        if (!r.Read()) return -1;
+                        int estado = Convert.ToInt32(r["id_estado_usuario"]);
+                        if (estado == 3) return -5;
+                        if (estado != 1) return -2;
+                        if (r["bloqueado_hasta"] != DBNull.Value &&
+                            Convert.ToDateTime(r["bloqueado_hasta"]) > Convert.ToDateTime(r["ahora"])) return -3;
+                        return 0;
+                    }
+                }
+            }
+        }
 
-        // Genera PIN, lo guarda en BD y envía correo. Retorna el correo del usuario o null si falla.
         public static string GenerarYGuardarPin(string nombreUsuario)
         {
-            try
+            if (EstadoRecuperacion(nombreUsuario) != 0) return null;
+            using (var cn = DbConnectionHelper.GetConexion())
             {
-                using (var conexion = DbConnectionHelper.GetConexion())
+                if (cn == null) return null;
+                string correo;
+                int id;
+                using (var cmd = new SqlCommand(@"SELECT id_usuario, correo FROM usuarios
+                    WHERE nombre_usuario=@usuario AND id_estado_usuario=1
+                    AND (bloqueado_hasta IS NULL OR bloqueado_hasta<=GETDATE())", cn))
                 {
-                    if (conexion == null) return null;
-
-                    // Obtener correo del usuario
-                    string correoUsuario = null;
-                    var queryCorreo = "SELECT correo FROM usuarios WHERE nombre_usuario = @NombreUsuario";
-                    using (var cmd = new SqlCommand(queryCorreo, conexion))
+                    cmd.Parameters.AddWithValue("@usuario", nombreUsuario.Trim());
+                    using (var r = cmd.ExecuteReader())
                     {
-                        cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
-                        correoUsuario = cmd.ExecuteScalar() as string;
+                        if (!r.Read()) return null;
+                        id = Convert.ToInt32(r["id_usuario"]);
+                        correo = Convert.ToString(r["correo"]);
                     }
-
-                    if (string.IsNullOrEmpty(correoUsuario)) return null;
-
-                    // Generar y encriptar PIN
-                    var pin = GenerarPinAleatorio();
-                    var pinEncriptado = EncriptarPin(pin);
-                    var fechaVencimiento = DateTime.Now.AddMinutes(10);
-
-                    // Guardar PIN en BD
-                    var queryGuardar = @"INSERT INTO pines_recuperacion 
-                                          (pin, fecha_creacion, fecha_vencimiento, intentos, usado, id_usuario)
-                                          SELECT @Pin, GETDATE(), @FechaVencimiento, 0, 0, id_usuario
-                                          FROM usuarios WHERE nombre_usuario = @NombreUsuario";
-
-                    using (var cmd = new SqlCommand(queryGuardar, conexion))
-                    {
-                        cmd.Parameters.AddWithValue("@Pin", pinEncriptado);
-                        cmd.Parameters.AddWithValue("@FechaVencimiento", fechaVencimiento);
-                        cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
-                        cmd.ExecuteNonQuery();
-                    }
-
-                    // Enviar correo
-                    EnviarCorreoConPin(conexion, correoUsuario, pin);
-
-                    return correoUsuario;
                 }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error al generar PIN: {ex.Message}");
-                return null;
+                if (string.IsNullOrWhiteSpace(correo)) return null;
+                string pin = GenerarPin();
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        using (var cmd = new SqlCommand(@"INSERT INTO pines_recuperacion
+                            (pin, fecha_creacion, fecha_vencimiento, intentos, usado, id_usuario, pin_validado)
+                            SELECT @pin, GETDATE(), DATEADD(MINUTE,10,GETDATE()),0,0,id_usuario,0
+                            FROM usuarios WITH (UPDLOCK, HOLDLOCK)
+                            WHERE id_usuario=@id AND id_estado_usuario=1
+                            AND (bloqueado_hasta IS NULL OR bloqueado_hasta<=GETDATE())", cn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@pin", Hash(pin));
+                            cmd.Parameters.AddWithValue("@id", id);
+                            if (cmd.ExecuteNonQuery() != 1) { tx.Rollback(); return null; }
+                        }
+                        tx.Commit();
+                    }
+                    catch { tx.Rollback(); throw; }
+                }
+                // Si falla SMTP, no se informa que se envió el PIN.
+                if (!EnviarCorreoConPin(cn, correo, pin)) return null;
+                return correo;
             }
         }
 
-        // Valida PIN ingresado contra el último generado no usado
         public static bool ValidarPin(string nombreUsuario, string pinIngresado)
         {
-            try
+            if (EstadoRecuperacion(nombreUsuario) != 0 || string.IsNullOrWhiteSpace(pinIngresado)) return false;
+            using (var cn = DbConnectionHelper.GetConexion())
             {
-                using (var conexion = DbConnectionHelper.GetConexion())
+                if (cn == null) return false;
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    if (conexion == null) return false;
-
-                    var pinEncriptado = EncriptarPin(pinIngresado);
-                    var query = @"SELECT TOP 1 id_pin, fecha_vencimiento, usado, intentos
-                                FROM pines_recuperacion 
-                                WHERE id_usuario = (SELECT id_usuario FROM usuarios WHERE nombre_usuario = @NombreUsuario)
-                                AND pin = @Pin
-                                ORDER BY fecha_creacion DESC";
-
-                    using (var cmd = new SqlCommand(query, conexion))
+                    try
                     {
-                        cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
-                        cmd.Parameters.AddWithValue("@Pin", pinEncriptado);
-
-                        using (var reader = cmd.ExecuteReader())
+                        int idPin; string hash; int intentos; DateTime vence; bool usado; bool validado;
+                        using (var cmd = new SqlCommand(@"SELECT TOP 1 p.id_pin,p.pin,p.intentos,p.fecha_vencimiento,
+                            p.usado,p.pin_validado FROM pines_recuperacion p WITH (UPDLOCK, HOLDLOCK)
+                            INNER JOIN usuarios u ON u.id_usuario=p.id_usuario
+                            WHERE u.nombre_usuario=@usuario AND u.id_estado_usuario=1
+                            AND (u.bloqueado_hasta IS NULL OR u.bloqueado_hasta<=GETDATE())
+                            AND p.pin_validado=1 AND p.usado=0 AND p.intentos<3
+                            AND p.fecha_vencimiento>GETDATE()
+                            AND p.id_pin=(SELECT TOP 1 p2.id_pin FROM pines_recuperacion p2
+                                WHERE p2.id_usuario=u.id_usuario
+                                ORDER BY p2.fecha_creacion DESC,p2.id_pin DESC)
+                            ORDER BY p.fecha_creacion DESC,p.id_pin DESC", cn, tx))
                         {
-                            if (reader.Read())
+                            cmd.Parameters.AddWithValue("@usuario", nombreUsuario.Trim());
+                            using (var r = cmd.ExecuteReader())
                             {
-                                var idPin = Convert.ToInt32(reader["id_pin"]);
-                                var fechaVencimiento = Convert.ToDateTime(reader["fecha_vencimiento"]);
-                                var usado = Convert.ToInt32(reader["usado"]);
-                                var intentos = Convert.ToInt32(reader["intentos"]);
-
-                                if (usado == 1 || fechaVencimiento < DateTime.Now || intentos >= 3)
-                                    return false;
-
-                                MarcarPinComoUsado(idPin);
-                                return true;
+                                if (!r.Read()) { tx.Commit(); return false; }
+                                idPin = Convert.ToInt32(r["id_pin"]);
+                                hash = Convert.ToString(r["pin"]);
+                                intentos = Convert.ToInt32(r["intentos"]);
+                                vence = Convert.ToDateTime(r["fecha_vencimiento"]);
+                                usado = Convert.ToInt32(r["usado"]) != 0;
+                                validado = Convert.ToInt32(r["pin_validado"]) != 0;
                             }
                         }
+                        if (usado || validado || intentos >= 3 || vence <= DateTime.Now)
+                        { tx.Commit(); return false; }
+                        bool correcto = string.Equals(hash, Hash(pinIngresado), StringComparison.OrdinalIgnoreCase);
+                        using (var cmd = new SqlCommand(correcto
+                            ? "UPDATE pines_recuperacion SET pin_validado=1 WHERE id_pin=@id"
+                            : "UPDATE pines_recuperacion SET intentos=intentos+1 WHERE id_pin=@id", cn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@id", idPin);
+                            cmd.ExecuteNonQuery();
+                        }
+                        tx.Commit();
+                        return correcto;
                     }
-
-                    IncrementarIntentosPin(nombreUsuario);
-                    return false;
+                    catch { tx.Rollback(); throw; }
                 }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error al validar PIN: {ex.Message}");
-                return false;
             }
         }
 
-        // Actualiza contraseña, encripta y limpia flags de seguridad
         public static bool ActualizarContrasena(string nombreUsuario, string nuevaContrasena)
         {
-            try
+            if (EstadoRecuperacion(nombreUsuario) != 0 || !ContrasenaSegura(nuevaContrasena)) return false;
+            using (var cn = DbConnectionHelper.GetConexion())
             {
-                using (var conexion = DbConnectionHelper.GetConexion())
+                if (cn == null) return false;
+                using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    if (conexion == null) return false;
-
-                    var contrasenaEncriptada = EncriptarContrasena(nuevaContrasena);
-                    var query = @"UPDATE usuarios 
-                                SET clave = @Clave, debe_cambiar_clave = 0, intentos_fallidos = 0, bloqueado_hasta = NULL
-                                WHERE nombre_usuario = @NombreUsuario";
-
-                    using (var cmd = new SqlCommand(query, conexion))
+                    try
                     {
-                        cmd.Parameters.AddWithValue("@Clave", contrasenaEncriptada);
-                        cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
-                        return cmd.ExecuteNonQuery() > 0;
+                        int idPin;
+                        using (var cmd = new SqlCommand(@"SELECT TOP 1 p.id_pin
+                            FROM pines_recuperacion p WITH (UPDLOCK,HOLDLOCK)
+                            INNER JOIN usuarios u WITH (UPDLOCK,HOLDLOCK) ON u.id_usuario=p.id_usuario
+                            WHERE u.nombre_usuario=@usuario AND u.id_estado_usuario=1
+                            AND (u.bloqueado_hasta IS NULL OR u.bloqueado_hasta<=GETDATE())
+                            AND p.pin_validado=1 AND p.usado=0 AND p.intentos<3
+                            AND p.fecha_vencimiento>GETDATE()
+                            AND p.id_pin=(SELECT TOP 1 p2.id_pin FROM pines_recuperacion p2
+                                WHERE p2.id_usuario=u.id_usuario
+                                ORDER BY p2.fecha_creacion DESC,p2.id_pin DESC)
+                            ORDER BY p.fecha_creacion DESC,p.id_pin DESC", cn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@usuario", nombreUsuario.Trim());
+                            object value = cmd.ExecuteScalar();
+                            if (value == null) { tx.Rollback(); return false; }
+                            idPin = Convert.ToInt32(value);
+                        }
+                        using (var cmd = new SqlCommand(@"UPDATE usuarios SET clave=@clave,
+                            debe_cambiar_clave=0, intentos_fallidos=0, bloqueado_hasta=NULL
+                            WHERE nombre_usuario=@usuario AND id_estado_usuario=1
+                            AND (bloqueado_hasta IS NULL OR bloqueado_hasta<=GETDATE())", cn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@clave", Hash(nuevaContrasena));
+                            cmd.Parameters.AddWithValue("@usuario", nombreUsuario.Trim());
+                            if (cmd.ExecuteNonQuery() != 1) { tx.Rollback(); return false; }
+                        }
+                        using (var cmd = new SqlCommand("UPDATE pines_recuperacion SET usado=1 WHERE id_pin=@id", cn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@id", idPin);
+                            cmd.ExecuteNonQuery();
+                        }
+                        tx.Commit();
+                        return true;
                     }
+                    catch { tx.Rollback(); throw; }
                 }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error al actualizar contraseña: {ex.Message}");
-                return false;
             }
         }
 
-        // Envía correo con PIN usando configuración de empresa
-        private static void EnviarCorreoConPin(SqlConnection conexion, string correoDestino, string pin)
+        private static bool ContrasenaSegura(string s)
         {
-            try
+            if (string.IsNullOrWhiteSpace(s) || s.Length < 8 || s.Length > 128) return false;
+            bool may = false, min = false, dig = false, esp = false;
+            foreach (char c in s)
             {
-                string correoRemitente = null;
-                string nombreEmpresa = null;
-
-                var queryEmpresa = "SELECT TOP 1 correo, nombre_empresa FROM empresa WHERE id_empresa = 1";
-                using (var cmd = new SqlCommand(queryEmpresa, conexion))
-                using (var reader = cmd.ExecuteReader())
-                {
-                    if (reader.Read())
-                    {
-                        correoRemitente = reader["correo"] as string;
-                        nombreEmpresa = reader["nombre_empresa"] as string;
-                    }
-                }
-
-                if (string.IsNullOrEmpty(correoRemitente)) return;
-
-                var claveAplicacion = ObtenerConfiguracion(conexion, "clave_aplicacion");
-                if (string.IsNullOrEmpty(claveAplicacion)) return;
-
-                using (var smtpClient = new SmtpClient("smtp.gmail.com", 587))
-                {
-                    smtpClient.Credentials = new NetworkCredential(correoRemitente, claveAplicacion);
-                    smtpClient.EnableSsl = true;
-                    smtpClient.Timeout = 10000;
-
-                    using (var mailMessage = new MailMessage())
-                    {
-                        mailMessage.From = new MailAddress(correoRemitente, nombreEmpresa ?? "Staffly");
-                        mailMessage.To.Add(correoDestino);
-                        mailMessage.Subject = $"Recuperación de Contraseña - {nombreEmpresa ?? "Staffly"}";
-                        mailMessage.IsBodyHtml = true;
-                        mailMessage.Body = GenerarCuerpoCorreo(pin, nombreEmpresa ?? "Staffly");
-                        smtpClient.Send(mailMessage);
-                    }
-                }
+                if (char.IsWhiteSpace(c)) return false;
+                if (char.IsUpper(c)) may = true;
+                else if (char.IsLower(c)) min = true;
+                else if (char.IsDigit(c)) dig = true;
+                else esp = true;
             }
-            catch (Exception ex)
+            return may && min && dig && esp;
+        }
+        private static string GenerarPin()
+        {
+            byte[] b = new byte[4];
+            using (var rng = RandomNumberGenerator.Create()) rng.GetBytes(b);
+            return (100000 + (BitConverter.ToUInt32(b, 0) % 900000)).ToString();
+        }
+        private static string Hash(string texto)
+        {
+            using (var sha = SHA256.Create())
             {
-                Console.WriteLine($"Error al enviar correo: {ex.Message}");
+                var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(texto));
+                var sb = new StringBuilder();
+                foreach (byte b in bytes) sb.Append(b.ToString("x2"));
+                return sb.ToString();
             }
         }
-
-        // Obtiene valor de configuración desde tabla configuraciones
-        private static string ObtenerConfiguracion(SqlConnection conexion, string clave)
+        private static bool EnviarCorreoConPin(SqlConnection cn, string destino, string pin)
         {
-            try
+            string remitente, empresa;
+            using (var cmd = new SqlCommand("SELECT TOP 1 correo,nombre_empresa FROM empresa WHERE id_empresa=1", cn))
+            using (var r = cmd.ExecuteReader())
             {
-                var query = "SELECT valor FROM configuraciones WHERE clave = @Clave";
-                using (var cmd = new SqlCommand(query, conexion))
-                {
-                    cmd.Parameters.AddWithValue("@Clave", clave);
-                    return cmd.ExecuteScalar() as string;
-                }
+                if (!r.Read()) return false;
+                remitente = Convert.ToString(r["correo"]);
+                empresa = Convert.ToString(r["nombre_empresa"]);
             }
-            catch { return null; }
-        }
-
-        // Genera cuerpo HTML del correo
-        private static string GenerarCuerpoCorreo(string pin, string nombreEmpresa) => $@"
-<html><body style='font-family:Arial,sans-serif;background:#f4f4f4;padding:20px;'>
-<div style='max-width:600px;margin:0 auto;background:white;padding:30px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.1);'>
-<h1 style='color:#3d6680;text-align:center;'>Recuperación de Contraseña</h1>
-<p style='font-size:16px;color:#333;'>Hola,</p>
-<p style='font-size:16px;color:#333;'>Hemos recibido una solicitud para restablecer tu contraseña en <strong>{nombreEmpresa}</strong>.</p>
-<p style='font-size:16px;color:#333;'>Tu código PIN de verificación es:</p>
-<div style='background:#f2af2d;padding:20px;text-align:center;border-radius:8px;margin:20px 0;'>
-<h2 style='color:white;font-size:36px;margin:0;letter-spacing:5px;'>{pin}</h2></div>
-<p style='font-size:14px;color:#666;'>Este código expira en <strong>10 minutos</strong>.</p>
-<p style='font-size:14px;color:#666;'>Si no solicitaste este cambio, ignora este correo.</p>
-<hr style='border:none;border-top:1px solid #eee;margin:20px 0;'>
-<p style='font-size:12px;color:#999;text-align:center;'>© 2026 {nombreEmpresa} - Sistema Staffly</p></div></body></html>";
-
-        // Genera PIN aleatorio de 6 dígitos
-        private static string GenerarPinAleatorio() => new Random().Next(100000, 999999).ToString();
-
-        // Encripta texto con SHA-256
-        private static string EncriptarPin(string texto) => EncriptarContrasena(texto);
-
-        // Encripta contraseña con SHA-256
-        private static string EncriptarContrasena(string contrasena)
-        {
-            using (SHA256 sha256 = SHA256.Create())
+            if (string.IsNullOrWhiteSpace(remitente)) return false;
+            string clave;
+            using (var cmd = new SqlCommand("SELECT valor FROM configuraciones WHERE clave='clave_aplicacion'", cn))
+                clave = Convert.ToString(cmd.ExecuteScalar());
+            if (string.IsNullOrWhiteSpace(clave)) return false;
+            using (var smtp = new SmtpClient("smtp.gmail.com", 587))
+            using (var correo = new MailMessage())
             {
-                byte[] bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(contrasena));
-                var builder = new StringBuilder();
-                foreach (byte b in bytes) builder.Append(b.ToString("x2"));
-                return builder.ToString();
+                smtp.Credentials = new NetworkCredential(remitente, clave);
+                smtp.EnableSsl = true;
+                smtp.Timeout = 10000;
+                correo.From = new MailAddress(remitente, empresa ?? "Staffly");
+                correo.To.Add(destino);
+                correo.Subject = "PIN de recuperación - Staffly";
+                correo.Body = "Tu PIN de recuperación es: " + pin + ". Vence en 10 minutos.";
+                smtp.Send(correo);
             }
-        }
-
-        // Marca PIN como usado
-        private static void MarcarPinComoUsado(int idPin)
-        {
-            try
-            {
-                using (var conexion = DbConnectionHelper.GetConexion())
-                {
-                    if (conexion == null) return;
-                    var query = "UPDATE pines_recuperacion SET usado = 1 WHERE id_pin = @IdPin";
-                    using (var cmd = new SqlCommand(query, conexion))
-                    {
-                        cmd.Parameters.AddWithValue("@IdPin", idPin);
-                        cmd.ExecuteNonQuery();
-                    }
-                }
-            }
-            catch (Exception ex) { Console.WriteLine($"Error al marcar PIN: {ex.Message}"); }
-        }
-
-        // Incrementa intentos fallidos del PIN más reciente
-        private static void IncrementarIntentosPin(string nombreUsuario)
-        {
-            try
-            {
-                using (var conexion = DbConnectionHelper.GetConexion())
-                {
-                    if (conexion == null) return;
-                    var query = @"UPDATE pines_recuperacion 
-                                SET intentos = intentos + 1 
-                                WHERE id_usuario = (SELECT id_usuario FROM usuarios WHERE nombre_usuario = @NombreUsuario)
-                                AND usado = 0 AND fecha_vencimiento > GETDATE()";
-                    using (var cmd = new SqlCommand(query, conexion))
-                    {
-                        cmd.Parameters.AddWithValue("@NombreUsuario", nombreUsuario);
-                        cmd.ExecuteNonQuery();
-                    }
-                }
-            }
-            catch (Exception ex) { Console.WriteLine($"Error al incrementar intentos: {ex.Message}"); }
+            return true;
         }
     }
 }

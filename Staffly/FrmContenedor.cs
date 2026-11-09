@@ -2,6 +2,8 @@
 using Staffly.Componentes;
 using Staffly.Utilidades;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Drawing;
 using System.Reflection;
 using System.Windows.Forms;
@@ -15,9 +17,11 @@ namespace Staffly
         private FrmColaboradores frmColaboradores = null!;
         private FrmUsuarios frmUsuarios = null!;
         private System.Windows.Forms.Timer timerTransicion = null!;
-
-        // Indica que el contenedor se cierra por "Cerrar sesión" y no por la X
         private bool _cerrandoSesion = false;
+        private HashSet<string> _permisos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        private bool _revirtiendoSeleccion;
+        private string _ultimaSeccion = "Inicio";
 
         private const int PosicionInicialY = 40;
         private const double FactorSuavizado = 0.25;
@@ -25,31 +29,38 @@ namespace Staffly
         public FrmContenedor()
         {
             InitializeComponent();
-
-            // 1. Configuración de pantalla completa
-            this.FormBorderStyle = FormBorderStyle.None;
-            this.WindowState = FormWindowState.Normal;
-            this.StartPosition = FormStartPosition.Manual;
+            FormBorderStyle = FormBorderStyle.None;
+            WindowState = FormWindowState.Normal;
+            StartPosition = FormStartPosition.Manual;
             Rectangle areaTrabajo = Screen.PrimaryScreen.WorkingArea;
-            this.Size = areaTrabajo.Size;
-            this.Location = areaTrabajo.Location;
+            Size = areaTrabajo.Size;
+            Location = areaTrabajo.Location;
 
-            // 2. Anclaje y limpieza
             customHeaderBar1.Dock = DockStyle.Top;
             panelContenido.Dock = DockStyle.Fill;
-            this.Padding = Padding.Empty;
-            this.Margin = Padding.Empty;
+            Padding = Padding.Empty;
+            Margin = Padding.Empty;
             panelContenido.Padding = Padding.Empty;
             panelContenido.Margin = Padding.Empty;
 
-            // 3. Eventos
             ConfigurarTemporizador();
             ConfigurarHeader();
             customHeaderBar1.SelectedIndexChanged += CustomHeaderBar1_SelectedIndexChanged;
             customHeaderBar1.UserMenuItemClick += CustomHeaderBar1_UserMenuItemClick;
             panelContenido.Resize += PanelContenido_Resize;
 
-            // 4. Cargar formulario inicial
+            try
+            {
+                _permisos = ControllerPermisos.ObtenerMisPermisos();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("No se pudieron cargar los permisos. Se denegará el acceso a los módulos protegidos.\n" + ex.Message,
+                    "Permisos", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+            AplicarPermisosAlHeader();
+
             frmDashboard = new FrmDashboard();
             PrepararFormulario(frmDashboard);
             formActual = frmDashboard;
@@ -58,34 +69,69 @@ namespace Staffly
             frmDashboard.Show();
             frmDashboard.BringToFront();
             customHeaderBar1.SelectedIndex = 0;
-
             ActualizarHeader();
         }
 
-        // Pregunta confirmación solo cuando el usuario cierra con la X.
-        // No borra la sesión guardada: la próxima vez entra directo.
+        private bool TienePermiso(string nombre) => _permisos.Contains(nombre);
+
+        private void AplicarPermisosAlHeader()
+        {
+            // Items es un arreglo de cadenas; el componente ya recalcula el ancho
+            // y la posición de cada botón cuando se cambia esta propiedad.
+            var opciones = new List<string> { "Inicio" };
+            if (TienePermiso("Ver colaboradores")) opciones.Add("Colaboradores");
+            if (TienePermiso("Realizar búsquedas")) opciones.Add("Búsqueda");
+            if (TienePermiso("Gestionar usuarios")) opciones.Add("Usuarios");
+            if (TienePermiso("Ver historial de actividades")) opciones.Add("Historial");
+
+            customHeaderBar1.Items = opciones.ToArray();
+            customHeaderBar1.ShowSettingsButton = TienePermiso("Configuración");
+            customHeaderBar1.SelectedIndex = 0;
+            _ultimaSeccion = "Inicio";
+        }
+
+        private void RevertirSeleccion()
+        {
+            int anterior = Array.IndexOf(customHeaderBar1.Items, _ultimaSeccion);
+            if (anterior < 0) anterior = 0;
+            _revirtiendoSeleccion = true;
+            try { customHeaderBar1.SelectedIndex = anterior; }
+            finally { _revirtiendoSeleccion = false; }
+        }
+
+        private bool AutorizarModulo(string permiso)
+        {
+            // Reconsulta SQL al abrir el módulo para no confiar solo en la caché visual.
+            try
+            {
+                if (ControllerPermisos.TengoPermiso(permiso)) return true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("No se pudo verificar el permiso.\n" + ex.Message,
+                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            }
+            MessageBox.Show("Tu usuario no tiene el permiso: " + permiso,
+                "Acceso denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             base.OnFormClosing(e);
-
             if (!_cerrandoSesion && e.CloseReason == CloseReason.UserClosing)
             {
-                var r = MessageBox.Show("¿Desea salir de la aplicación?",
-                                        "Confirmar salida",
-                                        MessageBoxButtons.YesNo,
-                                        MessageBoxIcon.Question);
-                if (r == DialogResult.No)
-                    e.Cancel = true;
+                var r = MessageBox.Show("¿Desea salir de la aplicación?", "Confirmar salida",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (r == DialogResult.No) e.Cancel = true;
             }
         }
 
-        // Si se cerró por la X (no por "Cerrar sesión"), termina la aplicación
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             base.OnFormClosed(e);
-
-            if (!_cerrandoSesion)
-                Application.Exit();
+            if (!_cerrandoSesion) Application.Exit();
         }
 
         private void ConfigurarHeader()
@@ -95,12 +141,7 @@ namespace Staffly
             customHeaderBar1.UserMenuItems = new string[] { "Mi perfil", "Cerrar sesión" };
         }
 
-        private void ActualizarHeader()
-        {
-            customHeaderBar1.UserName = ControllerLogin.NombreUsuario ?? "Usuario";
-            customHeaderBar1.UserRole = ControllerLogin.IdRol == 1 ? "Administrador" : "Operador";
-            customHeaderBar1.UserMenuItems = new string[] { "Mi perfil", "Cerrar sesión" };
-        }
+        private void ActualizarHeader() => ConfigurarHeader();
 
         private void ConfigurarTemporizador()
         {
@@ -115,23 +156,17 @@ namespace Staffly
             formHijo.Dock = DockStyle.None;
             formHijo.Size = panelContenido.Size;
             formHijo.Visible = false;
-
             typeof(Control).GetProperty("DoubleBuffered", BindingFlags.NonPublic | BindingFlags.Instance)
-                           ?.SetValue(formHijo, true, null);
-
+                ?.SetValue(formHijo, true, null);
             panelContenido.Controls.Add(formHijo);
         }
 
         private void MostrarFormulario(Form formHijo)
         {
             if (formActual == formHijo && formActual.Top == 0) return;
-
             timerTransicion.Stop();
             foreach (Control control in panelContenido.Controls)
-            {
                 if (control is Form frm) frm.Hide();
-            }
-
             formActual = formHijo;
             formActual.Size = panelContenido.Size;
             formActual.Location = new Point(0, PosicionInicialY);
@@ -142,18 +177,10 @@ namespace Staffly
 
         private void EjecutarTransicionSuave(object sender, EventArgs e)
         {
-            if (formActual == null)
-            {
-                timerTransicion.Stop();
-                return;
-            }
-
+            if (formActual == null) { timerTransicion.Stop(); return; }
             int distanciaRestante = formActual.Top;
             if (distanciaRestante > 0)
-            {
-                int pasoMover = (int)Math.Ceiling(distanciaRestante * FactorSuavizado);
-                formActual.Top -= pasoMover;
-            }
+                formActual.Top -= (int)Math.Ceiling(distanciaRestante * FactorSuavizado);
             else
             {
                 formActual.Top = 0;
@@ -172,9 +199,11 @@ namespace Staffly
 
         private void CustomHeaderBar1_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (customHeaderBar1.SelectedIndex < 0) return;
-
-            switch (customHeaderBar1.Items[customHeaderBar1.SelectedIndex])
+            if (_revirtiendoSeleccion) return;
+            int indice = customHeaderBar1.SelectedIndex;
+            if (indice < 0 || indice >= customHeaderBar1.Items.Length) return;
+            string seccion = customHeaderBar1.Items[indice];
+            switch (seccion)
             {
                 case "Inicio":
                     if (frmDashboard == null || frmDashboard.IsDisposed)
@@ -184,8 +213,8 @@ namespace Staffly
                     }
                     MostrarFormulario(frmDashboard);
                     break;
-
                 case "Colaboradores":
+                    if (!AutorizarModulo("Ver colaboradores")) { RevertirSeleccion(); return; }
                     if (frmColaboradores == null || frmColaboradores.IsDisposed)
                     {
                         frmColaboradores = new FrmColaboradores();
@@ -193,8 +222,8 @@ namespace Staffly
                     }
                     MostrarFormulario(frmColaboradores);
                     break;
-
                 case "Usuarios":
+                    if (!AutorizarModulo("Gestionar usuarios")) { RevertirSeleccion(); return; }
                     if (frmUsuarios == null || frmUsuarios.IsDisposed)
                     {
                         frmUsuarios = new FrmUsuarios();
@@ -202,7 +231,14 @@ namespace Staffly
                     }
                     MostrarFormulario(frmUsuarios);
                     break;
+                case "Búsqueda":
+                case "Historial":
+                    // Los formularios de estos módulos aún no están conectados
+                    // al contenedor compartido. No marcar una sección vacía.
+                    RevertirSeleccion();
+                    return;
             }
+            _ultimaSeccion = seccion;
         }
 
         private void CustomHeaderBar1_UserMenuItemClick(object sender, HeaderMenuItemEventArgs e)
@@ -212,36 +248,20 @@ namespace Staffly
 
         private void CerrarSesion()
         {
-            DialogResult resultado = MessageBox.Show(
-                "¿Está seguro que desea cerrar sesión?",
-                "Confirmar salida",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-
-            if (resultado == DialogResult.Yes)
+            if (MessageBox.Show("¿Está seguro que desea cerrar sesión?", "Confirmar salida",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            ControllerLogin.CerrarSesion();
+            SesionLocal.Borrar();
+            ControllerReestablecerCredenciales.LimpiarEstado();
+            ControllerRecuperarContrasena.ReiniciarFlujo();
+            var frmLogin = new FrmLogin();
+            frmLogin.FormClosed += (s, e) =>
             {
-                // 1. Limpiar estado y borrar la sesión guardada
-                ControllerLogin.CerrarSesion();
-                SesionLocal.Borrar();
-                ControllerReestablecerCredenciales.LimpiarEstado();
-                ControllerRecuperarContrasena.ReiniciarFlujo();
-
-                // 2. Mostrar un login nuevo (no modal)
-                var frmLogin = new FrmLogin();
-
-                // Si el usuario cierra el login con la X sin haber iniciado sesión, se cierra la app
-                frmLogin.FormClosed += (s, e) =>
-                {
-                    if (ControllerLogin.IdUsuario == 0)
-                        Application.Exit();
-                };
-
-                frmLogin.Show();
-
-                // 3. Cerrar este contenedor sin terminar la aplicación
-                _cerrandoSesion = true;
-                this.Close();
-            }
+                if (ControllerLogin.IdUsuario == 0) Application.Exit();
+            };
+            frmLogin.Show();
+            _cerrandoSesion = true;
+            Close();
         }
     }
 }

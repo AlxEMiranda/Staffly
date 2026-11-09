@@ -10,132 +10,111 @@ namespace Staffly
         private DateTime fechaPermitirReenvio;
         private Timer timerVencimiento;
         private Timer timerReenvio;
+        private bool procesando;
 
         public FrmPin()
         {
             InitializeComponent();
-
-            // Mostrar el correo al que se envió el PIN
             label5.Text = ControllerRecuperarContrasena.CorreoUsuario;
-
-            // Asignar eventos TextChanged manualmente para navegación entre campos
             txtPin1.TextChanged += TxtPin1_TextChanged;
             txtPin2.TextChanged += TxtPin2_TextChanged;
             txtPin3.TextChanged += TxtPin3_TextChanged;
             txtPin4.TextChanged += TxtPin4_TextChanged;
             txtPin5.TextChanged += TxtPin5_TextChanged;
             txtPin6.TextChanged += TxtPin6_TextChanged;
-
-            // Asignar evento KeyPress manualmente (todos comparten el mismo)
-            txtPin1.KeyPress += TxtPin_KeyPress;
-            txtPin2.KeyPress += TxtPin_KeyPress;
-            txtPin3.KeyPress += TxtPin_KeyPress;
-            txtPin4.KeyPress += TxtPin_KeyPress;
-            txtPin5.KeyPress += TxtPin_KeyPress;
-            txtPin6.KeyPress += TxtPin_KeyPress;
-
-            // Inicializar temporizadores
+            foreach (var caja in new[] { txtPin1, txtPin2, txtPin3, txtPin4, txtPin5, txtPin6 })
+            {
+                caja.MaxLength = 1;
+                caja.KeyPress += TxtPin_KeyPress;
+            }
             timerVencimiento = new Timer { Interval = 1000 };
             timerVencimiento.Tick += TimerVencimiento_Tick;
-
             timerReenvio = new Timer { Interval = 1000 };
             timerReenvio.Tick += TimerReenvio_Tick;
-
-            // Iniciar conteos
-            fechaVencimientoPin = DateTime.Now.AddMinutes(3);
-            fechaPermitirReenvio = DateTime.Now.AddSeconds(60);
-
-            timerVencimiento.Start();
-            timerReenvio.Start();
-
-            txtPin1.Focus();
+            ReiniciarTemporizadores();
         }
 
-        // Valida el PIN ingresado concatenando los 6 dígitos
+        private void ReiniciarTemporizadores()
+        {
+            // Debe coincidir con el vencimiento real de 10 minutos en SQL Server.
+            fechaVencimientoPin = DateTime.Now.AddMinutes(10);
+            fechaPermitirReenvio = DateTime.Now.AddSeconds(60);
+            lblReenviar.Enabled = false;
+            timerVencimiento.Start();
+            timerReenvio.Start();
+        }
+
         private void VerificarPin()
         {
+            if (procesando) return;
             string pin = txtPin1.Text + txtPin2.Text + txtPin3.Text +
                          txtPin4.Text + txtPin5.Text + txtPin6.Text;
-
             if (pin.Length != 6)
             {
-                MessageBox.Show("Por favor, ingrese el PIN completo de 6 dígitos.",
-                                "PIN incompleto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Ingrese los 6 dígitos del PIN.", "PIN incompleto",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-
-            this.Cursor = Cursors.WaitCursor;
-
+            procesando = true;
+            Cursor = Cursors.WaitCursor;
             try
             {
-                // Llama al controlador (que delega al modelo autónomo)
-                bool pinValido = ControllerRecuperarContrasena.ValidarPin(pin);
-
-                if (pinValido)
+                int estado = ControllerRecuperarContrasena.EstadoRecuperacion(
+                    ControllerRecuperarContrasena.NombreUsuario);
+                if (estado != 0)
+                {
+                    MessageBox.Show("La cuenta no está habilitada para recuperar su contraseña. " +
+                        "Contacte al administrador.", "Cuenta no disponible",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                if (ControllerRecuperarContrasena.ValidarPin(pin))
                 {
                     timerVencimiento.Stop();
                     timerReenvio.Stop();
-
-                    MessageBox.Show("PIN verificado correctamente.",
-                                    "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                    var frmReestablecer = new FrmReestablecerCredenciales();
-                    frmReestablecer.Show();
-                    this.Close();
+                    MessageBox.Show("PIN verificado correctamente.", "Éxito",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    var frm = new FrmReestablecerCredenciales();
+                    frm.Show();
+                    Close();
                 }
                 else
                 {
-                    MessageBox.Show("PIN incorrecto o vencido. Intente nuevamente.",
-                                    "PIN inválido", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("PIN incorrecto, utilizado o vencido.", "PIN inválido",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     LimpiarCamposPin();
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            finally
-            {
-                this.Cursor = Cursors.Default;
-            }
+            finally { Cursor = Cursors.Default; procesando = false; }
         }
 
-        // Limpia todos los campos de PIN y enfoca el primero
         private void LimpiarCamposPin()
         {
-            txtPin1.Clear();
-            txtPin2.Clear();
-            txtPin3.Clear();
-            txtPin4.Clear();
-            txtPin5.Clear();
-            txtPin6.Clear();
+            txtPin1.Clear(); txtPin2.Clear(); txtPin3.Clear();
+            txtPin4.Clear(); txtPin5.Clear(); txtPin6.Clear();
             txtPin1.Focus();
         }
 
-        // Temporizador que muestra el tiempo restante para que venza el PIN
         private void TimerVencimiento_Tick(object sender, EventArgs e)
         {
-            var tiempoRestante = fechaVencimientoPin - DateTime.Now;
-
-            if (tiempoRestante.TotalSeconds <= 0)
+            TimeSpan restante = fechaVencimientoPin - DateTime.Now;
+            if (restante.TotalSeconds <= 0)
             {
                 timerVencimiento.Stop();
                 lblVencimiento.Text = "El PIN ha vencido";
-                MessageBox.Show("El PIN ha vencido. Solicite uno nuevo.",
-                                "PIN vencido", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-            else
-            {
-                lblVencimiento.Text = $"El pin vence en {tiempoRestante.Minutes:D2}:{tiempoRestante.Seconds:D2}";
-            }
+            else lblVencimiento.Text = string.Format("El PIN vence en {0:00}:{1:00}",
+                (int)restante.TotalMinutes, restante.Seconds);
         }
 
-        // Temporizador que controla cuándo se puede reenviar el PIN
         private void TimerReenvio_Tick(object sender, EventArgs e)
         {
-            var tiempoRestante = fechaPermitirReenvio - DateTime.Now;
-
-            if (tiempoRestante.TotalSeconds <= 0)
+            TimeSpan restante = fechaPermitirReenvio - DateTime.Now;
+            if (restante.TotalSeconds <= 0)
             {
                 timerReenvio.Stop();
                 lblReenviar.Text = "Reenviar PIN";
@@ -143,91 +122,64 @@ namespace Staffly
             }
             else
             {
-                lblReenviar.Text = $"Reenviar en {tiempoRestante.Minutes:D2}:{tiempoRestante.Seconds:D2}s";
+                lblReenviar.Text = string.Format("Reenviar en {0:00}:{1:00}s",
+                    (int)restante.TotalMinutes, restante.Seconds);
                 lblReenviar.Enabled = false;
             }
         }
 
-        // Reenvía el PIN al correo del usuario
         private void ReenviarPin()
         {
-            if (lblReenviar.Enabled)
+            if (!lblReenviar.Enabled || procesando) return;
+            string usuario = ControllerRecuperarContrasena.NombreUsuario;
+            if (ControllerRecuperarContrasena.EstadoRecuperacion(usuario) != 0)
             {
-                string correo = ControllerRecuperarContrasena.GenerarYEnviarPin(
-                    ControllerRecuperarContrasena.NombreUsuario);
-
-                if (correo != null)
-                {
-                    MessageBox.Show("Se ha reenviado el PIN a su correo.",
-                                    "PIN reenviado", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                    // Reiniciar temporizadores
-                    fechaVencimientoPin = DateTime.Now.AddMinutes(3);
-                    fechaPermitirReenvio = DateTime.Now.AddSeconds(60);
-                    timerVencimiento.Start();
-                    timerReenvio.Start();
-
-                    LimpiarCamposPin();
-                }
+                MessageBox.Show("La cuenta no permite recuperar contraseñas. Contacte al administrador.",
+                    "Cuenta no disponible", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
+            procesando = true;
+            try
+            {
+                string correo = ControllerRecuperarContrasena.GenerarYEnviarPin(usuario);
+                if (correo == null)
+                {
+                    MessageBox.Show("No se pudo reenviar el PIN.", "Error",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                MessageBox.Show("Se ha enviado un nuevo PIN.", "PIN reenviado",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ReiniciarTemporizadores();
+                LimpiarCamposPin();
+            }
+            finally { procesando = false; }
         }
 
-        // Eventos de botones y enlaces (Nombres exactos para el Diseñador)
         private void btnVerificarPin_Click(object sender, EventArgs e) => VerificarPin();
         private void lblReenviar_Click(object sender, EventArgs e) => ReenviarPin();
-
         private void lblVolverInicioSesion_Click(object sender, EventArgs e)
         {
-            timerVencimiento.Stop();
-            timerReenvio.Stop();
-            var frmLogin = new FrmLogin();
-            frmLogin.Show();
-            this.Close();
+            ControllerRecuperarContrasena.ReiniciarFlujo();
+            var frm = new FrmLogin(); frm.Show(); Close();
         }
-
-        // Validación de entrada: Solo números
-        private void txtPin1_KeyPress(object sender, KeyPressEventArgs e)
-        {
-            if (!char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar))
-                e.Handled = true;
-        }
-
-        // Evento compartido para todos los campos PIN
         private void TxtPin_KeyPress(object sender, KeyPressEventArgs e)
         {
-            if (!char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar))
-                e.Handled = true;
+            if (!char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar)) e.Handled = true;
         }
+        private void txtPin1_KeyPress(object sender, KeyPressEventArgs e) => TxtPin_KeyPress(sender, e);
+        private void TxtPin1_TextChanged(object sender, EventArgs e) { if (txtPin1.Text.Length == 1) txtPin2.Focus(); }
+        private void TxtPin2_TextChanged(object sender, EventArgs e) { if (txtPin2.Text.Length == 1) txtPin3.Focus(); }
+        private void TxtPin3_TextChanged(object sender, EventArgs e) { if (txtPin3.Text.Length == 1) txtPin4.Focus(); }
+        private void TxtPin4_TextChanged(object sender, EventArgs e) { if (txtPin4.Text.Length == 1) txtPin5.Focus(); }
+        private void TxtPin5_TextChanged(object sender, EventArgs e) { if (txtPin5.Text.Length == 1) txtPin6.Focus(); }
+        private void TxtPin6_TextChanged(object sender, EventArgs e) { if (txtPin6.Text.Length == 1) VerificarPin(); }
 
-        // Eventos de navegación automática entre campos
-        private void TxtPin1_TextChanged(object sender, EventArgs e)
+        protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            if (txtPin1.Text.Length == 1) txtPin2.Focus();
-        }
-
-        private void TxtPin2_TextChanged(object sender, EventArgs e)
-        {
-            if (txtPin2.Text.Length == 1) txtPin3.Focus();
-        }
-
-        private void TxtPin3_TextChanged(object sender, EventArgs e)
-        {
-            if (txtPin3.Text.Length == 1) txtPin4.Focus();
-        }
-
-        private void TxtPin4_TextChanged(object sender, EventArgs e)
-        {
-            if (txtPin4.Text.Length == 1) txtPin5.Focus();
-        }
-
-        private void TxtPin5_TextChanged(object sender, EventArgs e)
-        {
-            if (txtPin5.Text.Length == 1) txtPin6.Focus();
-        }
-
-        private void TxtPin6_TextChanged(object sender, EventArgs e)
-        {
-            if (txtPin6.Text.Length == 1) VerificarPin();
+            timerVencimiento.Stop(); timerReenvio.Stop();
+            timerVencimiento.Dispose(); timerReenvio.Dispose();
+            base.OnFormClosed(e);
         }
     }
 }
