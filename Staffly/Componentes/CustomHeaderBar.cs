@@ -61,7 +61,7 @@ namespace Staffly.Componentes
         private string userRole = "Administrador";
         private string userInitials = string.Empty;
         private string settingsText = "Configuración";
-        private string[] items = { "Inicio", "Colaboradores", "Búsqueda", "Usuarios", "Historial" };
+        private string[] items = { "Inicio", "Colaboradores", "Usuarios", "Historial" };
         private string[] userMenuItems = new string[0];
         private int selectedIndex = 0;
 

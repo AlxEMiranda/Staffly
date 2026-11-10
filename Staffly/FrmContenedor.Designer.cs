@@ -28,100 +28,104 @@
         /// </summary>
         private void InitializeComponent()
         {
-            this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
-            this.customTitleBar1 = new Staffly.Componentes.CustomTitleBar();
-            this.customHeaderBar1 = new Staffly.Componentes.CustomHeaderBar();
-            this.panelContenido = new System.Windows.Forms.Panel();
-            this.tableLayoutPanel1.SuspendLayout();
-            this.SuspendLayout();
+            tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
+            customTitleBar1 = new Staffly.Componentes.CustomTitleBar();
+            customHeaderBar1 = new Staffly.Componentes.CustomHeaderBar();
+            panelContenido = new System.Windows.Forms.Panel();
+            tableLayoutPanel1.SuspendLayout();
+            SuspendLayout();
             // 
             // tableLayoutPanel1
             // 
-            this.tableLayoutPanel1.ColumnCount = 1;
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel1.Controls.Add(this.customTitleBar1, 0, 0);
-            this.tableLayoutPanel1.Controls.Add(this.customHeaderBar1, 0, 1);
-            this.tableLayoutPanel1.Controls.Add(this.panelContenido, 0, 2);
-            this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tableLayoutPanel1.Location = new System.Drawing.Point(0, 0);
-            this.tableLayoutPanel1.Name = "tableLayoutPanel1";
-            this.tableLayoutPanel1.RowCount = 3;
-            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
-            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 70F));
-            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tableLayoutPanel1.Size = new System.Drawing.Size(1280, 705);
-            this.tableLayoutPanel1.TabIndex = 0;
+            tableLayoutPanel1.ColumnCount = 1;
+            tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            tableLayoutPanel1.Controls.Add(customTitleBar1, 0, 0);
+            tableLayoutPanel1.Controls.Add(customHeaderBar1, 0, 1);
+            tableLayoutPanel1.Controls.Add(panelContenido, 0, 2);
+            tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
+            tableLayoutPanel1.Location = new System.Drawing.Point(0, 0);
+            tableLayoutPanel1.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            tableLayoutPanel1.Name = "tableLayoutPanel1";
+            tableLayoutPanel1.RowCount = 3;
+            tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 35F));
+            tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 81F));
+            tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            tableLayoutPanel1.Size = new System.Drawing.Size(1380, 788);
+            tableLayoutPanel1.TabIndex = 0;
             // 
             // customTitleBar1
             // 
-            this.customTitleBar1.BackColor = System.Drawing.Color.WhiteSmoke;
-            this.customTitleBar1.ButtonHoverColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(230)))), ((int)(((byte)(218)))));
-            this.customTitleBar1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.customTitleBar1.DotColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(158)))), ((int)(((byte)(27)))));
-            this.customTitleBar1.FormRadius = 15;
-            this.customTitleBar1.Location = new System.Drawing.Point(0, 0);
-            this.customTitleBar1.Margin = new System.Windows.Forms.Padding(0);
-            this.customTitleBar1.Name = "customTitleBar1";
-            this.customTitleBar1.ShowCloseButton = true;
-            this.customTitleBar1.ShowMaximizeButton = true;
-            this.customTitleBar1.ShowMinimizeButton = true;
-            this.customTitleBar1.Size = new System.Drawing.Size(1280, 30);
-            this.customTitleBar1.TabIndex = 0;
+            customTitleBar1.BackColor = System.Drawing.Color.WhiteSmoke;
+            customTitleBar1.ButtonHoverColor = System.Drawing.Color.FromArgb(235, 230, 218);
+            customTitleBar1.Dock = System.Windows.Forms.DockStyle.Fill;
+            customTitleBar1.DotColor = System.Drawing.Color.FromArgb(245, 158, 27);
+            customTitleBar1.FormRadius = 15;
+            customTitleBar1.Location = new System.Drawing.Point(0, 0);
+            customTitleBar1.Margin = new System.Windows.Forms.Padding(0);
+            customTitleBar1.Name = "customTitleBar1";
+            customTitleBar1.ShowCloseButton = true;
+            customTitleBar1.ShowMaximizeButton = true;
+            customTitleBar1.ShowMinimizeButton = true;
+            customTitleBar1.Size = new System.Drawing.Size(1380, 35);
+            customTitleBar1.TabIndex = 0;
             // 
             // customHeaderBar1
             // 
-            this.customHeaderBar1.AvatarColor = System.Drawing.Color.FromArgb(((int)(((byte)(38)))), ((int)(((byte)(40)))), ((int)(((byte)(43)))));
-            this.customHeaderBar1.AvatarTextColor = System.Drawing.Color.FromArgb(((int)(((byte)(251)))), ((int)(((byte)(201)))), ((int)(((byte)(74)))));
-            this.customHeaderBar1.BackColor = System.Drawing.Color.White;
-            this.customHeaderBar1.BadgeColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(158)))), ((int)(((byte)(27)))));
-            this.customHeaderBar1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.customHeaderBar1.HoverColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(241)))), ((int)(((byte)(230)))));
-            this.customHeaderBar1.Items = new string[] {
-        "Inicio",
-        "Colaboradores",
-        "Búsqueda",
-        "Usuarios",
-        "Historial"};
-            this.customHeaderBar1.Location = new System.Drawing.Point(0, 30);
-            this.customHeaderBar1.Margin = new System.Windows.Forms.Padding(0);
-            this.customHeaderBar1.Name = "customHeaderBar1";
-            this.customHeaderBar1.NavBarBorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(233)))), ((int)(((byte)(228)))), ((int)(((byte)(214)))));
-            this.customHeaderBar1.NavBarFillColor = System.Drawing.Color.White;
-            this.customHeaderBar1.NavButtonColor = System.Drawing.Color.Transparent;
-            this.customHeaderBar1.NavHoverColor = System.Drawing.Color.FromArgb(((int)(((byte)(245)))), ((int)(((byte)(241)))), ((int)(((byte)(230)))));
-            this.customHeaderBar1.NavTextColor = System.Drawing.Color.FromArgb(((int)(((byte)(38)))), ((int)(((byte)(40)))), ((int)(((byte)(43)))));
-            this.customHeaderBar1.PillBorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(233)))), ((int)(((byte)(228)))), ((int)(((byte)(214)))));
-            this.customHeaderBar1.PillFillColor = System.Drawing.Color.White;
-            this.customHeaderBar1.SelectedFillColor = System.Drawing.Color.FromArgb(((int)(((byte)(38)))), ((int)(((byte)(40)))), ((int)(((byte)(43)))));
-            this.customHeaderBar1.SelectedTextColor = System.Drawing.Color.White;
-            this.customHeaderBar1.SidePadding = 15;
-            this.customHeaderBar1.Size = new System.Drawing.Size(1280, 70);
-            this.customHeaderBar1.SubTextColor = System.Drawing.Color.FromArgb(((int)(((byte)(107)))), ((int)(((byte)(111)))), ((int)(((byte)(118)))));
-            this.customHeaderBar1.TabIndex = 1;
-            this.customHeaderBar1.TextColor = System.Drawing.Color.FromArgb(((int)(((byte)(38)))), ((int)(((byte)(40)))), ((int)(((byte)(43)))));
+            customHeaderBar1.AvatarColor = System.Drawing.Color.FromArgb(38, 40, 43);
+            customHeaderBar1.AvatarTextColor = System.Drawing.Color.FromArgb(251, 201, 74);
+            customHeaderBar1.BackColor = System.Drawing.Color.White;
+            customHeaderBar1.BadgeColor = System.Drawing.Color.FromArgb(245, 158, 27);
+            customHeaderBar1.Dock = System.Windows.Forms.DockStyle.Fill;
+            customHeaderBar1.HoverColor = System.Drawing.Color.FromArgb(245, 241, 230);
+            customHeaderBar1.Items = new string[]
+    {
+    "Inicio",
+    "Colaboradores",
+    "Búsqueda",
+    "Usuarios",
+    "Historial"
+    };
+            customHeaderBar1.Location = new System.Drawing.Point(0, 35);
+            customHeaderBar1.Margin = new System.Windows.Forms.Padding(0);
+            customHeaderBar1.Name = "customHeaderBar1";
+            customHeaderBar1.NavBarBorderColor = System.Drawing.Color.FromArgb(233, 228, 214);
+            customHeaderBar1.NavBarFillColor = System.Drawing.Color.White;
+            customHeaderBar1.NavButtonColor = System.Drawing.Color.Transparent;
+            customHeaderBar1.NavHoverColor = System.Drawing.Color.FromArgb(245, 241, 230);
+            customHeaderBar1.NavTextColor = System.Drawing.Color.FromArgb(38, 40, 43);
+            customHeaderBar1.PillBorderColor = System.Drawing.Color.FromArgb(233, 228, 214);
+            customHeaderBar1.PillFillColor = System.Drawing.Color.White;
+            customHeaderBar1.SelectedFillColor = System.Drawing.Color.FromArgb(38, 40, 43);
+            customHeaderBar1.SelectedTextColor = System.Drawing.Color.White;
+            customHeaderBar1.SidePadding = 15;
+            customHeaderBar1.Size = new System.Drawing.Size(1380, 81);
+            customHeaderBar1.SubTextColor = System.Drawing.Color.FromArgb(107, 111, 118);
+            customHeaderBar1.TabIndex = 1;
+            customHeaderBar1.TextColor = System.Drawing.Color.FromArgb(38, 40, 43);
             // 
             // panelContenido
             // 
-            this.panelContenido.BackColor = System.Drawing.Color.White;
-            this.panelContenido.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panelContenido.Location = new System.Drawing.Point(0, 100);
-            this.panelContenido.Margin = new System.Windows.Forms.Padding(0);
-            this.panelContenido.Name = "panelContenido";
-            this.panelContenido.Size = new System.Drawing.Size(1280, 605);
-            this.panelContenido.TabIndex = 2;
+            panelContenido.BackColor = System.Drawing.Color.White;
+            panelContenido.Dock = System.Windows.Forms.DockStyle.Fill;
+            panelContenido.Location = new System.Drawing.Point(0, 116);
+            panelContenido.Margin = new System.Windows.Forms.Padding(0);
+            panelContenido.Name = "panelContenido";
+            panelContenido.Size = new System.Drawing.Size(1380, 672);
+            panelContenido.TabIndex = 2;
             // 
             // FrmContenedor
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1280, 705);
-            this.Controls.Add(this.tableLayoutPanel1);
-            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
-            this.Name = "FrmContenedor";
-            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "Form1";
-            this.tableLayoutPanel1.ResumeLayout(false);
-            this.ResumeLayout(false);
+            AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
+            AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            ClientSize = new System.Drawing.Size(1380, 788);
+            Controls.Add(tableLayoutPanel1);
+            FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
+            Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
+            Name = "FrmContenedor";
+            StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            Text = "Form1";
+            tableLayoutPanel1.ResumeLayout(false);
+            ResumeLayout(false);
 
         }
 

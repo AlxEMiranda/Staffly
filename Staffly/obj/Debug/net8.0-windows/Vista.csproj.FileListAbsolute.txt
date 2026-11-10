@@ -100,3 +100,7 @@ C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmCambiarContrasenaUsuario.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmSeleccionarColaborador.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmBloqueoTemporal.resources
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmAutorizarEstadoColaborador.resources
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmNotificaciones.resources
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmHistorial.resources
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmDetalleActividad.resources

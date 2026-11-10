@@ -78,14 +78,15 @@ namespace Staffly
             ToggleEstado(btnActivo, btnInactivo, 1);
 
             // Al registrar, el estado siempre es Activo. Solo se puede cambiar al actualizar.
-            btnInactivo.Enabled = modoEdicion == 1;
+            btnInactivo.Enabled = false;
+            btnActivo.Enabled = false;
 
             if (modoEdicion == 0)
                 AgregarExperienciaActualAutomatica();
 
             if (modoEdicion == 1)
             {
-                btnGuardar.Text = "Actualizar colaborador";
+                btnGuardar.Text = "✓ Actualizar colaborador";
                 this.Text = "Actualizar colaborador";
             }
         }
@@ -189,10 +190,13 @@ namespace Staffly
                 ? Convert.ToInt32(row["id_estado_colaborador"])
                 : 1;
 
+            estadoSeleccionado = estado;
             ToggleEstado(
                 estado == 1 ? btnActivo : btnInactivo,
                 estado == 1 ? btnInactivo : btnActivo,
                 estado);
+            btnActivo.Enabled = false;
+            btnInactivo.Enabled = false;
 
             if (row.Table.Columns.Contains("fecha_ingreso") && row["fecha_ingreso"] != DBNull.Value)
                 anioIngresoActual = Convert.ToDateTime(row["fecha_ingreso"]).Year;
@@ -613,15 +617,6 @@ namespace Staffly
 
         private void ConfigurarBotonesToggle()
         {
-            btnActivo.Click += (s, e) =>
-                ToggleEstado(btnActivo, btnInactivo, 1);
-
-            btnInactivo.Click += (s, e) =>
-            {
-                if (modoEdicion == 1)
-                    ToggleEstado(btnInactivo, btnActivo, 2);
-            };
-
             btnBasico.Click += (s, e) =>
                 ToggleDominio(btnBasico, 1);
 
@@ -684,7 +679,7 @@ namespace Staffly
 
         // Agregar elementos a las listas
 
-        private void BtnAgregarFormacion_Click(object s, EventArgs e)
+        private void btnAgregarFormacion_Click(object s, EventArgs e)
         {
             string institucion = Normalizar(txtInstitucion.Text);
             string titulo = Normalizar(txtTituloAcademico.Text);
@@ -728,7 +723,7 @@ namespace Staffly
         }
 
 
-        private void BtnAgregarExperiencia_Click(object s, EventArgs e)
+        private void btnAgregarExperiencia_Click(object s, EventArgs e)
         {
             string cargo = Normalizar(txtCargo.Text);
             string empresa = Normalizar(txtEntidad.Text);
@@ -774,7 +769,7 @@ namespace Staffly
         }
 
 
-        private void BtnAgregarHabilidad_Click(object s, EventArgs e)
+        private void btnAgregarHabilidad_Click(object s, EventArgs e)
         {
             string hab = Normalizar(txtHabilidad.Text);
             if (!TextoDescriptivoValido(hab, 2, 100))
@@ -789,7 +784,7 @@ namespace Staffly
         }
 
 
-        private void BtnAgregarCompetencia_Click(object s, EventArgs e)
+        private void btnAgregarCompetencia_Click(object s, EventArgs e)
         {
             string nombre = Normalizar(txtCompetencia.Text);
             if (!TextoDescriptivoValido(nombre, 2, 100))
@@ -805,7 +800,7 @@ namespace Staffly
         }
 
 
-        private void BtnAgregarReferencia_Click(object s, EventArgs e)
+        private void btnAgregarReferencia_Click(object s, EventArgs e)
         {
             string nombre = Normalizar(txtNombreRef.Text);
             string telefono = (txtTelefonoRef.Text ?? "").Trim();
@@ -1240,7 +1235,7 @@ namespace Staffly
             }
         }
 
-        private void BtnSubirFoto_Click(
+        private void btnSubirFoto_Click(
             object s,
             EventArgs e)
         {
@@ -1340,175 +1335,87 @@ namespace Staffly
             return true;
         }
 
-        private void BtnGuardar_Click(
-            object sender,
-            EventArgs e)
+        private void btnGuardar_Click(object sender, EventArgs e)
         {
-            if (!ValidarPrincipal() || !ValidarListasObligatorias() || !ValidarListas()) return;
+            if (!ValidarPrincipal() || !ValidarListasObligatorias() || !ValidarListas())
+                return;
 
-            int idUser = ControllerLogin.IdUsuario;
-
-            if (idUser <= 0)
+            int idUsuario = ControllerLogin.IdUsuario;
+            if (idUsuario <= 0)
             {
-                MessageBox.Show("Sesión inválida.");
+                MessageBox.Show("La sesión no es válida.", "Acceso denegado",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             try
             {
-                ControllerColaboradores.Nombre =
-                    txtNombre.Text.Trim();
+                var formaciones = new DataTable();
+                formaciones.Columns.Add("Institucion", typeof(string));
+                formaciones.Columns.Add("Titulo", typeof(string));
+                formaciones.Columns.Add("Inicio", typeof(int));
+                formaciones.Columns.Add("Fin", typeof(int));
+                formaciones.Columns.Add("Departamento", typeof(int));
+                foreach (dynamic f in listaFormaciones)
+                    formaciones.Rows.Add(f.Institucion, f.Titulo, f.AnioInicio,
+                        f.AnioFin, f.IdDepto == null ? (object)DBNull.Value : (object)f.IdDepto);
 
-                ControllerColaboradores.Telefono =
-                    txtTelefono.Text.Trim();
+                var experiencias = new DataTable();
+                experiencias.Columns.Add("Cargo", typeof(string));
+                experiencias.Columns.Add("Entidad", typeof(string));
+                experiencias.Columns.Add("Inicio", typeof(int));
+                experiencias.Columns.Add("Fin", typeof(int));
+                foreach (dynamic x in listaExperiencias)
+                    experiencias.Rows.Add(x.Cargo, x.Entidad, x.AnioInicio,
+                        x.AnioFin == null ? (object)DBNull.Value : (object)x.AnioFin);
 
-                ControllerColaboradores.Correo =
-                    txtEmail.Text.Trim();
+                var habilidades = new DataTable();
+                habilidades.Columns.Add("Nombre", typeof(string));
+                foreach (string h in listaHabilidades)
+                    habilidades.Rows.Add(h);
 
-                ControllerColaboradores.DUI =
-                    txtDui.Text.Trim();
+                var competencias = new DataTable();
+                competencias.Columns.Add("Nombre", typeof(string));
+                competencias.Columns.Add("Dominio", typeof(int));
+                foreach (dynamic c in listaCompetencias)
+                    competencias.Rows.Add(c.Nombre, c.IdDominio);
 
-                ControllerColaboradores.Objetivo =
-                    txtObjetivo.Text.Trim();
+                var referencias = new DataTable();
+                referencias.Columns.Add("Nombre", typeof(string));
+                referencias.Columns.Add("Telefono", typeof(string));
+                referencias.Columns.Add("Tipo", typeof(int));
+                foreach (dynamic r in listaReferencias)
+                    referencias.Rows.Add(r.Nombre, r.Telefono, r.IdTipoRef);
 
-                ControllerColaboradores.Foto =
-                    fotoBytes;
+                int idGuardado = ControllerColaboradores.GuardarExpediente(
+                    modoEdicion == 1,
+                    idColaboradorActual,
+                    txtNombre.Text.Trim(),
+                    txtTelefono.Text.Trim(),
+                    txtEmail.Text.Trim(),
+                    txtDui.Text.Trim(),
+                    Convert.ToInt32(cboCargo.SelectedValue),
+                    txtObjetivo.Text.Trim(),
+                    fotoBytes,
+                    Convert.ToInt32(cboDepartamento.SelectedValue),
+                    idUsuario,
+                    formaciones, experiencias, habilidades, competencias, referencias);
 
-                ControllerColaboradores.IdDepartamento =
-                    Convert.ToInt32(cboDepartamento.SelectedValue);
+                if (idGuardado <= 0)
+                    throw new InvalidOperationException("No se pudo guardar el expediente.");
 
-                ControllerColaboradores.IdCargo =
-                    Convert.ToInt32(cboCargo.SelectedValue);
-
-                ControllerColaboradores.IdEstadoColaborador =
-                    estadoSeleccionado;
-
-                ControllerColaboradores.IdUsuarioRegistro =
-                    idUser;
-
-                int resultado;
-
-                if (modoEdicion == 1)
-                {
-                    bool actualizado =
-                        ControllerColaboradores.ActualizarColaborador(
-                            idColaboradorActual);
-
-                    if (!actualizado)
-                        throw new Exception(
-                            "No se pudo actualizar.");
-
-                    ControllerColaboradores.EliminarListasColaborador(
-                        idColaboradorActual);
-
-                    resultado = idColaboradorActual;
-                }
-                else
-                {
-                    resultado =
-                        ControllerColaboradores.RegistrarColaboradorPrincipal();
-                }
-
-                if (resultado > 0)
-                {
-                    bool ok = GuardarListas(resultado);
-
-                    if (ok)
-                    {
-                        string msg = modoEdicion == 1
-                            ? "Actualizado exitosamente"
-                            : "Registrado exitosamente";
-
-                        MessageBox.Show(
-                            msg,
-                            "Éxito",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Information);
-
-                        // Refrescar la tabla del formulario padre
-                        if (formularioPadre != null)
-                            formularioPadre.RefrescarTabla();
-
-                        // Ocultar el formulario en lugar de cerrarlo
-                        this.Hide();
-                    }
-                    else
-                    {
-                        MessageBox.Show(
-                            "Error en listas secundarias.",
-                            "Advertencia");
-                    }
-                }
-                else
-                {
-                    MessageBox.Show(
-                        "Error al guardar principal.",
-                        "Error");
-                }
+                MessageBox.Show(modoEdicion == 1
+                        ? "Colaborador actualizado y registrado en el historial."
+                        : "Colaborador registrado en el historial correctamente.",
+                    "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                formularioPadre?.RefrescarTabla();
+                Hide();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    $"Error: {ex.Message}",
-                    "Error");
+                MessageBox.Show("No se guardaron los cambios.\n\n" + ex.Message,
+                    "Operación cancelada", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-        }
-
-        private bool GuardarListas(int idColaborador)
-        {
-            bool ok = true;
-
-            foreach (dynamic f in listaFormaciones)
-            {
-                if (!ControllerColaboradores.InsertarFormacion(
-                    idColaborador,
-                    f.Institucion,
-                    f.Titulo,
-                    f.AnioInicio,
-                    f.AnioFin,
-                    f.IdDepto))
-                    ok = false;
-            }
-
-            foreach (dynamic e in listaExperiencias)
-            {
-                if (!ControllerColaboradores.InsertarExperiencia(
-                    idColaborador,
-                    e.Cargo,
-                    e.Entidad,
-                    e.AnioInicio,
-                    (int?)e.AnioFin))
-                    ok = false;
-            }
-
-            foreach (string h in listaHabilidades)
-            {
-                if (!ControllerColaboradores.ProcesarHabilidad(
-                    idColaborador,
-                    h))
-                    ok = false;
-            }
-
-            foreach (dynamic c in listaCompetencias)
-            {
-                if (!ControllerColaboradores.ProcesarCompetencia(
-                    idColaborador,
-                    c.Nombre,
-                    c.IdDominio))
-                    ok = false;
-            }
-
-            foreach (dynamic r in listaReferencias)
-            {
-                if (!ControllerColaboradores.InsertarReferencia(
-                    idColaborador,
-                    r.Nombre,
-                    r.Telefono,
-                    r.IdTipoRef))
-                    ok = false;
-            }
-
-            return ok;
         }
 
         private void LimpiarTodo()
@@ -1524,21 +1431,11 @@ namespace Staffly
             ActualizarBadges();
         }
 
-        private void BtnCancelar_Click(
+        private void btnCancelar_Click(
             object s,
             EventArgs e)
         {
             this.Hide();
         }
-        // Estos eventos mantienen la conexión con el diseñador de Windows Forms.
-        private void btnAgregarFormacion_Click(object sender, EventArgs e) => BtnAgregarFormacion_Click(sender, e);
-        private void btnAgregarExperiencia_Click(object sender, EventArgs e) => BtnAgregarExperiencia_Click(sender, e);
-        private void btnAgregarHabilidad_Click(object sender, EventArgs e) => BtnAgregarHabilidad_Click(sender, e);
-        private void btnAgregarCompetencia_Click(object sender, EventArgs e) => BtnAgregarCompetencia_Click(sender, e);
-        private void btnAgregarReferencia_Click(object sender, EventArgs e) => BtnAgregarReferencia_Click(sender, e);
-        private void btnSubirFoto_Click(object sender, EventArgs e) => BtnSubirFoto_Click(sender, e);
-        private void btnGuardar_Click(object sender, EventArgs e) => BtnGuardar_Click(sender, e);
-        private void btnCancelar_Click(object sender, EventArgs e) => BtnCancelar_Click(sender, e);
-
     }
 }

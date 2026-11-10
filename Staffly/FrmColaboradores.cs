@@ -351,43 +351,104 @@ namespace Staffly
             frmEditar.Show();
         }
 
-        // BOTÓN ELIMINAR
+        private static string SolicitarContrasenaAdministrador()
+        {
+            using (var dialogo = new Form())
+            using (var etiqueta = new Label())
+            using (var clave = new TextBox())
+            using (var aceptar = new Button())
+            using (var cancelar = new Button())
+            {
+                dialogo.Text = "Confirmación del administrador";
+                dialogo.StartPosition = FormStartPosition.CenterParent;
+                dialogo.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dialogo.MaximizeBox = false;
+                dialogo.MinimizeBox = false;
+                dialogo.ClientSize = new Size(410, 150);
+                etiqueta.Text = "Ingrese su contraseña para eliminar definitivamente:";
+                etiqueta.SetBounds(20, 18, 370, 25);
+                clave.SetBounds(20, 48, 370, 26);
+                clave.UseSystemPasswordChar = true;
+                aceptar.Text = "Confirmar";
+                aceptar.DialogResult = DialogResult.OK;
+                aceptar.SetBounds(208, 99, 88, 30);
+                cancelar.Text = "Cancelar";
+                cancelar.DialogResult = DialogResult.Cancel;
+                cancelar.SetBounds(302, 99, 88, 30);
+                dialogo.Controls.AddRange(new Control[] { etiqueta, clave, aceptar, cancelar });
+                dialogo.AcceptButton = aceptar;
+                dialogo.CancelButton = cancelar;
+                return dialogo.ShowDialog() == DialogResult.OK ? clave.Text : null;
+            }
+        }
+
+        // BOTÓN ELIMINAR: primera vez baja, segunda vez eliminación definitiva.
         private void btnEliminar_Click(object sender, EventArgs e)
         {
             if (!AutorizarAccion("Dar de baja colaboradores")) return;
-
             if (idColaboradorSeleccionado <= 0)
             {
-                MessageBox.Show(
-                    "Seleccione un colaborador.",
-                    "Advertencia");
-
+                MessageBox.Show("Seleccione un colaborador.", "Advertencia");
                 return;
             }
 
-            string nombre =
-                dgvColaboradores.CurrentRow?.Cells[1]
-                    .Value?.ToString() ?? "Desconocido";
-
-            DialogResult respuesta = MessageBox.Show(
-                $"¿Eliminar a '{nombre}'?",
-                "Confirmar",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-
-            if (respuesta == DialogResult.Yes)
+            int id = idColaboradorSeleccionado;
+            string nombre = dgvColaboradores.CurrentRow?.Cells[1].Value?.ToString() ?? "Colaborador";
+            try
             {
-                if (ControllerColaboradores.EliminarColaborador(
-                    idColaboradorSeleccionado))
+                int estado = ControllerColaboradores.ObtenerEstadoColaborador(id);
+                if (estado == 1)
                 {
-                    MessageBox.Show(
-                        "Eliminado exitosamente.",
-                        "Éxito");
+                    if (MessageBox.Show(
+                        $"¿Dar de baja a '{nombre}'?\n\n" +
+                        "Si tiene una cuenta de usuario, quedará inactiva y se cerrarán sus sesiones registradas.",
+                        "Confirmar baja", MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
+                        != DialogResult.Yes) return;
 
-                    RefrescarTabla();
+                    using (var autorizar = new FrmAutorizarEstadoColaborador(nombre, false))
+                    {
+                        if (autorizar.ShowDialog(this) != DialogResult.OK) return;
+                        if (!ControllerColaboradores.DarDeBajaColaborador(id,
+                            ControllerLogin.IdUsuario, autorizar.ClaveAdministrador))
+                            throw new InvalidOperationException("No fue posible dar de baja al colaborador.");
+                    }
 
-                    idColaboradorSeleccionado = 0;
+                    MessageBox.Show("Colaborador dado de baja correctamente.", "Éxito");
                 }
+                else if (estado == 2)
+                {
+                    if (ControllerLogin.IdRol != 1 ||
+                        !ControllerPermisos.TengoPermiso("Dar de baja colaboradores"))
+                    {
+                        MessageBox.Show("Solo un administrador puede eliminar definitivamente.",
+                            "Acceso denegado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    if (MessageBox.Show(
+                        $"¿Eliminar DEFINITIVAMENTE a '{nombre}'?\n\n" +
+                        "Esta acción es irreversible y solo se permitirá si no afecta el historial.",
+                        "Eliminación definitiva", MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
+                        != DialogResult.Yes) return;
+
+                    string contrasena = SolicitarContrasenaAdministrador();
+                    if (contrasena == null) return;
+                    if (!ControllerColaboradores.EliminarColaboradorDefinitivamente(id, ControllerLogin.IdUsuario, contrasena))
+                        throw new InvalidOperationException("No fue posible eliminar el colaborador.");
+
+                    MessageBox.Show("Colaborador eliminado definitivamente.", "Éxito");
+                }
+                else
+                {
+                    MessageBox.Show("El colaborador ya no existe.", "Aviso");
+                    return;
+                }
+                RefrescarTabla();
+                idColaboradorSeleccionado = 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "No se completó la operación",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 

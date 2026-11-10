@@ -59,9 +59,11 @@ namespace Modelo
                         {
                             // La fila se bloquea hasta terminar la validación, evitando carreras entre intentos.
                             using (var cmd = new SqlCommand(@"SELECT id_usuario, nombre_usuario, clave, id_rol,
-                                id_estado_usuario, debe_cambiar_clave, intentos_fallidos, bloqueado_hasta, bloqueos_temporales
-                                FROM usuarios WITH (UPDLOCK, HOLDLOCK)
-                                WHERE nombre_usuario = @nombre", conexion, transaccion))
+                                u.id_estado_usuario, u.debe_cambiar_clave, u.intentos_fallidos, u.bloqueado_hasta,
+                                CASE WHEN u.id_colaborador IS NULL OR c.id_estado_colaborador=1 THEN 1 ELSE 0 END AS laboral_activo
+                                FROM usuarios u WITH (UPDLOCK, HOLDLOCK)
+                                LEFT JOIN colaboradores c ON c.id_colaborador=u.id_colaborador
+                                WHERE u.nombre_usuario = @nombre", conexion, transaccion))
                             {
                                 cmd.Parameters.AddWithValue("@nombre", nombreUsuario.Trim());
                                 using (var reader = cmd.ExecuteReader())
@@ -75,17 +77,18 @@ namespace Modelo
                                     {
                                         int id = Convert.ToInt32(reader["id_usuario"]);
                                         int estado = Convert.ToInt32(reader["id_estado_usuario"]);
+                                        bool laboralActivo = Convert.ToInt32(reader["laboral_activo"]) == 1;
                                         int rol = Convert.ToInt32(reader["id_rol"]);
                                         bool cambiar = Convert.ToInt32(reader["debe_cambiar_clave"]) == 1;
                                         int intentos = reader["intentos_fallidos"] == DBNull.Value ? 0 : Convert.ToInt32(reader["intentos_fallidos"]);
-                                        int bloqueosPrevios = reader["bloqueos_temporales"] == DBNull.Value ? 0 : Convert.ToInt32(reader["bloqueos_temporales"]);
                                         DateTime? hasta = reader["bloqueado_hasta"] == DBNull.Value
                                             ? (DateTime?)null : Convert.ToDateTime(reader["bloqueado_hasta"]);
                                         string hashGuardado = Convert.ToString(reader["clave"]);
                                         string nombreGuardado = Convert.ToString(reader["nombre_usuario"]);
                                         reader.Close();
 
-                                        if (estado == 2) resultado.CodigoError = -2;
+                                        if (!laboralActivo) resultado.CodigoError = -2;
+                                        else if (estado == 2) resultado.CodigoError = -2;
                                         else if (estado == 3) resultado.CodigoError = -5;
                                         else if (estado != 1) resultado.CodigoError = -2;
                                         else if (hasta.HasValue && hasta.Value > DateTime.Now)
@@ -116,29 +119,17 @@ namespace Modelo
                                             else
                                             {
                                                 intentos++;
-                                                // Primer grupo de 5 fallos: bloqueo temporal.
-                                                // Segundo grupo de 5 fallos: bloqueo administrativo.
-                                                bool alcanzoLimite = intentos >= 5;
-                                                bool bloqueoDefinitivo = alcanzoLimite && bloqueosPrevios >= 1;
                                                 using (var update = new SqlCommand(@"UPDATE usuarios SET
-                                                    intentos_fallidos=@intentos,
-                                                    bloqueado_hasta=CASE WHEN @definitivo=1 THEN NULL
-                                                        WHEN @limite=1 THEN DATEADD(MINUTE, 15, GETDATE())
-                                                        ELSE NULL END,
-                                                    bloqueos_temporales=CASE WHEN @limite=1 AND @definitivo=0
-                                                        THEN bloqueos_temporales+1 ELSE bloqueos_temporales END,
-                                                    id_estado_usuario=CASE WHEN @definitivo=1 THEN 3
-                                                        ELSE id_estado_usuario END
+                                                    intentos_fallidos=@intentos, bloqueado_hasta=@hasta
                                                     WHERE id_usuario=@id", conexion, transaccion))
                                                 {
                                                     update.Parameters.AddWithValue("@id", id);
                                                     update.Parameters.AddWithValue("@intentos", intentos);
-                                                    update.Parameters.AddWithValue("@limite", alcanzoLimite ? 1 : 0);
-                                                    update.Parameters.AddWithValue("@definitivo", bloqueoDefinitivo ? 1 : 0);
+                                                    update.Parameters.AddWithValue("@hasta", intentos >= 5
+                                                        ? (object)DateTime.Now.AddMinutes(15) : DBNull.Value);
                                                     update.ExecuteNonQuery();
                                                 }
-                                                resultado.CodigoError = bloqueoDefinitivo ? -5
-                                                    : alcanzoLimite ? -3 : -1;
+                                                resultado.CodigoError = intentos >= 5 ? -3 : -1;
                                             }
                                         }
                                     }
@@ -285,9 +276,10 @@ namespace Modelo
             try
             {
                 string query = @"SELECT id_usuario, nombre_usuario, id_rol, id_estado_usuario,
-                                debe_cambiar_clave, bloqueado_hasta
-                         FROM usuarios
-                         WHERE id_usuario = @IdUsuario";
+                                u.debe_cambiar_clave, u.bloqueado_hasta,
+                                CASE WHEN u.id_colaborador IS NULL OR c.id_estado_colaborador=1 THEN 1 ELSE 0 END AS laboral_activo
+                         FROM usuarios u LEFT JOIN colaboradores c ON c.id_colaborador=u.id_colaborador
+                         WHERE u.id_usuario = @IdUsuario";
 
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
@@ -320,6 +312,12 @@ namespace Modelo
                             if (bloqueadoHasta.HasValue && bloqueadoHasta.Value > DateTime.Now)
                             {
                                 resultado.CodigoError = -3;
+                                return resultado;
+                            }
+
+                            if (Convert.ToInt32(reader["laboral_activo"]) != 1)
+                            {
+                                resultado.CodigoError = -2;
                                 return resultado;
                             }
 

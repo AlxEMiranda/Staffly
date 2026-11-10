@@ -246,7 +246,7 @@ namespace Modelo
                     numeros[indice(numeros.Length)],
                     simbolos[indice(simbolos.Length)]
                 };
-                while (resultado.Count < 8) resultado.Add(todos[indice(todos.Length)]);
+                while (resultado.Count < 16) resultado.Add(todos[indice(todos.Length)]);
                 for (int i = resultado.Count - 1; i > 0; i--)
                 {
                     int j = indice(i + 1);
@@ -278,7 +278,7 @@ namespace Modelo
                 nombreUsuario.Trim().Length > 40 || nombreUsuario.Trim().Length < 3 ||
                 !Regex.IsMatch(nombreUsuario.Trim(), @"^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$"))
                 throw new ArgumentException("Los datos del usuario son inválidos.");
-            if (idUsuario == 0 && (string.IsNullOrWhiteSpace(contrasena) || contrasena.Length < 8 ||
+            if (idUsuario == 0 && (string.IsNullOrWhiteSpace(contrasena) || contrasena.Length < 12 ||
                 contrasena.Length > 128 || !contrasena.Any(char.IsUpper) ||
                 !contrasena.Any(char.IsLower) || !contrasena.Any(char.IsDigit) ||
                 !contrasena.Any(c => !char.IsLetterOrDigit(c))))
@@ -444,11 +444,11 @@ namespace Modelo
         {
             if (idUsuario <= 0 || idAdministrador <= 0 || idUsuario == idAdministrador)
                 throw new InvalidOperationException("Selecciona otra cuenta válida para restablecer.");
-            if (string.IsNullOrWhiteSpace(nuevaContrasena) || nuevaContrasena.Length < 8 ||
+            if (string.IsNullOrWhiteSpace(nuevaContrasena) || nuevaContrasena.Length < 12 ||
                 nuevaContrasena.Length > 128 || nuevaContrasena.Any(char.IsWhiteSpace) ||
                 !nuevaContrasena.Any(char.IsUpper) || !nuevaContrasena.Any(char.IsLower) ||
                 !nuevaContrasena.Any(char.IsDigit) || !nuevaContrasena.Any(c => !char.IsLetterOrDigit(c)))
-                throw new ArgumentException("La nueva contraseña debe tener de 8 a 128 caracteres, mayúsculas, minúsculas, números y símbolos, sin espacios.");
+                throw new ArgumentException("La nueva contraseña debe tener de 12 a 128 caracteres, mayúsculas, minúsculas, números y símbolos, sin espacios.");
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) throw new InvalidOperationException("No se pudo conectar a SQL Server.");
@@ -693,7 +693,10 @@ namespace Modelo
 
             using (var comando = new SqlCommand(@"SELECT COUNT(1) FROM usuarios WITH (UPDLOCK, HOLDLOCK)
                 WHERE id_usuario = @administrador AND id_rol = 1
-                AND id_estado_usuario = 1 AND clave = @clave", conexion, transaccion))
+                AND id_estado_usuario = 1 AND clave = @clave
+                AND (bloqueado_hasta IS NULL OR bloqueado_hasta<=GETDATE())
+                AND (id_colaborador IS NULL OR EXISTS(SELECT 1 FROM dbo.colaboradores c
+                    WHERE c.id_colaborador=usuarios.id_colaborador AND c.id_estado_colaborador=1))", conexion, transaccion))
             {
                 comando.Parameters.AddWithValue("@administrador", idAdministrador);
                 comando.Parameters.AddWithValue("@clave", CrearHash(contrasena));
@@ -719,6 +722,18 @@ namespace Modelo
                     try
                     {
                         VerificarAdministrador(conexion, transaccion, idAdministrador, contrasenaAdministrador);
+                        if (idEstado == 1)
+                        {
+                            using (var verificarLaboral = new SqlCommand(@"SELECT COUNT(1) FROM dbo.usuarios u
+                                LEFT JOIN dbo.colaboradores c ON c.id_colaborador=u.id_colaborador
+                                WHERE u.id_usuario=@usuario AND (u.id_colaborador IS NULL OR
+                                (c.id_colaborador IS NOT NULL AND c.id_estado_colaborador=1))", conexion, transaccion))
+                            {
+                                verificarLaboral.Parameters.AddWithValue("@usuario", idUsuario);
+                                if (Convert.ToInt32(verificarLaboral.ExecuteScalar()) != 1)
+                                    throw new InvalidOperationException("No se puede activar: colaborador dado de baja o inexistente.");
+                            }
+                        }
                         if (idEstado != 1)
                         {
                             using (var verificar = new SqlCommand(@"
@@ -767,6 +782,15 @@ namespace Modelo
                     try
                     {
                         VerificarAdministrador(conexion, transaccion, idAdministrador, contrasenaAdministrador);
+                        using (var verificarLaboral = new SqlCommand(@"SELECT COUNT(1) FROM dbo.usuarios u
+                            LEFT JOIN dbo.colaboradores c ON c.id_colaborador=u.id_colaborador
+                            WHERE u.id_usuario=@usuario AND (u.id_estado_usuario<>3 OR u.id_colaborador IS NULL OR
+                            (c.id_colaborador IS NOT NULL AND c.id_estado_colaborador=1))", conexion, transaccion))
+                        {
+                            verificarLaboral.Parameters.AddWithValue("@usuario", idUsuario);
+                            if (Convert.ToInt32(verificarLaboral.ExecuteScalar()) != 1)
+                                throw new InvalidOperationException("No se puede desbloquear una cuenta de colaborador inactivo.");
+                        }
                         using (var comando = new SqlCommand(@"UPDATE usuarios
                             SET intentos_fallidos = 0, bloqueado_hasta = NULL,
                                 bloqueos_temporales = 0,

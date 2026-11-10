@@ -265,309 +265,950 @@ namespace Modelo
             }
         }
 
-        // REGISTRO Y ACTUALIZACIÓN
-        public static int RegistrarColaboradorPrincipal(
+        // AUDITORÍA OBLIGATORIA: se ejecuta en la misma transacción que el expediente.
+        // Devuelve el ID real de la actividad principal, dentro de la misma transacción.
+        private static int RegistrarAuditoriaExpediente(
+            SqlConnection conexion, SqlTransaction tx, int idUsuario,
+            int idColaborador, string nombre, bool editar)
+        {
+            string accion = editar ? "Actualización de colaborador" : "Registro de colaborador";
+            string detalle = accion + " - " + nombre + " (ID " + idColaborador + ")";
+            if (detalle.Length > 300) detalle = detalle.Substring(0, 300);
+
+            const string sql = @"DECLARE @Tipo INT;
+                SELECT @Tipo = MIN(id_tipo_accion)
+                FROM dbo.tipos_accion
+                WHERE tipo_accion=@Accion AND categoria='Colaboradores';
+                IF @Tipo IS NULL
+                    THROW 51022, 'No existe el tipo de acción requerido.', 1;
+                INSERT INTO dbo.actividades
+                    (detalle,id_usuario,id_tipo_accion,id_colaborador,id_usuario_afectado)
+                VALUES (@Detalle,@Usuario,@Tipo,@Colaborador,NULL);
+                SELECT CONVERT(INT,SCOPE_IDENTITY());";
+            using (var cmd = new SqlCommand(sql, conexion, tx))
+            {
+                cmd.Parameters.Add("@Detalle", SqlDbType.VarChar, 300).Value = detalle;
+                cmd.Parameters.Add("@Usuario", SqlDbType.Int).Value = idUsuario;
+                cmd.Parameters.Add("@Colaborador", SqlDbType.Int).Value = idColaborador;
+                cmd.Parameters.Add("@Accion", SqlDbType.VarChar, 100).Value = accion;
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
+        }
+
+        // Notificación obligatoria: actividad y destinatarios se guardan en la misma transacción.
+        // Se envía a administradores activos y al usuario que ejecutó la acción.
+        private static void NotificarColaborador(
+            SqlConnection conexion, SqlTransaction tx, int idActor, int idColaborador,
+            string nombre, string operacion, int idActividad)
+        {
+            if (idActividad <= 0)
+                throw new InvalidOperationException("La notificación requiere una actividad válida.");
+            string titulo = operacion == "Registro" ? "Nuevo colaborador registrado" :
+                operacion == "Actualización" ? "Colaborador actualizado" :
+                operacion == "Baja" ? "Colaborador dado de baja" :
+                "Colaborador reactivado";
+            string mensaje = titulo + ": " + nombre + " (ID " + idColaborador + ").";
+            const string sql = @"
+                DECLARE @Categoria INT;
+                SELECT @Categoria = MIN(id_categoria_notificacion)
+                FROM dbo.categorias_notificacion
+                WHERE categoria = 'Colaboradores';
+                IF @Categoria IS NULL
+                    THROW 51021, 'Falta la categoría de notificación Colaboradores.', 1;
+
+                DECLARE @IdNotificacion INT;
+                INSERT INTO dbo.notificaciones
+                    (tipo, titulo, mensaje, id_categoria_notificacion, id_actividad)
+                VALUES (@Tipo, @Titulo, @Mensaje, @Categoria, @Actividad);
+                SET @IdNotificacion = CONVERT(INT, SCOPE_IDENTITY());
+
+                INSERT INTO dbo.notificaciones_usuario (id_notificacion, id_usuario)
+                SELECT @IdNotificacion, u.id_usuario
+                FROM dbo.usuarios u
+                WHERE u.id_estado_usuario = 1
+                  AND (u.id_rol = 1 OR u.id_usuario = @Actor)
+                  AND (u.id_colaborador IS NULL OR EXISTS
+                      (SELECT 1 FROM dbo.colaboradores c
+                       WHERE c.id_colaborador = u.id_colaborador
+                         AND c.id_estado_colaborador = 1));";
+            using (var cmd = new SqlCommand(sql, conexion, tx))
+            {
+                cmd.Parameters.Add("@Tipo", SqlDbType.VarChar, 30).Value = operacion;
+                cmd.Parameters.Add("@Titulo", SqlDbType.VarChar, 100).Value = titulo;
+                cmd.Parameters.Add("@Mensaje", SqlDbType.VarChar, 250).Value =
+                    mensaje.Length > 250 ? mensaje.Substring(0, 250) : mensaje;
+                cmd.Parameters.Add("@Actor", SqlDbType.Int).Value = idActor;
+                cmd.Parameters.Add("@Actividad", SqlDbType.Int).Value = idActividad;
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        private static string ObtenerNombreColaborador(
+            SqlConnection conexion, SqlTransaction tx, int idColaborador)
+        {
+            using (var cmd = new SqlCommand(
+                "SELECT nombre FROM dbo.colaboradores WHERE id_colaborador=@Id", conexion, tx))
+            {
+                cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                return Convert.ToString(cmd.ExecuteScalar()) ?? "Colaborador";
+            }
+        }
+
+        // Compara los valores originales con los nuevos, antes del UPDATE.
+        private static List<string> ObtenerCambiosPrincipales(
+            SqlConnection conexion, SqlTransaction tx, int idColaborador,
             string nombre, string telefono, string correo, string dui,
-            int idCargo, string objetivo, byte[] foto, int idDepto, int idEstado, int idUserReg)
+            int cargo, string objetivo, byte[] foto, int departamento)
         {
-            try
+            var cambios = new List<string>();
+            const string sql = @"SELECT c.nombre, c.telefono, c.correo, c.dui,
+                    c.objetivo, c.foto, c.id_cargo, c.id_departamento,
+                    ca.cargo AS nombre_cargo, d.departamento AS nombre_departamento
+                FROM dbo.colaboradores c WITH (UPDLOCK, HOLDLOCK)
+                LEFT JOIN dbo.cargos ca ON ca.id_cargo = c.id_cargo
+                LEFT JOIN dbo.departamentos d ON d.id_departamento = c.id_departamento
+                WHERE c.id_colaborador = @Id AND c.id_estado_colaborador = 1";
+
+            using (var cmd = new SqlCommand(sql, conexion, tx))
             {
-                string query = @"INSERT INTO colaboradores 
-                                (nombre, telefono, correo, dui, id_cargo, objetivo, foto, fecha_ingreso, id_departamento, id_estado_colaborador, id_usuario_registro) 
-                                VALUES (@N,@T,@C,@DUI,@IC,@O,@F,GETDATE(),@D,@E,@U); SELECT SCOPE_IDENTITY();";
-
-                using (var conexion = DbConnectionHelper.GetConexion())
+                cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                using (var r = cmd.ExecuteReader())
                 {
-                    if (conexion == null) return -1;
-                    using (var cmd = new SqlCommand(query, conexion))
-                    {
-                        cmd.Parameters.AddWithValue("@N", nombre);
-                        cmd.Parameters.AddWithValue("@T", telefono);
-                        cmd.Parameters.AddWithValue("@C", correo);
-                        cmd.Parameters.AddWithValue("@DUI", (object)dui ?? DBNull.Value);
-                        cmd.Parameters.AddWithValue("@IC", idCargo > 0 ? (object)idCargo : DBNull.Value);
-                        cmd.Parameters.AddWithValue("@O", (object)objetivo ?? DBNull.Value);
-                        // Tipo explícito: un DBNull sin tipo se envía como nvarchar y choca con la columna IMAGE
-                        cmd.Parameters.Add("@F", SqlDbType.VarBinary, -1).Value = (object)foto ?? DBNull.Value;
-                        cmd.Parameters.AddWithValue("@D", idDepto);
-                        cmd.Parameters.AddWithValue("@E", idEstado);
-                        cmd.Parameters.AddWithValue("@U", idUserReg);
+                    if (!r.Read())
+                        throw new InvalidOperationException("El colaborador no existe o está inactivo.");
 
-                        return Convert.ToInt32(cmd.ExecuteScalar());
+                    CompararCampo(cambios, "Nombre", Valor(r["nombre"]), nombre);
+                    CompararCampo(cambios, "Teléfono", Valor(r["telefono"]), telefono);
+                    CompararCampo(cambios, "Correo", Valor(r["correo"]), correo);
+                    CompararCampo(cambios, "DUI", Valor(r["dui"]), dui);
+                    CompararCampo(cambios, "Objetivo", Valor(r["objetivo"]), objetivo);
+
+                    int cargoAnterior = r["id_cargo"] == DBNull.Value ? 0 : Convert.ToInt32(r["id_cargo"]);
+                    if (cargoAnterior != cargo)
+                        cambios.Add("Cargo: " + Valor(r["nombre_cargo"]) + " → [CARGO_NUEVO]");
+
+                    int deptoAnterior = Convert.ToInt32(r["id_departamento"]);
+                    if (deptoAnterior != departamento)
+                        cambios.Add("Departamento: " + Valor(r["nombre_departamento"]) + " → [DEPTO_NUEVO]");
+
+                    if (foto != null)
+                    {
+                        byte[] anterior = r["foto"] == DBNull.Value ? null : (byte[])r["foto"];
+                        if (!BytesIguales(anterior, foto))
+                            cambios.Add("Fotografía: actualizada");
                     }
                 }
             }
-            catch (Exception ex) { throw new Exception("Error al registrar: " + ex.Message); }
+            for (int i = 0; i < cambios.Count; i++)
+            {
+                if (cambios[i].EndsWith("[CARGO_NUEVO]"))
+                    cambios[i] = cambios[i].Replace("[CARGO_NUEVO]",
+                        ObtenerNombreCatalogo(conexion, tx, "cargos", "id_cargo", "cargo", cargo));
+                if (cambios[i].EndsWith("[DEPTO_NUEVO]"))
+                    cambios[i] = cambios[i].Replace("[DEPTO_NUEVO]",
+                        ObtenerNombreCatalogo(conexion, tx, "departamentos", "id_departamento", "departamento", departamento));
+            }
+            return cambios;
         }
 
-        public static bool ActualizarColaboradorPrincipal(
-            int idColaborador, string nombre, string telefono, string correo, string dui,
-            int idCargo, string objetivo, byte[] foto, int idDepto, int idEstado)
+        private static string Valor(object valor)
+            => valor == null || valor == DBNull.Value ? "(vacío)" : Convert.ToString(valor) ?? "(vacío)";
+
+        private static void CompararCampo(List<string> cambios, string campo, string anterior, string nuevo)
         {
-            try
+            string a = anterior == "(vacío)" ? "" : anterior;
+            string b = nuevo ?? "";
+            if (!string.Equals(a, b, StringComparison.Ordinal))
+                cambios.Add(campo + ": " + (a.Length == 0 ? "(vacío)" : a) +
+                    " → " + (b.Length == 0 ? "(vacío)" : b));
+        }
+
+        private static bool BytesIguales(byte[] a, byte[] b)
+        {
+            if (ReferenceEquals(a, b)) return true;
+            if (a == null || b == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++)
+                if (a[i] != b[i]) return false;
+            return true;
+        }
+
+        private static string ObtenerNombreCatalogo(SqlConnection conexion, SqlTransaction tx,
+            string tabla, string idCampo, string nombreCampo, int id)
+        {
+            // Los identificadores de tabla/columna son constantes internas.
+            using (var cmd = new SqlCommand(
+                "SELECT " + nombreCampo + " FROM dbo." + tabla + " WHERE " + idCampo + "=@Id", conexion, tx))
             {
-                // Si no se eligió una foto nueva, no se toca la columna foto (conserva la actual)
-                string setFoto = foto != null ? "foto=@F, " : "";
-                string query = @"UPDATE colaboradores SET
-                                nombre=@N, telefono=@T, correo=@C, dui=@DUI, id_cargo=@IC,
-                                objetivo=@O, " + setFoto + @"id_departamento=@D,
-                                id_estado_colaborador=@E WHERE id_colaborador=@Id";
+                cmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                return Valor(cmd.ExecuteScalar());
+            }
+        }
 
-                using (var conexion = DbConnectionHelper.GetConexion())
+        // Guarda los cambios en la actividad principal, sin crear actividades duplicadas.
+        private static void RegistrarDetalleCambios(
+            SqlConnection conexion, SqlTransaction tx, int idActividad, List<string> cambios)
+        {
+            foreach (string cambio in cambios)
+            {
+                int separador = cambio.IndexOf(": ", StringComparison.Ordinal);
+                if (separador < 0)
+                    throw new InvalidOperationException("Formato de cambio inválido: " + cambio);
+
+                string campo = cambio.Substring(0, separador);
+                string valores = cambio.Substring(separador + 2);
+                int flecha = valores.IndexOf(" → ", StringComparison.Ordinal);
+                string anterior = flecha < 0 ? "" : valores.Substring(0, flecha);
+                string nuevo = flecha < 0 ? valores : valores.Substring(flecha + 3);
+
+                GuardarFilaDetalle(conexion, tx, idActividad, campo, anterior, nuevo);
+            }
+        }
+
+        private static void GuardarFilaDetalle(
+            SqlConnection conexion, SqlTransaction tx, int idActividad,
+            string campo, string anterior, string nuevo)
+        {
+            const string sql = @"INSERT INTO dbo.detalle_actividades
+                (campo, valor_anterior, valor_nuevo, id_actividad)
+                VALUES (@Campo, @Anterior, @Nuevo, @Actividad)";
+
+            using (var cmd = new SqlCommand(sql, conexion, tx))
+            {
+                cmd.Parameters.Add("@Campo", SqlDbType.NVarChar, 200).Value = campo;
+                cmd.Parameters.Add("@Anterior", SqlDbType.NVarChar, -1).Value = anterior ?? "";
+                cmd.Parameters.Add("@Nuevo", SqlDbType.NVarChar, -1).Value = nuevo ?? "";
+                cmd.Parameters.Add("@Actividad", SqlDbType.Int).Value = idActividad;
+                if (cmd.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException("No se pudo guardar el detalle de la actividad.");
+            }
+        }
+
+        private static int RegistrarAuditoriaEstado(SqlConnection conexion, SqlTransaction tx,
+            int idAdmin, int? idColaborador, string nombre, string accion, int? idUsuarioAfectado)
+        {
+            const string sql = @"DECLARE @Tipo INT;
+                SELECT @Tipo=MIN(id_tipo_accion) FROM dbo.tipos_accion
+                WHERE tipo_accion='Cambio de estado' AND categoria='Colaboradores';
+                IF @Tipo IS NULL
+                    THROW 51023, 'Falta el tipo de acción Cambio de estado / Colaboradores.', 1;
+                INSERT INTO dbo.actividades
+                    (detalle,id_usuario,id_tipo_accion,id_colaborador,id_usuario_afectado)
+                VALUES (@Detalle,@Admin,@Tipo,@Colaborador,@Usuario);
+                SELECT CONVERT(INT,SCOPE_IDENTITY());";
+            using (var cmd = new SqlCommand(sql, conexion, tx))
+            {
+                string detalle = accion + " - " + nombre;
+                cmd.Parameters.Add("@Detalle", SqlDbType.VarChar, 300).Value =
+                    detalle.Length > 300 ? detalle.Substring(0, 300) : detalle;
+                cmd.Parameters.Add("@Admin", SqlDbType.Int).Value = idAdmin;
+                cmd.Parameters.Add("@Colaborador", SqlDbType.Int).Value =
+                    (object)idColaborador ?? DBNull.Value;
+                cmd.Parameters.Add("@Usuario", SqlDbType.Int).Value =
+                    (object)idUsuarioAfectado ?? DBNull.Value;
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
+        }
+
+        // Puede haber varias actividades si hay varios usuarios vinculados.
+        // La notificación se enlaza con la primera actividad de la operación.
+        private static int AuditarCambio(SqlConnection conexion, SqlTransaction tx,
+            int idAdmin, int idColaborador, string accion, bool conservarReferencia)
+        {
+            string nombre;
+            using (var cmd = new SqlCommand(
+                "SELECT nombre FROM dbo.colaboradores WHERE id_colaborador=@Id", conexion, tx))
+            {
+                cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                nombre = Convert.ToString(cmd.ExecuteScalar()) ?? "Colaborador";
+            }
+            var usuarios = new List<int>();
+            using (var cmd = new SqlCommand(
+                "SELECT id_usuario FROM dbo.usuarios WHERE id_colaborador=@Id ORDER BY id_usuario", conexion, tx))
+            {
+                cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                using (var r = cmd.ExecuteReader())
+                    while (r.Read()) usuarios.Add(r.GetInt32(0));
+            }
+            int? idActividad = null;
+            if (usuarios.Count == 0)
+                idActividad = RegistrarAuditoriaEstado(conexion, tx, idAdmin,
+                    conservarReferencia ? (int?)idColaborador : null,
+                    nombre + " (ID " + idColaborador + ")", accion, null);
+            foreach (int usuario in usuarios)
+            {
+                int idActual = RegistrarAuditoriaEstado(conexion, tx, idAdmin,
+                    conservarReferencia ? (int?)idColaborador : null,
+                    nombre + " (ID " + idColaborador + ")", accion, usuario);
+                if (!idActividad.HasValue) idActividad = idActual;
+            }
+            return idActividad.Value;
+        }
+
+        // BAJA Y ELIMINACIÓN DEFINITIVA: transacciones en la misma conexión.
+        public static int ObtenerEstadoColaborador(int idColaborador)
+        {
+            using (var conexion = DbConnectionHelper.GetConexion())
+            {
+                if (conexion == null) throw new Exception("No se pudo conectar a la base de datos.");
+                using (var cmd = new SqlCommand(
+                    "SELECT id_estado_colaborador FROM dbo.colaboradores WHERE id_colaborador=@Id", conexion))
                 {
-                    if (conexion == null) return false;
-                    using (var cmd = new SqlCommand(query, conexion))
-                    {
-                        cmd.Parameters.AddWithValue("@Id", idColaborador);
-                        cmd.Parameters.AddWithValue("@N", nombre);
-                        cmd.Parameters.AddWithValue("@T", telefono);
-                        cmd.Parameters.AddWithValue("@C", correo);
-                        cmd.Parameters.AddWithValue("@DUI", (object)dui ?? DBNull.Value);
-                        cmd.Parameters.AddWithValue("@IC", idCargo > 0 ? (object)idCargo : DBNull.Value);
-                        cmd.Parameters.AddWithValue("@O", (object)objetivo ?? DBNull.Value);
-
-                        if (foto != null) cmd.Parameters.Add("@F", SqlDbType.VarBinary, -1).Value = foto;
-
-                        cmd.Parameters.AddWithValue("@D", idDepto);
-                        cmd.Parameters.AddWithValue("@E", idEstado);
-
-                        return cmd.ExecuteNonQuery() > 0;
-                    }
+                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                    object valor = cmd.ExecuteScalar();
+                    return valor == null || valor == DBNull.Value ? 0 : Convert.ToInt32(valor);
                 }
             }
-            catch (Exception ex) { throw new Exception("Error SQL al actualizar: " + ex.Message); }
         }
 
-        // ELIMINACIÓN
-        public static void EliminarListasColaborador(int idColaborador)
+        // Baja con contraseña: autenticación y modificación en la misma transacción.
+        public static bool DarDeBajaColaborador(int idColaborador, int idAdministrador, string contrasena)
         {
-            try
+            if (idColaborador <= 0 || idAdministrador <= 0 || string.IsNullOrWhiteSpace(contrasena))
+                throw new UnauthorizedAccessException("Se requiere autorización administrativa.");
+            using (var conexion = DbConnectionHelper.GetConexion())
             {
-                string[] queries = {
-                    "DELETE FROM habilidades_colaborador WHERE id_colaborador=@Id",
-                    "DELETE FROM competencias_colaborador WHERE id_colaborador=@Id",
-                    "DELETE FROM referencias WHERE id_colaborador=@Id",
-                    "DELETE FROM experiencias WHERE id_colaborador=@Id",
-                    "DELETE FROM formaciones WHERE id_colaborador=@Id"
-                };
-
-                using (var conexion = DbConnectionHelper.GetConexion())
+                if (conexion == null) throw new Exception("No se pudo conectar a SQL Server.");
+                using (var tx = conexion.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    if (conexion == null) return;
-                    foreach (string q in queries)
+                    try
                     {
-                        using (var cmd = new SqlCommand(q, conexion))
+                        using (var cmd = new SqlCommand(@"
+                            SELECT COUNT(1) FROM dbo.usuarios WITH (UPDLOCK, HOLDLOCK)
+                            WHERE id_usuario=@Admin AND id_rol=1 AND id_estado_usuario=1
+                              AND (bloqueado_hasta IS NULL OR bloqueado_hasta <= GETDATE())
+                              AND clave=@Hash
+                              AND (id_colaborador IS NULL OR EXISTS (
+                                SELECT 1 FROM dbo.colaboradores c
+                                WHERE c.id_colaborador=usuarios.id_colaborador AND c.id_estado_colaborador=1))", conexion, tx))
                         {
-                            cmd.Parameters.AddWithValue("@Id", idColaborador);
+                            cmd.Parameters.Add("@Admin", SqlDbType.Int).Value = idAdministrador;
+                            cmd.Parameters.Add("@Hash", SqlDbType.VarChar, 2000).Value = ModelUsuarios.CrearHash(contrasena);
+                            if (Convert.ToInt32(cmd.ExecuteScalar()) != 1)
+                                throw new UnauthorizedAccessException("Contraseña incorrecta o administrador no autorizado.");
+                        }
+                        using (var check = new SqlCommand(@"SELECT COUNT(1) FROM dbo.usuarios u
+                            WHERE u.id_colaborador=@Id AND u.id_rol=1 AND u.id_estado_usuario=1
+                              AND (SELECT COUNT(1) FROM dbo.usuarios a WHERE a.id_rol=1 AND a.id_estado_usuario=1
+                                AND (a.id_colaborador IS NULL OR EXISTS(SELECT 1 FROM dbo.colaboradores ac
+                                  WHERE ac.id_colaborador=a.id_colaborador AND ac.id_estado_colaborador=1))) <= 1", conexion, tx))
+                        {
+                            check.Parameters.AddWithValue("@Id", idColaborador);
+                            if (Convert.ToInt32(check.ExecuteScalar()) > 0)
+                                throw new InvalidOperationException("No se puede dar de baja al último administrador activo.");
+                        }
+                        using (var cmd = new SqlCommand(@"
+                            UPDATE dbo.colaboradores SET id_estado_colaborador=2, fecha_baja=GETDATE()
+                            WHERE id_colaborador=@Id AND id_estado_colaborador=1", conexion, tx))
+                        {
+                            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                            if (cmd.ExecuteNonQuery() != 1)
+                                throw new InvalidOperationException("El colaborador no está activo.");
+                        }
+                        using (var cmd = new SqlCommand(@"
+                            UPDATE dbo.usuarios SET id_estado_usuario=2
+                            WHERE id_colaborador=@Id", conexion, tx))
+                        {
+                            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
                             cmd.ExecuteNonQuery();
                         }
+                        using (var cmd = new SqlCommand(@"
+                            UPDATE s SET fin=GETDATE() FROM dbo.sesiones s
+                            INNER JOIN dbo.usuarios u ON u.id_usuario=s.id_usuario
+                            WHERE u.id_colaborador=@Id AND s.fin IS NULL", conexion, tx))
+                        {
+                            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                            cmd.ExecuteNonQuery();
+                        }
+                        int idActividad = AuditarCambio(conexion, tx, idAdministrador,
+                            idColaborador, "Baja autorizada", true);
+                        NotificarColaborador(conexion, tx, idAdministrador, idColaborador,
+                            ObtenerNombreColaborador(conexion, tx, idColaborador), "Baja", idActividad);
+                        tx.Commit();
+                        return true;
                     }
+                    catch { tx.Rollback(); throw; }
                 }
             }
-            catch { /* Ignorar errores parciales */ }
         }
 
-        public static bool EliminarColaborador(int idColaborador)
+        // Reactiva solo al colaborador. La cuenta de usuario permanece desactivada.
+        // Autorización y cambio se realizan en la misma transacción.
+        public static bool ReactivarColaborador(int idColaborador, int idAdministrador, string contrasena)
         {
-            try
+            if (idColaborador <= 0 || idAdministrador <= 0 || string.IsNullOrWhiteSpace(contrasena))
+                throw new UnauthorizedAccessException("Se requiere la contraseña del administrador.");
+
+            using (var conexion = DbConnectionHelper.GetConexion())
             {
-                using (var conexion = DbConnectionHelper.GetConexion())
+                if (conexion == null) throw new Exception("No se pudo conectar a SQL Server.");
+                using (var tx = conexion.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    if (conexion == null) return false;
-                    EliminarListasColaborador(idColaborador);
-
-                    string q = "DELETE FROM colaboradores WHERE id_colaborador=@Id";
-                    using (var cmd = new SqlCommand(q, conexion))
+                    try
                     {
-                        cmd.Parameters.AddWithValue("@Id", idColaborador);
-                        return cmd.ExecuteNonQuery() > 0;
+                        using (var autorizar = new SqlCommand(@"
+                            SELECT COUNT(1) FROM dbo.usuarios WITH (UPDLOCK, HOLDLOCK)
+                            WHERE id_usuario=@Admin AND id_rol=1 AND id_estado_usuario=1
+                              AND (bloqueado_hasta IS NULL OR bloqueado_hasta <= GETDATE())
+                              AND clave=@Hash
+                              AND (id_colaborador IS NULL OR EXISTS (
+                                SELECT 1 FROM dbo.colaboradores c
+                                WHERE c.id_colaborador=usuarios.id_colaborador AND c.id_estado_colaborador=1))", conexion, tx))
+                        {
+                            autorizar.Parameters.Add("@Admin", SqlDbType.Int).Value = idAdministrador;
+                            autorizar.Parameters.Add("@Hash", SqlDbType.VarChar, 2000).Value = ModelUsuarios.CrearHash(contrasena);
+                            if (Convert.ToInt32(autorizar.ExecuteScalar()) != 1)
+                                throw new UnauthorizedAccessException("Contraseña incorrecta o administrador no autorizado.");
+                        }
+
+                        using (var cmd = new SqlCommand(@"
+                            UPDATE dbo.colaboradores
+                            SET id_estado_colaborador=1, fecha_baja=NULL
+                            WHERE id_colaborador=@Id AND id_estado_colaborador=2", conexion, tx))
+                        {
+                            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                            if (cmd.ExecuteNonQuery() != 1)
+                                throw new InvalidOperationException("El colaborador no existe o no está inactivo.");
+                        }
+
+                        int idActividad = AuditarCambio(conexion, tx, idAdministrador,
+                            idColaborador, "Reactivación autorizada; cuenta permanece inactiva", true);
+                        NotificarColaborador(conexion, tx, idAdministrador, idColaborador,
+                            ObtenerNombreColaborador(conexion, tx, idColaborador), "Reactivación", idActividad);
+                        tx.Commit();
+                        return true;
                     }
+                    catch { tx.Rollback(); throw; }
                 }
             }
-            catch { return false; }
         }
 
-        // INSERCIÓN DE LISTAS (PUENTES ATÓMICOS)
-        public static bool InsertarFormacion(int id, string inst, string tit, int ai, int af, int? depto)
+        public static bool EliminarColaboradorDefinitivamente(int idColaborador, int idAdministrador, string contrasena)
         {
-            try
+            // Verificar la identidad de la cuenta administradora actual en el modelo.
+            if (idAdministrador <= 0 || string.IsNullOrWhiteSpace(contrasena))
+                throw new UnauthorizedAccessException("Debe confirmar la contraseña del administrador.");
+
+            string usuarioAdministrador;
+            using (var conexionAdmin = DbConnectionHelper.GetConexion())
             {
-                string q = "INSERT INTO formaciones(institucion,titulo,anio_inicio,anio_fin,id_departamento,id_colaborador)VALUES(@I,@T,@AI,@AF,@D,@C)";
-                using (var conexion = DbConnectionHelper.GetConexion())
+                if (conexionAdmin == null) throw new Exception("No se pudo conectar a la base de datos.");
+                using (var cmdAdmin = new SqlCommand(@"
+                    SELECT nombre_usuario FROM dbo.usuarios
+                    WHERE id_usuario=@Id AND id_rol=1 AND id_estado_usuario=1
+                      AND (bloqueado_hasta IS NULL OR bloqueado_hasta<=GETDATE())
+                      AND (id_colaborador IS NULL OR EXISTS(SELECT 1 FROM dbo.colaboradores c
+                        WHERE c.id_colaborador=usuarios.id_colaborador AND c.id_estado_colaborador=1))", conexionAdmin))
                 {
-                    if (conexion == null) return false;
-                    using (var cmd = new SqlCommand(q, conexion))
-                    {
-                        cmd.Parameters.AddWithValue("@I", inst); cmd.Parameters.AddWithValue("@T", tit);
-                        cmd.Parameters.AddWithValue("@AI", ai); cmd.Parameters.AddWithValue("@AF", af);
-                        cmd.Parameters.AddWithValue("@D", depto.HasValue ? (object)depto.Value : DBNull.Value); cmd.Parameters.AddWithValue("@C", id); return cmd.ExecuteNonQuery() > 0;
-                    }
+                    cmdAdmin.Parameters.Add("@Id", SqlDbType.Int).Value = idAdministrador;
+                    usuarioAdministrador = cmdAdmin.ExecuteScalar() as string;
                 }
             }
-            catch { return false; }
-        }
+            if (string.IsNullOrEmpty(usuarioAdministrador))
+                throw new UnauthorizedAccessException("La cuenta administradora no está autorizada.");
 
-
-        public static bool InsertarExperiencia(
-            int id,
-            string car,
-            string ent,
-            int ai,
-            int? af)
-        {
-            try
+            ResultadoLogin validacion = ModelLogin.ValidarCredenciales(usuarioAdministrador, contrasena);
+            if (!validacion.Exito || validacion.IdUsuario != idAdministrador || validacion.IdRol != 1)
+                throw new UnauthorizedAccessException("Contraseña incorrecta o administrador no autorizado.");
+            using (var conexion = DbConnectionHelper.GetConexion())
             {
-                string query = @"
-                        INSERT INTO experiencias
-                        (
-                            cargo,
-                            institucion,
-                            anio_inicio,
-                            anio_fin,
-                            id_colaborador
-                        )
-                        VALUES
-                        (
-                            @C,
-                            @I,
-                            @AI,
-                            @AF,
-                            @Co
-                        )";
-
-                using (var conexion = DbConnectionHelper.GetConexion())
+                if (conexion == null) throw new Exception("No se pudo conectar a la base de datos.");
+                using (var tx = conexion.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    if (conexion == null)
-                        return false;
-
-                    using (var cmd = new SqlCommand(query, conexion))
+                    try
                     {
-                        cmd.Parameters.AddWithValue("@C", car);
-                        cmd.Parameters.AddWithValue("@I", ent);
-                        cmd.Parameters.AddWithValue("@AI", ai);
-
-                        cmd.Parameters.Add("@AF", SqlDbType.Int).Value =
-                            af.HasValue
-                                ? (object)af.Value
-                                : DBNull.Value;
-
-                        cmd.Parameters.AddWithValue("@Co", id);
-
-                        return cmd.ExecuteNonQuery() > 0;
+                        using (var cmd = new SqlCommand(@"
+                            SELECT id_estado_colaborador
+                            FROM dbo.colaboradores WITH (UPDLOCK, HOLDLOCK)
+                            WHERE id_colaborador=@Id", conexion, tx))
+                        {
+                            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                            object estado = cmd.ExecuteScalar();
+                            if (estado == null || Convert.ToInt32(estado) != 2)
+                            {
+                                tx.Rollback();
+                                return false;
+                            }
+                        }
+                        // Las actividades conservan referencias al colaborador: no destruir auditoría.
+                        using (var cmd = new SqlCommand(
+                            "SELECT COUNT(*) FROM dbo.actividades WHERE id_colaborador=@Id", conexion, tx))
+                        {
+                            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                            if (Convert.ToInt32(cmd.ExecuteScalar()) > 0)
+                                throw new InvalidOperationException(
+                                    "No se puede eliminar definitivamente: el colaborador tiene actividades históricas. " +
+                                    "Conserve su registro como dado de baja para proteger la auditoría.");
+                        }
+                        AuditarCambio(conexion, tx, idAdministrador, idColaborador, "Eliminación definitiva autorizada", false);
+                        // La cuenta se conserva para proteger sesiones, permisos y auditoría.
+                        using (var cmd = new SqlCommand(@"
+                            UPDATE dbo.usuarios
+                            SET id_estado_usuario=2, id_colaborador=NULL
+                            WHERE id_colaborador=@Id", conexion, tx))
+                        {
+                            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                            cmd.ExecuteNonQuery();
+                        }
+                        string[] tablas = {
+                            "habilidades_colaborador", "competencias_colaborador", "referencias",
+                            "experiencias", "formaciones"
+                        };
+                        foreach (string tabla in tablas)
+                        {
+                            using (var cmd = new SqlCommand(
+                                "DELETE FROM dbo." + tabla + " WHERE id_colaborador=@Id", conexion, tx))
+                            {
+                                cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+                        using (var cmd = new SqlCommand(
+                            "DELETE FROM dbo.colaboradores WHERE id_colaborador=@Id AND id_estado_colaborador=2", conexion, tx))
+                        {
+                            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                            if (cmd.ExecuteNonQuery() != 1)
+                                throw new InvalidOperationException("No se pudo eliminar el colaborador.");
+                        }
+                        tx.Commit();
+                        return true;
                     }
+                    catch { tx.Rollback(); throw; }
                 }
-            }
-            catch
-            {
-                return false;
             }
         }
 
-        public static int ObtenerOCrearHabilidad(string hab)
+
+        // Fotografía y datos principales se auditan por separado.
+        // Captura el estado de las listas antes/después, dentro de la misma transacción.
+        private static Dictionary<string, DataTable> CapturarListas(
+            SqlConnection conexion, SqlTransaction tx, int idColaborador)
         {
-            try
+            var consultas = new Dictionary<string, string>
             {
-                using (var conexion = DbConnectionHelper.GetConexion())
+                { "Formación", @"SELECT f.institucion, f.titulo, f.anio_inicio, f.anio_fin,
+                    f.id_departamento, d.departamento AS nombre_departamento
+                    FROM dbo.formaciones f
+                    LEFT JOIN dbo.departamentos d ON d.id_departamento = f.id_departamento
+                    WHERE f.id_colaborador=@Id" },
+                { "Experiencia", @"SELECT e.cargo, e.institucion, e.anio_inicio, e.anio_fin
+                    FROM dbo.experiencias e WHERE e.id_colaborador=@Id" },
+                { "Habilidad", @"SELECT h.habilidad FROM dbo.habilidades_colaborador hc
+                    INNER JOIN dbo.habilidades h ON h.id_habilidad=hc.id_habilidad
+                    WHERE hc.id_colaborador=@Id" },
+                { "Competencia", @"SELECT c.competencia, cc.id_dominio
+                    FROM dbo.competencias_colaborador cc
+                    INNER JOIN dbo.competencias c ON c.id_competencia=cc.id_competencia
+                    WHERE cc.id_colaborador=@Id" },
+                { "Referencia", @"SELECT r.nombre, r.telefono, r.id_tipo_referencia,
+                    tr.tipo_referencia AS nombre_tipo_referencia
+                    FROM dbo.referencias r
+                    LEFT JOIN dbo.tipo_referencias tr
+                        ON tr.id_tipo_referencia = r.id_tipo_referencia
+                    WHERE r.id_colaborador=@Id" }
+            };
+            var resultado = new Dictionary<string, DataTable>();
+            foreach (var consulta in consultas)
+            {
+                using (var cmd = new SqlCommand(consulta.Value, conexion, tx))
                 {
-                    if (conexion == null) return -1;
-                    using (var chk = new SqlCommand("SELECT id_habilidad FROM habilidades WHERE habilidad=@H", conexion))
+                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                    using (var adaptador = new SqlDataAdapter(cmd))
                     {
-                        chk.Parameters.AddWithValue("@H", hab); var r = chk.ExecuteScalar(); if (r != null) return (int)r;
-                    }
-                    using (var ins = new SqlCommand("INSERT INTO habilidades(habilidad)OUTPUT INSERTED.id_habilidad VALUES(@H)", conexion))
-                    {
-                        ins.Parameters.AddWithValue("@H", hab); return (int)ins.ExecuteScalar();
+                        var tabla = new DataTable();
+                        adaptador.Fill(tabla);
+                        if (consulta.Key == "Competencia")
+                            AgregarNombresDominio(conexion, tx, tabla);
+                        resultado.Add(consulta.Key, tabla);
                     }
                 }
             }
-            catch { return -1; }
+            return resultado;
         }
 
-        public static bool RelacionarHabilidad(int id, int idHab)
+        // Obtiene el nombre visible del dominio sin asumir el nombre exacto
+        // de la columna descriptiva en dbo.dominios.
+        private static void AgregarNombresDominio(
+            SqlConnection conexion, SqlTransaction tx, DataTable competencias)
         {
-            try
+            competencias.Columns.Add("nombre_dominio", typeof(string));
+            var nombres = new Dictionary<int, string>();
+            foreach (DataRow fila in competencias.Rows)
             {
-                string q = "INSERT INTO habilidades_colaborador(id_colaborador,id_habilidad)VALUES(@C,@H)";
-                using (var conexion = DbConnectionHelper.GetConexion())
+                if (fila["id_dominio"] == DBNull.Value)
                 {
-                    if (conexion == null) return false;
-                    using (var cmd = new SqlCommand(q, conexion))
-                    {
-                        cmd.Parameters.AddWithValue("@C", id); cmd.Parameters.AddWithValue("@H", idHab); return cmd.ExecuteNonQuery() > 0;
-                    }
+                    fila["nombre_dominio"] = "(sin dominio)";
+                    continue;
                 }
+
+                int id = Convert.ToInt32(fila["id_dominio"]);
+                if (!nombres.TryGetValue(id, out string nombre))
+                {
+                    nombre = "ID " + id;
+                    using (var cmd = new SqlCommand(
+                        "SELECT * FROM dbo.dominios WHERE id_dominio=@Id", conexion, tx))
+                    {
+                        cmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                        using (var lector = cmd.ExecuteReader())
+                        {
+                            if (lector.Read())
+                            {
+                                string[] columnas = {
+                                    "dominio", "nivel_dominio", "nombre_dominio",
+                                    "nivel", "nombre", "descripcion"
+                                };
+                                foreach (string columna in columnas)
+                                {
+                                    int indice = -1;
+                                    for (int i = 0; i < lector.FieldCount; i++)
+                                        if (string.Equals(lector.GetName(i), columna,
+                                            StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            indice = i;
+                                            break;
+                                        }
+                                    if (indice >= 0 && !lector.IsDBNull(indice))
+                                    {
+                                        string texto = Convert.ToString(lector.GetValue(indice));
+                                        if (!string.IsNullOrWhiteSpace(texto))
+                                        {
+                                            nombre = texto;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    nombres[id] = nombre;
+                }
+                fila["nombre_dominio"] = nombre;
             }
-            catch { return false; }
         }
 
-        public static int ObtenerOCrearCompetencia(string comp)
+        private static string Campo(DataRow fila, string nombre)
         {
-            try
+            return fila[nombre] == DBNull.Value ? "" : Convert.ToString(fila[nombre]) ?? "";
+        }
+
+        private static string ClaveLista(string tipo, DataRow fila)
+        {
+            switch (tipo)
             {
-                using (var conexion = DbConnectionHelper.GetConexion())
-                {
-                    if (conexion == null) return -1;
-                    using (var chk = new SqlCommand("SELECT id_competencia FROM competencias WHERE competencia=@C", conexion))
-                    {
-                        chk.Parameters.AddWithValue("@C", comp); var r = chk.ExecuteScalar(); if (r != null) return (int)r;
-                    }
-                    using (var ins = new SqlCommand("INSERT INTO competencias(competencia)OUTPUT INSERTED.id_competencia VALUES(@C)", conexion))
-                    {
-                        ins.Parameters.AddWithValue("@C", comp); return (int)ins.ExecuteScalar();
-                    }
-                }
+                case "Formación": return Campo(fila, "institucion") + "\u001f" + Campo(fila, "titulo");
+                case "Experiencia": return Campo(fila, "cargo") + "\u001f" + Campo(fila, "institucion");
+                case "Habilidad": return Campo(fila, "habilidad");
+                case "Competencia": return Campo(fila, "competencia");
+                default: return Campo(fila, "nombre");
             }
-            catch { return -1; }
         }
 
-        public static bool RelacionarCompetencia(int id, int idComp, int dom)
+        // Texto breve para altas y bajas: evita repetir teléfonos, fechas y categorías.
+        private static string DescripcionLista(string tipo, DataRow fila)
         {
-            try
+            switch (tipo)
             {
-                string q = "INSERT INTO competencias_colaborador(id_colaborador,id_competencia,id_dominio)VALUES(@C,@Co,@D)";
-                using (var conexion = DbConnectionHelper.GetConexion())
-                {
-                    if (conexion == null) return false;
-                    using (var cmd = new SqlCommand(q, conexion))
-                    {
-                        cmd.Parameters.AddWithValue("@C", id); cmd.Parameters.AddWithValue("@Co", idComp); cmd.Parameters.AddWithValue("@D", dom); return cmd.ExecuteNonQuery() > 0;
-                    }
-                }
+                case "Formación": return Campo(fila, "titulo");
+                case "Experiencia": return Campo(fila, "cargo") + " - " + Campo(fila, "institucion");
+                case "Habilidad": return Campo(fila, "habilidad");
+                case "Competencia": return Campo(fila, "competencia");
+                default: return Campo(fila, "nombre");
             }
-            catch { return false; }
         }
 
-        public static bool InsertarReferencia(int id, string nom, string tel, int tipo)
+        // En modificaciones se registra solamente cada dato que cambió.
+        // El historial sigue guardándose en detalle_actividades, no en nuevas actividades.
+        private static void CompararCampoLista(List<string> cambios, string campo,
+            DataRow anterior, DataRow nuevo, string columna)
         {
-            try
+            string a = Campo(anterior, columna);
+            string n = Campo(nuevo, columna);
+            if (!string.Equals(a, n, StringComparison.Ordinal))
+                cambios.Add(campo + ": " + (a.Length == 0 ? "(vacío)" : a) +
+                    " → " + (n.Length == 0 ? "(vacío)" : n));
+        }
+
+        private static void RegistrarModificacionesLista(List<string> cambios, string tipo,
+            DataRow anterior, DataRow nuevo)
+        {
+            switch (tipo)
             {
-                string q = "INSERT INTO referencias(nombre,telefono,id_tipo_referencia,id_colaborador)VALUES(@N,@T,@TR,@C)";
-                using (var conexion = DbConnectionHelper.GetConexion())
+                case "Referencia":
+                    CompararCampoLista(cambios, "Teléfono de referencia", anterior, nuevo, "telefono");
+                    CompararCampoLista(cambios, "Tipo de referencia", anterior, nuevo, "nombre_tipo_referencia");
+                    break;
+                case "Competencia":
+                    CompararCampoLista(cambios, "Nivel de dominio", anterior, nuevo, "nombre_dominio");
+                    break;
+                case "Formación":
+                    CompararCampoLista(cambios, "Año de inicio de formación", anterior, nuevo, "anio_inicio");
+                    CompararCampoLista(cambios, "Año de fin de formación", anterior, nuevo, "anio_fin");
+                    CompararCampoLista(cambios, "Departamento de formación", anterior, nuevo, "nombre_departamento");
+                    break;
+                case "Experiencia":
+                    CompararCampoLista(cambios, "Año de inicio de experiencia", anterior, nuevo, "anio_inicio");
+                    CompararCampoLista(cambios, "Año de fin de experiencia", anterior, nuevo, "anio_fin");
+                    break;
+            }
+        }
+
+        private static string FirmaLista(DataRow fila)
+        {
+            var valores = new List<string>();
+            foreach (DataColumn columna in fila.Table.Columns)
+                valores.Add(Campo(fila, columna.ColumnName));
+            return string.Join("\u001f", valores);
+        }
+
+        // Empareja primero filas idénticas. Luego, dentro de la misma clave lógica,
+        // distingue modificaciones de altas/bajas; soporta elementos duplicados.
+        private static List<string> CompararListas(
+            Dictionary<string, DataTable> anteriores,
+            Dictionary<string, DataTable> actuales)
+        {
+            var cambios = new List<string>();
+            foreach (string tipo in actuales.Keys)
+            {
+                var viejos = new List<DataRow>();
+                var nuevos = new List<DataRow>();
+                if (anteriores.ContainsKey(tipo))
+                    foreach (DataRow r in anteriores[tipo].Rows) viejos.Add(r);
+                foreach (DataRow r in actuales[tipo].Rows) nuevos.Add(r);
+
+                for (int i = viejos.Count - 1; i >= 0; i--)
                 {
-                    if (conexion == null) return false;
-                    using (var cmd = new SqlCommand(q, conexion))
+                    int j = nuevos.FindIndex(r => FirmaLista(r) == FirmaLista(viejos[i]));
+                    if (j >= 0)
                     {
-                        cmd.Parameters.AddWithValue("@N", nom); cmd.Parameters.AddWithValue("@T", tel);
-                        cmd.Parameters.AddWithValue("@TR", tipo); cmd.Parameters.AddWithValue("@C", id); return cmd.ExecuteNonQuery() > 0;
+                        viejos.RemoveAt(i);
+                        nuevos.RemoveAt(j);
                     }
                 }
+
+                for (int i = viejos.Count - 1; i >= 0; i--)
+                {
+                    int j = nuevos.FindIndex(r => ClaveLista(tipo, r) == ClaveLista(tipo, viejos[i]));
+                    if (j >= 0)
+                    {
+                        RegistrarModificacionesLista(cambios, tipo, viejos[i], nuevos[j]);
+                        viejos.RemoveAt(i);
+                        nuevos.RemoveAt(j);
+                    }
+                }
+                foreach (DataRow r in viejos)
+                    cambios.Add(tipo + " eliminada: " + DescripcionLista(tipo, r));
+                foreach (DataRow r in nuevos)
+                    cambios.Add(tipo + " agregada: " + DescripcionLista(tipo, r));
             }
-            catch { return false; }
+            return cambios;
         }
 
-        // Métodos auxiliares para procesar habilidad/competencia completa
-        public static bool ProcesarHabilidad(int id, string hab)
+        // Las altas, bajas y modificaciones de las listas pertenecen a la misma actividad.
+        private static void AuditarCambiosListas(
+            SqlConnection conexion, SqlTransaction tx, int idActividad, List<string> cambios)
         {
-            int idHab = ObtenerOCrearHabilidad(hab);
-            if (idHab <= 0) return false;
-            return RelacionarHabilidad(id, idHab);
+            foreach (string cambio in cambios)
+            {
+                int separador = cambio.IndexOf(": ", StringComparison.Ordinal);
+                if (separador < 0)
+                    throw new InvalidOperationException("Formato de cambio inválido: " + cambio);
+
+                string campo = cambio.Substring(0, separador);
+                string valores = cambio.Substring(separador + 2);
+                int flecha = valores.IndexOf(" → ", StringComparison.Ordinal);
+
+                string anterior;
+                string nuevo;
+                if (flecha >= 0)
+                {
+                    anterior = valores.Substring(0, flecha);
+                    nuevo = valores.Substring(flecha + 3);
+                }
+                else if (campo.EndsWith(" eliminada", StringComparison.OrdinalIgnoreCase))
+                {
+                    anterior = valores;
+                    nuevo = "(eliminado)";
+                }
+                else
+                {
+                    anterior = "(sin valor)";
+                    nuevo = valores;
+                }
+
+                GuardarFilaDetalle(conexion, tx, idActividad, campo, anterior, nuevo);
+            }
         }
 
-        public static bool ProcesarCompetencia(int id, string comp, int dom)
+        // Registro/edición del expediente completo: una sola conexión y transacción.
+        public static int GuardarExpediente(bool editar, int idColaborador, string nombre,
+            string telefono, string correo, string dui, int cargo, string objetivo, byte[] foto,
+            int departamento, int idUsuarioRegistro, DataTable formaciones, DataTable experiencias,
+            DataTable habilidades, DataTable competencias, DataTable referencias)
         {
-            int idComp = ObtenerOCrearCompetencia(comp);
-            if (idComp <= 0) return false;
-            return RelacionarCompetencia(id, idComp, dom);
+            using (var conexion = DbConnectionHelper.GetConexion())
+            {
+                if (conexion == null) throw new InvalidOperationException("No hay conexión SQL.");
+                using (var tx = conexion.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        // Evitar que una cuenta inactiva o un colaborador dado de baja modifiquen datos.
+                        using (var auth = new SqlCommand(@"SELECT COUNT(1) FROM dbo.usuarios u WITH (UPDLOCK,HOLDLOCK)
+                            WHERE u.id_usuario=@U AND u.id_estado_usuario=1
+                            AND (u.bloqueado_hasta IS NULL OR u.bloqueado_hasta<=GETDATE())
+                            AND (u.id_colaborador IS NULL OR EXISTS(SELECT 1 FROM dbo.colaboradores c
+                                WHERE c.id_colaborador=u.id_colaborador AND c.id_estado_colaborador=1))", conexion, tx))
+                        {
+                            auth.Parameters.AddWithValue("@U", idUsuarioRegistro);
+                            if (Convert.ToInt32(auth.ExecuteScalar()) != 1)
+                                throw new UnauthorizedAccessException("La sesión ya no está autorizada.");
+                        }
+                        var listasAntes = editar
+                            ? CapturarListas(conexion, tx, idColaborador)
+                            : new Dictionary<string, DataTable>();
+
+                        List<string> cambios = editar
+                            ? ObtenerCambiosPrincipales(conexion, tx, idColaborador, nombre,
+                                telefono, correo, dui, cargo, objetivo, foto, departamento)
+                            : new List<string>();
+
+                        using (var cmd = new SqlCommand(editar ? @"UPDATE dbo.colaboradores SET
+                            nombre=@N, telefono=@T, correo=@C, dui=@DUI, id_cargo=@Cargo,
+                            objetivo=@O, id_departamento=@D,
+                            foto=COALESCE(@F,foto)
+                            WHERE id_colaborador=@Id AND id_estado_colaborador=1" : @"INSERT INTO dbo.colaboradores
+                            (nombre,telefono,correo,dui,id_cargo,objetivo,foto,id_departamento,
+                            id_estado_colaborador,id_usuario_registro)
+                            VALUES(@N,@T,@C,@DUI,@Cargo,@O,@F,@D,1,@U);
+                            SELECT CAST(SCOPE_IDENTITY() AS int)", conexion, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@N", nombre);
+                            cmd.Parameters.AddWithValue("@T", telefono);
+                            cmd.Parameters.AddWithValue("@C", correo);
+                            cmd.Parameters.AddWithValue("@DUI", (object)dui ?? DBNull.Value);
+                            cmd.Parameters.AddWithValue("@Cargo", cargo);
+                            cmd.Parameters.AddWithValue("@O", (object)objetivo ?? DBNull.Value);
+                            cmd.Parameters.Add("@F", SqlDbType.VarBinary, -1).Value = (object)foto ?? DBNull.Value;
+                            cmd.Parameters.AddWithValue("@D", departamento);
+                            cmd.Parameters.AddWithValue("@U", idUsuarioRegistro);
+                            cmd.Parameters.AddWithValue("@Id", idColaborador);
+                            if (editar)
+                            {
+                                if (cmd.ExecuteNonQuery() != 1) throw new InvalidOperationException("No existe el colaborador.");
+                            }
+                            else idColaborador = Convert.ToInt32(cmd.ExecuteScalar());
+                        }
+                        if (editar)
+                        {
+                            foreach (string tabla in new[]{"habilidades_colaborador","competencias_colaborador",
+                                "referencias","experiencias","formaciones"})
+                                EjecutarSql(conexion, tx, "DELETE FROM dbo." + tabla + " WHERE id_colaborador=@Id",
+                                    new SqlParameter("@Id", idColaborador));
+                        }
+                        foreach (DataRow r in formaciones.Rows)
+                            EjecutarSql(conexion, tx, @"INSERT INTO dbo.formaciones
+                                (institucion,titulo,anio_inicio,anio_fin,id_departamento,id_colaborador)
+                                VALUES(@I,@T,@AI,@AF,@D,@Id)",
+                                new SqlParameter("@I", r["Institucion"]), new SqlParameter("@T", r["Titulo"]),
+                                new SqlParameter("@AI", r["Inicio"]), new SqlParameter("@AF", r["Fin"]),
+                                new SqlParameter("@D", r["Departamento"]), new SqlParameter("@Id", idColaborador));
+                        foreach (DataRow r in experiencias.Rows)
+                            EjecutarSql(conexion, tx, @"INSERT INTO dbo.experiencias
+                                (cargo,institucion,anio_inicio,anio_fin,id_colaborador)
+                                VALUES(@C,@E,@AI,@AF,@Id)", new SqlParameter("@C", r["Cargo"]),
+                                new SqlParameter("@E", r["Entidad"]), new SqlParameter("@AI", r["Inicio"]),
+                                new SqlParameter("@AF", r["Fin"]), new SqlParameter("@Id", idColaborador));
+                        foreach (DataRow r in habilidades.Rows)
+                        {
+                            int id = ObtenerOCrearCatalogo(conexion, tx, "habilidades", "id_habilidad", "habilidad", Convert.ToString(r["Nombre"]));
+                            EjecutarSql(conexion, tx, @"INSERT INTO dbo.habilidades_colaborador(id_colaborador,id_habilidad)
+                                VALUES(@Id,@V)", new SqlParameter("@Id", idColaborador), new SqlParameter("@V", id));
+                        }
+                        foreach (DataRow r in competencias.Rows)
+                        {
+                            int id = ObtenerOCrearCatalogo(conexion, tx, "competencias", "id_competencia", "competencia", Convert.ToString(r["Nombre"]));
+                            EjecutarSql(conexion, tx, @"INSERT INTO dbo.competencias_colaborador
+                                (id_colaborador,id_competencia,id_dominio) VALUES(@Id,@V,@D)",
+                                new SqlParameter("@Id", idColaborador), new SqlParameter("@V", id),
+                                new SqlParameter("@D", r["Dominio"]));
+                        }
+                        foreach (DataRow r in referencias.Rows)
+                            EjecutarSql(conexion, tx, @"INSERT INTO dbo.referencias
+                                (nombre,telefono,id_tipo_referencia,id_colaborador) VALUES(@N,@T,@Tipo,@Id)",
+                                new SqlParameter("@N", r["Nombre"]), new SqlParameter("@T", r["Telefono"]),
+                                new SqlParameter("@Tipo", r["Tipo"]), new SqlParameter("@Id", idColaborador));
+                        var listasDespues = CapturarListas(conexion, tx, idColaborador);
+                        var cambiosListas = CompararListas(listasAntes, listasDespues);
+                        int idActividadPrincipal = RegistrarAuditoriaExpediente(
+                            conexion, tx, idUsuarioRegistro, idColaborador, nombre, editar);
+                        // DEBUG: diagnosticar los cambios detectados y su persistencia.
+                        System.Diagnostics.Debug.WriteLine(
+                            $"STAFFLY: Actividad #{idActividadPrincipal} | Colaborador #{idColaborador} | Editar: {editar}");
+                        System.Diagnostics.Debug.WriteLine(
+                            $"Cambios principales: {cambios.Count}");
+                        System.Diagnostics.Debug.WriteLine(
+                            $"Cambios en listas: {cambiosListas.Count}");
+
+                        foreach (string cambio in cambios)
+                            System.Diagnostics.Debug.WriteLine("CAMBIO PRINCIPAL: " + cambio);
+
+                        foreach (string cambio in cambiosListas)
+                            System.Diagnostics.Debug.WriteLine("CAMBIO EN LISTA: " + cambio);
+
+                        if (editar)
+                            RegistrarDetalleCambios(conexion, tx, idActividadPrincipal, cambios);
+
+                        AuditarCambiosListas(conexion, tx, idActividadPrincipal, cambiosListas);
+
+                        // La consulta se ejecuta en la misma transacción, antes del COMMIT.
+                        using (var verificar = new SqlCommand(
+                            @"SELECT COUNT(*) FROM dbo.detalle_actividades WHERE id_actividad = @Id",
+                            conexion, tx))
+                        {
+                            verificar.Parameters.Add("@Id", SqlDbType.Int).Value = idActividadPrincipal;
+                            int totalDetalles = Convert.ToInt32(verificar.ExecuteScalar());
+                            System.Diagnostics.Debug.WriteLine(
+                                $"STAFFLY: Detalles guardados = {totalDetalles}");
+
+                            if (editar && cambios.Count + cambiosListas.Count > 0 && totalDetalles == 0)
+                                throw new InvalidOperationException(
+                                    "Se detectaron cambios, pero no se registraron en detalle_actividades.");
+                        }
+
+                        NotificarColaborador(conexion, tx, idUsuarioRegistro, idColaborador,
+                            nombre, editar ? "Actualización" : "Registro", idActividadPrincipal);
+                        tx.Commit();
+                        return idColaborador;
+                    }
+                    catch { tx.Rollback(); throw; }
+                }
+            }
         }
+        private static void EjecutarSql(SqlConnection conexion, SqlTransaction tx, string sql, params SqlParameter[] parametros)
+        {
+            using (var cmd = new SqlCommand(sql, conexion, tx))
+            {
+                cmd.Parameters.AddRange(parametros);
+                cmd.ExecuteNonQuery();
+            }
+        }
+        private static int ObtenerOCrearCatalogo(SqlConnection conexion, SqlTransaction tx,
+            string tabla, string idCol, string nombreCol, string valor)
+        {
+            // Los identificadores son constantes internas, nunca provienen del usuario.
+            using (var cmd = new SqlCommand("SELECT " + idCol + " FROM dbo." + tabla +
+                " WITH (UPDLOCK,HOLDLOCK) WHERE " + nombreCol + "=@V", conexion, tx))
+            {
+                cmd.Parameters.AddWithValue("@V", valor);
+                object existente = cmd.ExecuteScalar();
+                if (existente != null && existente != DBNull.Value) return Convert.ToInt32(existente);
+            }
+            using (var cmd = new SqlCommand("INSERT INTO dbo." + tabla + "(" + nombreCol + ") OUTPUT INSERTED." + idCol +
+                " VALUES(@V)", conexion, tx))
+            {
+                cmd.Parameters.AddWithValue("@V", valor);
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
+        }
+
     }
 }

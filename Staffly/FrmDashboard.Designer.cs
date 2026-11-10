@@ -28,6 +28,8 @@
         /// </summary>
         private void InitializeComponent()
         {
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
             tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             dashboardCard3 = new Staffly.Componentes.DashboardCard();
             dashboardCard2 = new Staffly.Componentes.DashboardCard();
@@ -39,9 +41,12 @@
             dashboardUserList1 = new Staffly.Componentes.DashboardUserList();
             dashboardBarList1 = new Staffly.Componentes.DashboardBarList();
             dashboardBarList2 = new Staffly.Componentes.DashboardBarList();
-            universalTable1 = new Staffly.Componentes.Tablas.UniversalTable();
+            panel1 = new System.Windows.Forms.Panel();
+            dgvColaboradores = new Staffly.Componentes.TablaEstilizada();
             tableLayoutPanel1.SuspendLayout();
             tableLayoutPanel2.SuspendLayout();
+            panel1.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dgvColaboradores).BeginInit();
             SuspendLayout();
             // 
             // tableLayoutPanel1
@@ -59,7 +64,7 @@
             tableLayoutPanel1.Controls.Add(dashboardUserList1, 3, 1);
             tableLayoutPanel1.Controls.Add(dashboardBarList1, 1, 2);
             tableLayoutPanel1.Controls.Add(dashboardBarList2, 0, 2);
-            tableLayoutPanel1.Controls.Add(universalTable1, 0, 3);
+            tableLayoutPanel1.Controls.Add(panel1, 0, 3);
             tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             tableLayoutPanel1.Location = new System.Drawing.Point(0, 0);
             tableLayoutPanel1.Name = "tableLayoutPanel1";
@@ -186,7 +191,7 @@
             dashboardDonutChart1.Dock = System.Windows.Forms.DockStyle.Fill;
             dashboardDonutChart1.FillColor = System.Drawing.Color.WhiteSmoke;
             dashboardDonutChart1.Location = new System.Drawing.Point(649, 175);
-            dashboardDonutChart1.MainTitle = "Top 6 Hojas de vida completas";
+            dashboardDonutChart1.MainTitle = "";
             dashboardDonutChart1.Margin = new System.Windows.Forms.Padding(0, 15, 15, 0);
             dashboardDonutChart1.Name = "dashboardDonutChart1";
             dashboardDonutChart1.Series1Label = "Serie 1";
@@ -244,20 +249,59 @@
             dashboardBarList2.Title = "Título del Gráfico";
             dashboardBarList2.TopRightLabel = "128";
             // 
-            // universalTable1
+            // panel1
             // 
-            universalTable1.BackColor = System.Drawing.Color.Transparent;
-            universalTable1.BorderColor = System.Drawing.Color.FromArgb(235, 233, 225);
-            tableLayoutPanel1.SetColumnSpan(universalTable1, 3);
-            universalTable1.Dock = System.Windows.Forms.DockStyle.Fill;
-            universalTable1.FillColor = System.Drawing.Color.FromArgb(254, 253, 250);
-            universalTable1.Location = new System.Drawing.Point(15, 365);
-            universalTable1.Margin = new System.Windows.Forms.Padding(0, 15, 15, 0);
-            universalTable1.Name = "universalTable1";
-            universalTable1.Padding = new System.Windows.Forms.Padding(10, 62, 10, 65);
-            universalTable1.PaginationText = "Mostrando 1-7 de 128";
-            universalTable1.Size = new System.Drawing.Size(936, 273);
-            universalTable1.TabIndex = 14;
+            tableLayoutPanel1.SetColumnSpan(panel1, 3);
+            panel1.Controls.Add(dgvColaboradores);
+            panel1.Dock = System.Windows.Forms.DockStyle.Fill;
+            panel1.Location = new System.Drawing.Point(15, 365);
+            panel1.Margin = new System.Windows.Forms.Padding(0, 15, 15, 0);
+            panel1.Name = "panel1";
+            panel1.Size = new System.Drawing.Size(936, 273);
+            panel1.TabIndex = 14;
+            // 
+            // dgvColaboradores
+            // 
+            dgvColaboradores.AllowUserToAddRows = false;
+            dgvColaboradores.AllowUserToDeleteRows = false;
+            dgvColaboradores.AllowUserToResizeRows = false;
+            dgvColaboradores.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            dgvColaboradores.BackgroundColor = System.Drawing.Color.WhiteSmoke;
+            dgvColaboradores.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            dgvColaboradores.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal;
+            dgvColaboradores.ColorBordeTarjeta = System.Drawing.Color.FromArgb(235, 233, 225);
+            dgvColaboradores.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
+            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle1.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            dataGridViewCellStyle1.ForeColor = System.Drawing.Color.FromArgb(100, 100, 100);
+            dataGridViewCellStyle1.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
+            dataGridViewCellStyle1.SelectionBackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle1.SelectionForeColor = System.Drawing.Color.FromArgb(100, 100, 100);
+            dgvColaboradores.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            dgvColaboradores.ColumnHeadersHeight = 44;
+            dgvColaboradores.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle2.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            dataGridViewCellStyle2.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
+            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(249, 248, 244);
+            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.FromArgb(40, 40, 40);
+            dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
+            dgvColaboradores.DefaultCellStyle = dataGridViewCellStyle2;
+            dgvColaboradores.Dock = System.Windows.Forms.DockStyle.Fill;
+            dgvColaboradores.EnableHeadersVisualStyles = false;
+            dgvColaboradores.GridColor = System.Drawing.Color.FromArgb(235, 233, 225);
+            dgvColaboradores.Location = new System.Drawing.Point(0, 0);
+            dgvColaboradores.Margin = new System.Windows.Forms.Padding(0);
+            dgvColaboradores.MultiSelect = false;
+            dgvColaboradores.Name = "dgvColaboradores";
+            dgvColaboradores.ReadOnly = true;
+            dgvColaboradores.RowHeadersVisible = false;
+            dgvColaboradores.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            dgvColaboradores.Size = new System.Drawing.Size(936, 273);
+            dgvColaboradores.TabIndex = 7;
             // 
             // FrmDashboard
             // 
@@ -272,6 +316,8 @@
             tableLayoutPanel1.ResumeLayout(false);
             tableLayoutPanel2.ResumeLayout(false);
             tableLayoutPanel2.PerformLayout();
+            panel1.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)dgvColaboradores).EndInit();
             ResumeLayout(false);
 
         }
@@ -289,6 +335,7 @@
         private Componentes.DashboardUserList dashboardUserList1;
         private Componentes.DashboardBarList dashboardBarList1;
         private Componentes.DashboardBarList dashboardBarList2;
-        private Componentes.Tablas.UniversalTable universalTable1;
+        private System.Windows.Forms.Panel panel1;
+        private Componentes.TablaEstilizada dgvColaboradores;
     }
 }
