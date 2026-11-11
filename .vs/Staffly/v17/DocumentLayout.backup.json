@@ -3,6 +3,42 @@
   "WorkspaceRootPath": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{4BDA6157-4962-4C06-A058-B453D7FC7006}|Modelo\\Modelo.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\modelo\\modelrecuperarcontrasena.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{4BDA6157-4962-4C06-A058-B453D7FC7006}|Modelo\\Modelo.csproj|solutionrelative:modelo\\modelrecuperarcontrasena.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmreestablecercredenciales.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmreestablecercredenciales.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmreestablecercredenciales.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmreestablecercredenciales.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmcambiarcontrasenausuario.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmcambiarcontrasenausuario.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{4BDA6157-4962-4C06-A058-B453D7FC7006}|Modelo\\Modelo.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\modelo\\seguridadcontrasenas.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{4BDA6157-4962-4C06-A058-B453D7FC7006}|Modelo\\Modelo.csproj|solutionrelative:modelo\\seguridadcontrasenas.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{80A73F36-95D0-4374-AB1B-08C0A84F50A6}|Controlador\\Controlador.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\controlador\\controllerrecuperarcontrasena.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{80A73F36-95D0-4374-AB1B-08C0A84F50A6}|Controlador\\Controlador.csproj|solutionrelative:controlador\\controllerrecuperarcontrasena.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmhistorial.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmhistorial.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmadministrarestadousuario.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmadministrarestadousuario.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmusuaios.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmusuaios.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmcolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmcolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -18,7 +54,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 4,
           "Children": [
             {
               "$type": "Bookmark",
@@ -26,20 +62,135 @@
             },
             {
               "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "FrmReestablecerCredenciales.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmReestablecerCredenciales.cs",
+              "RelativeDocumentMoniker": "Staffly\\FrmReestablecerCredenciales.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmReestablecerCredenciales.cs",
+              "RelativeToolTip": "Staffly\\FrmReestablecerCredenciales.cs",
+              "ViewState": "AgIAAH0BAAAAAAAAAAA3wJsBAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-11T03:53:36.482Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "FrmReestablecerCredenciales.cs [Dise\u00F1o]",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmReestablecerCredenciales.cs",
+              "RelativeDocumentMoniker": "Staffly\\FrmReestablecerCredenciales.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmReestablecerCredenciales.cs [Dise\u00F1o]",
+              "RelativeToolTip": "Staffly\\FrmReestablecerCredenciales.cs [Dise\u00F1o]",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-11T03:53:33.872Z",
+              "EditorCaption": " [Dise\u00F1o]"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "FrmCambiarContrasenaUsuario.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmCambiarContrasenaUsuario.cs",
+              "RelativeDocumentMoniker": "Staffly\\FrmCambiarContrasenaUsuario.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmCambiarContrasenaUsuario.cs",
+              "RelativeToolTip": "Staffly\\FrmCambiarContrasenaUsuario.cs",
+              "ViewState": "AgIAAD4AAAAAAAAAAADwv10AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-11T03:52:38.378Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
               "DocumentIndex": 0,
+              "Title": "ModelRecuperarContrasena.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Modelo\\ModelRecuperarContrasena.cs",
+              "RelativeDocumentMoniker": "Modelo\\ModelRecuperarContrasena.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Modelo\\ModelRecuperarContrasena.cs",
+              "RelativeToolTip": "Modelo\\ModelRecuperarContrasena.cs",
+              "ViewState": "AgIAAMMEAAAAAAAAAAAAwOIEAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-11T03:50:11.755Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "SeguridadContrasenas.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Modelo\\SeguridadContrasenas.cs",
+              "RelativeDocumentMoniker": "Modelo\\SeguridadContrasenas.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Modelo\\SeguridadContrasenas.cs",
+              "RelativeToolTip": "Modelo\\SeguridadContrasenas.cs",
+              "ViewState": "AgIAADsAAAAAAAAAAAAswFgAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-11T03:51:18.321Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "ControllerRecuperarContrasena.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Controlador\\ControllerRecuperarContrasena.cs",
+              "RelativeDocumentMoniker": "Controlador\\ControllerRecuperarContrasena.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Controlador\\ControllerRecuperarContrasena.cs",
+              "RelativeToolTip": "Controlador\\ControllerRecuperarContrasena.cs",
+              "ViewState": "AgIAAEwAAAAAAAAAAAAAwGgAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-11T03:51:05.548Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "FrmHistorial.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmHistorial.cs",
+              "RelativeDocumentMoniker": "Staffly\\FrmHistorial.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmHistorial.cs",
+              "RelativeToolTip": "Staffly\\FrmHistorial.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAE0CAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-11T03:36:30.547Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "FrmAdministrarEstadoUsuario.cs [Dise\u00F1o]",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmAdministrarEstadoUsuario.cs",
+              "RelativeDocumentMoniker": "Staffly\\FrmAdministrarEstadoUsuario.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmAdministrarEstadoUsuario.cs [Dise\u00F1o]",
+              "RelativeToolTip": "Staffly\\FrmAdministrarEstadoUsuario.cs [Dise\u00F1o]",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-11T03:26:49.649Z",
+              "EditorCaption": " [Dise\u00F1o]"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "FrmUsuaios.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmUsuaios.cs",
+              "RelativeDocumentMoniker": "Staffly\\FrmUsuaios.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmUsuaios.cs",
+              "RelativeToolTip": "Staffly\\FrmUsuaios.cs",
+              "ViewState": "AgIAAJAAAAAAAAAAAAAmwJgAAAAyAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-11T03:26:11.346Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
               "Title": "FrmColaboradores.cs",
               "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmColaboradores.cs",
               "RelativeDocumentMoniker": "Staffly\\FrmColaboradores.cs",
               "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmColaboradores.cs",
               "RelativeToolTip": "Staffly\\FrmColaboradores.cs",
-              "ViewState": "AgIAAIwCAAAAAAAAAAAAwKsCAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAJEBAAAAAAAAAAAQwKsCAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-11T02:39:01.737Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 10,
               "Title": "ModelNotificaciones.cs",
               "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Modelo\\ModelNotificaciones.cs",
               "RelativeDocumentMoniker": "Modelo\\ModelNotificaciones.cs",
@@ -47,8 +198,7 @@
               "RelativeToolTip": "Modelo\\ModelNotificaciones.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAOEBAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-11T02:20:36.636Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-11T02:20:36.636Z"
             }
           ]
         },

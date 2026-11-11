@@ -765,6 +765,12 @@ namespace Staffly
                 // Mostrar el módulo seleccionado.
                 MostrarFormulario(siguiente);
 
+                // Refrescar los datos al regresar a Inicio.
+                if (seccion == "Inicio" && frmDashboard != null && !frmDashboard.IsDisposed)
+                {
+                    frmDashboard.CargarDashboard();
+                }
+
                 // Actualizar la última sección
                 // únicamente después de navegar.
                 _ultimaSeccion = seccion;

@@ -1003,17 +1003,39 @@ namespace Modelo
                             if (Convert.ToInt32(estado) != 2)
                                 throw new InvalidOperationException("Solo puedes eliminar definitivamente usuarios inactivos.");
                         }
-                        // No borrar cuentas con historial de actividad o sesiones.
+                        // La creación o los cambios administrativos sobre esta cuenta
+                        // no cuentan como actividad realizada por el usuario.
+                        // Se protege el historial propio, las sesiones y otros registros
+                        // operativos que deben conservar su autoría.
                         using (var historial = new SqlCommand(@"
-                            SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.actividades WHERE id_usuario=@usuario)
-                              OR EXISTS (SELECT 1 FROM dbo.actividades WHERE id_usuario_afectado=@usuario)
-                              OR EXISTS (SELECT 1 FROM dbo.sesiones WHERE id_usuario=@usuario)
-                              THEN 1 ELSE 0 END", conexion, transaccion))
+                            SELECT CASE WHEN
+                                EXISTS (SELECT 1 FROM dbo.actividades WHERE id_usuario=@usuario)
+                                OR EXISTS (SELECT 1 FROM dbo.sesiones WHERE id_usuario=@usuario)
+                                OR EXISTS (SELECT 1 FROM dbo.solicitudes_contrasena
+                                           WHERE id_usuario=@usuario OR id_usuario_atiende=@usuario)
+                                OR EXISTS (SELECT 1 FROM dbo.pines_recuperacion WHERE id_usuario=@usuario)
+                                OR EXISTS (SELECT 1 FROM dbo.colaboradores WHERE id_usuario_registro=@usuario)
+                            THEN 1 ELSE 0 END", conexion, transaccion))
                         {
                             historial.Parameters.Add("@usuario", SqlDbType.Int).Value = idUsuario;
                             if (Convert.ToInt32(historial.ExecuteScalar()) != 0)
                                 throw new InvalidOperationException(
-                                    "El usuario tiene historial de actividades o sesiones. Consérvalo inactivo para proteger la auditoría.");
+                                    "El usuario tiene actividades, sesiones u otros registros históricos propios. " +
+                                    "Consérvalo inactivo para proteger la auditoría.");
+                        }
+                        // Preservar el historial administrativo sin dejar referencias
+                        // foráneas a una cuenta que ya no existirá.
+                        using (var comando = new SqlCommand(@"
+                            UPDATE dbo.actividades SET id_usuario_afectado=NULL
+                                WHERE id_usuario_afectado=@usuario;
+                            UPDATE dbo.usuarios SET id_usuario_creador=NULL
+                                WHERE id_usuario_creador=@usuario;
+                            DELETE FROM dbo.notificaciones_usuario WHERE id_usuario=@usuario;
+                            DELETE FROM dbo.preferencias_notificaciones WHERE id_usuario=@usuario;",
+                            conexion, transaccion))
+                        {
+                            comando.Parameters.Add("@usuario", SqlDbType.Int).Value = idUsuario;
+                            comando.ExecuteNonQuery();
                         }
                         using (var comando = new SqlCommand(
                             "DELETE FROM permisos_usuario WHERE id_usuario = @usuario", conexion, transaccion))

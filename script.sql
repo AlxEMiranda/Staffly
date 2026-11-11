@@ -1,6 +1,6 @@
-﻿CREATE DATABASE stafflyy;
+﻿CREATE DATABASE staffy;
 GO
-USE stafflyy;
+USE staffy;
 GO
 
 -- ============================
@@ -399,8 +399,8 @@ INSERT INTO tipos_accion (tipo_accion, categoria) VALUES
 INSERT INTO configuraciones (clave, valor, categoria, descripcion) VALUES 
 ('smtp_servidor', 'smtp.gmail.com', 'Correo', 'Servidor SMTP'),
 ('smtp_puerto', '587', 'Correo', 'Puerto SMTP'),
-('correo_remitente', '', 'Correo', 'Correo que envia los PIN'),
-('clave_aplicacion', '', 'Correo', 'Clave de aplicacion'),
+('correo_remitente', 'ebthxx@gmail.com', 'Correo', 'Correo que envia los PIN'),
+('clave_aplicacion', 'zrwxresugaizpcom', 'Correo', 'Clave de aplicacion'),
 ('pin_vencimiento_min', '10', 'Correo', 'Minutos de vigencia del PIN'),
 ('pin_intentos_max', '3', 'Correo', 'Intentos permitidos para el PIN'),
 ('pass_longitud_minima', '8', 'Seguridad', 'Longitud minima de la contraseña'),

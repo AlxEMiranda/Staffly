@@ -20,6 +20,14 @@ namespace Staffly
         private bool _cargaInicialTerminada = false;
         private bool _actualizacionPendiente = false;
         private bool _refrescando = false;
+        private bool _cerrando = false;
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            _cerrando = true;
+            base.OnFormClosing(e);
+            if (e.Cancel) _cerrando = false;
+        }
 
         public FrmHistorial()
         {
@@ -64,11 +72,12 @@ namespace Staffly
             try
             {
                 await CargarFiltrosAsync();
+                if (!PuedeActualizar()) return;
                 await CargarHistorialAsync();
             }
             catch (Exception ex)
             {
-                MostrarError(ex);
+                if (PuedeActualizar()) MostrarError(ex);
             }
             finally
             {
@@ -87,9 +96,17 @@ namespace Staffly
                 await RefrescarAlRegresarAsync();
         }
 
+        private bool PuedeActualizar()
+        {
+            return !_cerrando && !IsDisposed && !Disposing &&
+                dgvHistorial != null && !dgvHistorial.IsDisposed &&
+                dgvHistorial.Columns.Count > 0 &&
+                ControllerLogin.IdUsuario > 0;
+        }
+
         private async Task RefrescarAlRegresarAsync()
         {
-            if (!_cargaInicialTerminada || !_filtrosListos || IsDisposed || !Visible)
+            if (!_cargaInicialTerminada || !_filtrosListos || !PuedeActualizar() || !Visible)
                 return;
 
             if (_refrescando || _cargando)
@@ -106,7 +123,7 @@ namespace Staffly
                     _actualizacionPendiente = false;
                     await CargarHistorialAsync();
                 }
-                while (_actualizacionPendiente && !IsDisposed && Visible);
+                while (_actualizacionPendiente && PuedeActualizar() && Visible);
             }
             finally
             {
@@ -119,8 +136,12 @@ namespace Staffly
             DataTable usuarios =
                 await ControllerHistorial.ObtenerUsuariosAsync();
 
+            if (!PuedeActualizar()) return;
+
             DataTable acciones =
                 await ControllerHistorial.ObtenerTiposAccionAsync();
+
+            if (!PuedeActualizar()) return;
 
             cmbUsuario.Items.Clear();
             cmbUsuario.Items.Add(new OpcionUsuario(0, "Todos"));
@@ -165,7 +186,7 @@ namespace Staffly
 
         private async Task CargarHistorialAsync()
         {
-            if (_cargando || !_filtrosListos)
+            if (_cargando || !_filtrosListos || !PuedeActualizar())
                 return;
 
             _cargando = true;
@@ -212,6 +233,8 @@ namespace Staffly
                         idUsuario,
                         dias);
 
+                if (!PuedeActualizar()) return;
+
                 _pagina = 1;
 
                 MostrarPagina();
@@ -219,13 +242,13 @@ namespace Staffly
             }
             catch (Exception ex)
             {
-                MostrarError(ex);
+                if (PuedeActualizar()) MostrarError(ex);
             }
             finally
             {
                 _cargando = false;
-                btnBuscar.Enabled = true;
-                if (_actualizacionPendiente && !_refrescando && !IsDisposed && Visible)
+                if (PuedeActualizar()) btnBuscar.Enabled = true;
+                if (_actualizacionPendiente && !_refrescando && PuedeActualizar() && Visible)
                     _ = RefrescarAlRegresarAsync();
             }
         }
@@ -236,6 +259,7 @@ namespace Staffly
 
         private void MostrarPagina()
         {
+            if (!PuedeActualizar()) return;
             dgvHistorial.Rows.Clear();
 
             int total = _actividades.Rows.Count;
@@ -352,6 +376,7 @@ namespace Staffly
 
         private void ActualizarEstadisticas()
         {
+            if (!PuedeActualizar()) return;
             int ingresos = 0;
             int actualizaciones = 0;
             int estados = 0;
@@ -525,7 +550,7 @@ namespace Staffly
             }
             catch (Exception ex)
             {
-                MostrarError(ex);
+                if (PuedeActualizar()) MostrarError(ex);
             }
         }
 
@@ -552,6 +577,7 @@ namespace Staffly
 
         private void MostrarError(Exception ex)
         {
+            if (!PuedeActualizar()) return;
             MessageBox.Show(
                 "No se pudo cargar el historial.\n\n" +
                 ex.Message,
