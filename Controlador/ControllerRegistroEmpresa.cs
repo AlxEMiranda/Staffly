@@ -1,91 +1,29 @@
 ﻿using Modelo;
-using System;
 
 namespace Controlador
 {
+    /// <summary>Transfiere los datos de la vista al modelo de empresa.</summary>
     public class ControllerRegistroEmpresa
     {
-        // Variables privadas de respaldo (backing fields)
         private static int _idEmpresa;
-        private static string _nombreEmpresa = "";
-        private static string _nit = "";
-        private static string _nrc = "";
-        private static string _correo = "";
-        private static string _telefono = "";
-        private static string _direccion = "";
-
-        // Constructor privado para evitar instanciación
+        private static string _nombreEmpresa = "", _nit = "", _nrc = "";
+        private static string _correo = "", _telefono = "", _direccion = "";
         private ControllerRegistroEmpresa() { }
 
-        // Propiedad IdEmpresa con getter y setter explícitos
-        public static int IdEmpresa
-        {
-            get { return _idEmpresa; }
-            set { _idEmpresa = value; }
-        }
+        // Las propiedades get/set permanecen únicamente en el controlador.
+        public static int IdEmpresa { get { return _idEmpresa; } set { _idEmpresa = value; } }
+        public static string NombreEmpresa { get { return _nombreEmpresa; } set { _nombreEmpresa = value; } }
+        public static string NIT { get { return _nit; } set { _nit = value; } }
+        public static string NRC { get { return _nrc; } set { _nrc = value; } }
+        public static string Correo { get { return _correo; } set { _correo = value; } }
+        public static string Telefono { get { return _telefono; } set { _telefono = value; } }
+        public static string Direccion { get { return _direccion; } set { _direccion = value; } }
 
-        // Propiedad NombreEmpresa con getter y setter explícitos
-        public static string NombreEmpresa
-        {
-            get { return _nombreEmpresa; }
-            set { _nombreEmpresa = value; }
-        }
-
-        // Propiedad NIT con getter y setter explícitos
-        public static string NIT
-        {
-            get { return _nit; }
-            set { _nit = value; }
-        }
-
-        // Propiedad NRC con getter y setter explícitos
-        public static string NRC
-        {
-            get { return _nrc; }
-            set { _nrc = value; }
-        }
-
-        // Propiedad Correo con getter y setter explícitos
-        public static string Correo
-        {
-            get { return _correo; }
-            set { _correo = value; }
-        }
-
-        // Propiedad Telefono con getter y setter explícitos
-        public static string Telefono
-        {
-            get { return _telefono; }
-            set { _telefono = value; }
-        }
-
-        // Propiedad Direccion con getter y setter explícitos
-        public static string Direccion
-        {
-            get { return _direccion; }
-            set { _direccion = value; }
-        }
-
-        // Coordina el registro delegando al modelo
+        /// <summary>Retorna directamente el resultado del modelo.</summary>
         public static bool RegistrarEmpresa()
         {
-            try
-            {
-                // Llama directamente al modelo pasando solo los datos
-                return ModelRegistroEmpresa.RegistrarEmpresa(
-                    _nombreEmpresa,
-                    _nit,
-                    _nrc,
-                    _correo,
-                    _telefono,
-                    _direccion
-                );
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error en el controlador: {ex.Message}");
-                return false;
-            }
+            return ModelRegistroEmpresa.RegistrarEmpresa(_nombreEmpresa, _nit, _nrc,
+                _correo, _telefono, _direccion);
         }
     }
 }

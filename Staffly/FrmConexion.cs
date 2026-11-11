@@ -1,100 +1,119 @@
 ﻿using Controlador;
 using Staffly.Utilidades;
 using System;
+using System.IO;
 using System.Windows.Forms;
 
 namespace Staffly
 {
+    /// <summary>Permite configurar y probar SQL Server.</summary>
     public partial class FrmConexion : Form
     {
-        private FrmRegistroEmpresa frmSiguiente;
-
         public FrmConexion()
         {
             InitializeComponent();
-            this.frmSiguiente = new FrmRegistroEmpresa();
-            this.StartPosition = FormStartPosition.CenterScreen;
+            StartPosition = FormStartPosition.CenterScreen;
             DeserializarCampos();
         }
 
+        /// <summary>Transfiere la configuración al controlador.</summary>
         public void ConfigServer()
         {
-            // Usamos el método unificado Cargar
-            ControllerConfiguracion.Cargar(
-                txtIp.Text.Trim(),
-                txtPort.Text.Trim(),
-                txtDatabase.Text.Trim(),
-                txtUser.Text.Trim(),
-                txtClave.Text.Trim()
-            );
+            ControllerConfiguracion.Cargar(txtIp.Text.Trim(), txtPort.Text.Trim(),
+                txtDatabase.Text.Trim(), txtUser.Text.Trim(), txtClave.Text);
         }
 
+        /// <summary>Guarda los datos; la contraseña se protege mediante DPAPI.</summary>
         public void SerializarCampos()
         {
-            Serializar.SerializarObjeto("ConfigIp.Dat", txtIp.Text);
-            Serializar.SerializarObjeto("ConfigPort.Dat", txtPort.Text);
-            Serializar.SerializarObjeto("ConfigDatabase.Dat", txtDatabase.Text);
-            Serializar.SerializarObjeto("ConfigUser.Dat", txtUser.Text);
-
-            // La contraseña se guarda cifrada con DPAPI
-            Serializar.SerializarProtegido("ConfigClave.Dat", txtClave.Text);
+            string ruta = AppDomain.CurrentDomain.BaseDirectory;
+            // Ejecutar todas las escrituras para detectar fallos de cada archivo.
+            bool a = Serializar.SerializarObjeto(Path.Combine(ruta, "ConfigIp.Dat"), txtIp.Text.Trim());
+            bool b = Serializar.SerializarObjeto(Path.Combine(ruta, "ConfigPort.Dat"), txtPort.Text.Trim());
+            bool c = Serializar.SerializarObjeto(Path.Combine(ruta, "ConfigDatabase.Dat"), txtDatabase.Text.Trim());
+            bool d = Serializar.SerializarObjeto(Path.Combine(ruta, "ConfigUser.Dat"), txtUser.Text.Trim());
+            bool e = Serializar.SerializarProtegido(Path.Combine(ruta, "ConfigClave.Dat"), txtClave.Text);
+            if (!(a && b && c && d && e))
+                throw new IOException("No fue posible guardar todos los archivos de configuración.");
         }
 
+        /// <summary>Recupera datos guardados sin mostrar errores técnicos.</summary>
         public void DeserializarCampos()
         {
-            string ip = Serializar.DeserializarObjeto<string>("ConfigIp.Dat");
-            string port = Serializar.DeserializarObjeto<string>("ConfigPort.Dat");
-            string db = Serializar.DeserializarObjeto<string>("ConfigDatabase.Dat");
-            string user = Serializar.DeserializarObjeto<string>("ConfigUser.Dat");
-
-            // Primero intenta leer el formato cifrado; si no, el antiguo en texto plano
-            string password = Serializar.DeserializarProtegido<string>("ConfigClave.Dat")
-                              ?? Serializar.DeserializarObjeto<string>("ConfigClave.Dat");
-
-            txtIp.Text = ip ?? "";
-            txtUser.Text = user ?? "";
-            txtPort.Text = port ?? "";
-            txtClave.Text = password ?? "";
-            txtDatabase.Text = db ?? "";
+            string ruta = AppDomain.CurrentDomain.BaseDirectory;
+            txtIp.Text = Serializar.DeserializarObjeto<string>(Path.Combine(ruta, "ConfigIp.Dat")) ?? "";
+            txtPort.Text = Serializar.DeserializarObjeto<string>(Path.Combine(ruta, "ConfigPort.Dat")) ?? "";
+            txtDatabase.Text = Serializar.DeserializarObjeto<string>(Path.Combine(ruta, "ConfigDatabase.Dat")) ?? "";
+            txtUser.Text = Serializar.DeserializarObjeto<string>(Path.Combine(ruta, "ConfigUser.Dat")) ?? "";
+            string rutaClave = Path.Combine(ruta, "ConfigClave.Dat");
+            string clave = Serializar.DeserializarProtegido<string>(rutaClave);
+            if (clave == null)
+            {
+                clave = Serializar.DeserializarObjeto<string>(rutaClave);
+                if (clave != null) Serializar.SerializarProtegido(rutaClave, clave);
+            }
+            txtClave.Text = clave ?? "";
         }
+
+        /// <summary>Comprueba los campos obligatorios de la vista.</summary>
+        private bool ValidarCampos()
+        {
+            if (!string.IsNullOrWhiteSpace(txtIp.Text) &&
+                !string.IsNullOrWhiteSpace(txtDatabase.Text)) return true;
+            MessageBox.Show(this, "Ingrese el servidor y la base de datos.",
+                "Campos obligatorios", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+
+        /// <summary>Prueba conexión, comprueba instalación y navega.</summary>
         private void btnContinuar_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtIp.Text) ||
-                string.IsNullOrWhiteSpace(txtDatabase.Text) ||
-                string.IsNullOrWhiteSpace(txtPort.Text) ||
-                string.IsNullOrWhiteSpace(txtUser.Text))
-            {
-                MessageBox.Show("Existen campos vacíos los cuales impiden el envío de argumentos.",
-                                "Error de validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
+            if (!ValidarCampos()) return;
+            btnContinuar.Enabled = false;
+            Cursor = Cursors.WaitCursor;
             try
             {
-                // 1. Guardar configuración en memoria y disco
+                // La conexión se prueba antes de guardar credenciales.
                 ConfigServer();
+                if (!ControllerConfiguracion.ProbarConexion())
+                {
+                    MessageBox.Show(this, "No se pudo conectar con SQL Server. Verifique los datos.",
+                        "Conexión", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                int estado = ControllerVerificacionEstado.VerificarEstadoConfiguracion();
+                if (estado == -1)
+                {
+                    MessageBox.Show(this, "La conexión funciona, pero no se pudo consultar la instalación.",
+                        "Verificación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                Form siguiente;
+                switch (estado)
+                {
+                    case 0: siguiente = new FrmLogin(); break;
+                    case 1: siguiente = new FrmRegistroEmpresa(); break;
+                    case 2: siguiente = new FrmPrimerUsuario(); break;
+                    default:
+                        MessageBox.Show(this, "Estado de instalación no reconocido.", "Error");
+                        return;
+                }
+
+                // Guardar solo cuando se haya verificado la instalación.
                 SerializarCampos();
-
-                // 2. Probar conexión A TRAVÉS DEL CONTROLADOR
-                // Ya no accedemos directamente al Modelo
-                if (ControllerConfiguracion.ProbarConexion())
-                {
-                    MessageBox.Show("Conexión a la base de datos establecida exitosamente.\nRedirigiendo al siguiente paso...",
-                                    "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                    this.Close();
-                    frmSiguiente.Show();
-                }
-                else
-                {
-                    MessageBox.Show("Error E001: No se pudo establecer la conexión con la base de datos.\n\nVerifique que la IP, el puerto, el nombre de la base de datos y las credenciales sean correctos.",
-                                    "Error de Conexión", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
+                NavegacionPrimerUso.Avanzar(this, siguiente);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error inesperado al procesar la conexión: {ex.Message}",
-                                "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, "No se pudo configurar la conexión: " + ex.Message,
+                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (!IsDisposed) btnContinuar.Enabled = true;
+                Cursor = Cursors.Default;
             }
         }
     }

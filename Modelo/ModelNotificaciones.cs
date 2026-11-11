@@ -118,6 +118,7 @@ namespace Modelo
                     n.tipo,
                     n.fecha_hora,
                     n.id_actividad,
+                    n.id_solicitud,
                     nu.leida,
                     a.detalle AS detalle_actividad,
                     a.id_colaborador,

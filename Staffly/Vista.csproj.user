@@ -98,6 +98,9 @@
     <Compile Update="FrmDashboard.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="FrmDesbloquearUsuario.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="FrmDetalleActividad.cs">
       <SubType>Form</SubType>
     </Compile>

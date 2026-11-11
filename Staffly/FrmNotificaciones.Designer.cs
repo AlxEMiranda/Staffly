@@ -36,7 +36,6 @@ namespace Staffly
         private Button btnSistema;
         private Button btnMarcarTodas;
         private Button btnConfigurar;
-        private Button btnMasOpciones;
         private Button btnVerAnteriores;
 
         private FlowLayoutPanel flpNotificaciones;
@@ -82,7 +81,6 @@ namespace Staffly
             chkEmergentes = new CheckBox();
             chkSonido = new CheckBox();
             chkSolicitudes = new CheckBox();
-            btnMasOpciones = new Button();
             pnlSidebarGap = new Panel();
             pnlSummary = new Panel();
             lblResumenTitulo = new Label();
@@ -166,7 +164,7 @@ namespace Staffly
             btnConfigurar.Name = "btnConfigurar";
             btnConfigurar.Size = new Size(156, 36);
             btnConfigurar.TabIndex = 3;
-            btnConfigurar.Text = "Configurar avisos";
+            btnConfigurar.Text = "Preferencias de avisos";
             btnConfigurar.UseVisualStyleBackColor = false;
             // 
             // pnlBody
@@ -349,7 +347,6 @@ namespace Staffly
             pnlPrefs.Controls.Add(chkEmergentes);
             pnlPrefs.Controls.Add(chkSonido);
             pnlPrefs.Controls.Add(chkSolicitudes);
-            pnlPrefs.Controls.Add(btnMasOpciones);
             pnlPrefs.Dock = DockStyle.Top;
             pnlPrefs.Location = new Point(10, 247);
             pnlPrefs.Name = "pnlPrefs";
@@ -400,20 +397,6 @@ namespace Staffly
             chkSolicitudes.Size = new Size(210, 19);
             chkSolicitudes.TabIndex = 3;
             chkSolicitudes.Text = "Avisar de solicitudes de contraseña";
-            // 
-            // btnMasOpciones
-            // 
-            btnMasOpciones.BackColor = Color.White;
-            btnMasOpciones.Cursor = Cursors.Hand;
-            btnMasOpciones.FlatAppearance.BorderSize = 0;
-            btnMasOpciones.FlatStyle = FlatStyle.Flat;
-            btnMasOpciones.ForeColor = Color.FromArgb(35, 120, 111);
-            btnMasOpciones.Location = new Point(14, 192);
-            btnMasOpciones.Name = "btnMasOpciones";
-            btnMasOpciones.Size = new Size(230, 36);
-            btnMasOpciones.TabIndex = 4;
-            btnMasOpciones.Text = "Más opciones en Configuración";
-            btnMasOpciones.UseVisualStyleBackColor = false;
             // 
             // pnlSidebarGap
             // 

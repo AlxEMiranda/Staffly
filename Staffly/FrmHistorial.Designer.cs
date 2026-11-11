@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Staffly.Componentes;
@@ -82,8 +81,8 @@ namespace Staffly
 
         private void InitializeComponent()
         {
-            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
             raiz = new TableLayoutPanel();
             encabezado = new TableLayoutPanel();
             lblTitulo = new Label();
@@ -151,7 +150,7 @@ namespace Staffly
             // 
             // raiz
             // 
-            raiz.BackColor = Color.FromArgb(250, 249, 246);
+            raiz.BackColor = Color.WhiteSmoke;
             raiz.ColumnCount = 1;
             raiz.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             raiz.Controls.Add(encabezado, 0, 0);
@@ -332,7 +331,7 @@ namespace Staffly
             // 
             // cmbAccion
             // 
-            cmbAccion.BackColor = Color.White;
+            cmbAccion.BackColor = Color.WhiteSmoke;
             cmbAccion.Dock = DockStyle.Fill;
             cmbAccion.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbAccion.FlatStyle = FlatStyle.Flat;
@@ -346,7 +345,7 @@ namespace Staffly
             // 
             // cmbUsuario
             // 
-            cmbUsuario.BackColor = Color.White;
+            cmbUsuario.BackColor = Color.WhiteSmoke;
             cmbUsuario.Dock = DockStyle.Fill;
             cmbUsuario.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbUsuario.FlatStyle = FlatStyle.Flat;
@@ -360,7 +359,7 @@ namespace Staffly
             // 
             // cmbFecha
             // 
-            cmbFecha.BackColor = Color.White;
+            cmbFecha.BackColor = Color.WhiteSmoke;
             cmbFecha.Dock = DockStyle.Fill;
             cmbFecha.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbFecha.FlatStyle = FlatStyle.Flat;
@@ -507,26 +506,26 @@ namespace Staffly
             dgvHistorial.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             dgvHistorial.ColorBordeTarjeta = Color.FromArgb(235, 233, 225);
             dgvHistorial.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle1.BackColor = Color.White;
-            dataGridViewCellStyle1.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            dataGridViewCellStyle1.ForeColor = Color.FromArgb(90, 90, 90);
-            dataGridViewCellStyle1.Padding = new Padding(12, 0, 0, 0);
-            dataGridViewCellStyle1.SelectionBackColor = Color.White;
-            dataGridViewCellStyle1.SelectionForeColor = Color.FromArgb(100, 100, 100);
-            dgvHistorial.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
+            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = Color.White;
+            dataGridViewCellStyle3.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            dataGridViewCellStyle3.ForeColor = Color.FromArgb(90, 90, 90);
+            dataGridViewCellStyle3.Padding = new Padding(12, 0, 0, 0);
+            dataGridViewCellStyle3.SelectionBackColor = Color.White;
+            dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(100, 100, 100);
+            dgvHistorial.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle3;
             dgvHistorial.ColumnHeadersHeight = 42;
             dgvHistorial.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvHistorial.Columns.AddRange(new DataGridViewColumn[] { colFecha, colUsuario, colAccion, colDetalle, colVerDetalle });
-            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle2.BackColor = Color.White;
-            dataGridViewCellStyle2.Font = new Font("Segoe UI", 9.5F);
-            dataGridViewCellStyle2.ForeColor = Color.FromArgb(40, 40, 40);
-            dataGridViewCellStyle2.Padding = new Padding(12, 0, 0, 0);
-            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(249, 248, 244);
-            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(40, 40, 40);
-            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
-            dgvHistorial.DefaultCellStyle = dataGridViewCellStyle2;
+            dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle4.BackColor = Color.White;
+            dataGridViewCellStyle4.Font = new Font("Segoe UI", 9.5F);
+            dataGridViewCellStyle4.ForeColor = Color.FromArgb(40, 40, 40);
+            dataGridViewCellStyle4.Padding = new Padding(12, 0, 0, 0);
+            dataGridViewCellStyle4.SelectionBackColor = Color.FromArgb(249, 248, 244);
+            dataGridViewCellStyle4.SelectionForeColor = Color.FromArgb(40, 40, 40);
+            dataGridViewCellStyle4.WrapMode = DataGridViewTriState.False;
+            dgvHistorial.DefaultCellStyle = dataGridViewCellStyle4;
             dgvHistorial.Dock = DockStyle.Fill;
             dgvHistorial.EnableHeadersVisualStyles = false;
             dgvHistorial.GridColor = Color.FromArgb(232, 228, 214);
@@ -845,7 +844,7 @@ namespace Staffly
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Color.FromArgb(250, 249, 246);
+            BackColor = Color.WhiteSmoke;
             ClientSize = new Size(1364, 653);
             Controls.Add(raiz);
             Font = new Font("Segoe UI", 9F);

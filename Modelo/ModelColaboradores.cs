@@ -9,46 +9,61 @@ namespace Modelo
     public class ModelColaboradores
     {
         // CONSULTAS
+        // Busca por nombre, contacto, departamento, cargo, habilidad o competencia.
+        // EXISTS evita duplicados cuando hay varias coincidencias.
         public static DataTable ObtenerColaboradores(string filtro = "", int idDepto = 0, int idEstado = 0)
         {
-            try
+            if (idDepto < 0 || idEstado < 0)
+                throw new ArgumentException("Los filtros no pueden ser negativos.");
+
+            const string sql = @"
+                SELECT c.id_colaborador, c.nombre, c.correo, cat.cargo,
+                       c.telefono, c.fecha_ingreso, d.departamento,
+                       ec.estado_colaborador, c.id_departamento,
+                       c.id_estado_colaborador
+                FROM dbo.colaboradores c
+                INNER JOIN dbo.departamentos d ON d.id_departamento=c.id_departamento
+                INNER JOIN dbo.estado_colaboradores ec
+                    ON ec.id_estado_colaborador=c.id_estado_colaborador
+                LEFT JOIN dbo.cargos cat ON cat.id_cargo=c.id_cargo
+                WHERE (@Texto='' OR c.nombre LIKE @Patron OR c.correo LIKE @Patron
+                       OR c.telefono LIKE @Patron OR c.dui LIKE @Patron
+                       OR cat.cargo LIKE @Patron OR d.departamento LIKE @Patron
+                       OR EXISTS (SELECT 1 FROM dbo.habilidades_colaborador hc
+                                  INNER JOIN dbo.habilidades h
+                                      ON h.id_habilidad=hc.id_habilidad
+                                  WHERE hc.id_colaborador=c.id_colaborador
+                                    AND h.habilidad LIKE @Patron)
+                       OR EXISTS (SELECT 1 FROM dbo.competencias_colaborador cc
+                                  INNER JOIN dbo.competencias co
+                                      ON co.id_competencia=cc.id_competencia
+                                  WHERE cc.id_colaborador=c.id_colaborador
+                                    AND co.competencia LIKE @Patron))
+                  AND (@IdDepto=0 OR c.id_departamento=@IdDepto)
+                  AND (@IdEstado=0 OR c.id_estado_colaborador=@IdEstado)
+                ORDER BY c.fecha_ingreso DESC, c.id_colaborador DESC;";
+            string texto = (filtro ?? "").Trim();
+            string patron = "%" + texto.Replace("[", "[[]")
+                                       .Replace("%", "[%]")
+                                       .Replace("_", "[_]") + "%";
+            using (var conexion = DbConnectionHelper.GetConexion())
             {
-                string query = @"SELECT c.id_colaborador, c.nombre, c.correo, cat.cargo, c.telefono, 
-                        c.fecha_ingreso, d.departamento, ec.estado_colaborador, 
-                        c.id_departamento, c.id_estado_colaborador
-                    FROM colaboradores c
-                    INNER JOIN departamentos d ON c.id_departamento = d.id_departamento
-                    INNER JOIN estado_colaboradores ec ON c.id_estado_colaborador = ec.id_estado_colaborador
-                    LEFT JOIN cargos cat ON c.id_cargo = cat.id_cargo
-                    WHERE (@Filtro = '' OR @Filtro IS NULL OR
-                         c.nombre LIKE @Filtro + '%' OR           
-                         c.nombre LIKE '% ' + @Filtro + '%' OR    
-                         c.correo LIKE @Filtro + '%' OR           
-                         cat.cargo LIKE @Filtro + '%')              
-                    AND (@IdDepto = 0 OR c.id_departamento = @IdDepto)
-                    AND (@IdEstado = 0 OR c.id_estado_colaborador = @IdEstado)
-                    ORDER BY c.fecha_ingreso DESC";
-
-                using (var conexion = DbConnectionHelper.GetConexion())
+                if (conexion == null)
+                    throw new InvalidOperationException("No se pudo conectar a SQL Server.");
+                using (var cmd = new SqlCommand(sql, conexion))
                 {
-                    if (conexion == null) return null;
-
-                    using (var cmd = new SqlCommand(query, conexion))
+                    cmd.Parameters.Add("@Texto", SqlDbType.VarChar, 4000).Value = texto;
+                    cmd.Parameters.Add("@Patron", SqlDbType.VarChar, 4000).Value = patron;
+                    cmd.Parameters.Add("@IdDepto", SqlDbType.Int).Value = idDepto;
+                    cmd.Parameters.Add("@IdEstado", SqlDbType.Int).Value = idEstado;
+                    using (var adapter = new SqlDataAdapter(cmd))
                     {
-                        cmd.Parameters.AddWithValue("@Filtro", string.IsNullOrEmpty(filtro) ? DBNull.Value : (object)filtro.Trim());
-                        cmd.Parameters.AddWithValue("@IdDepto", idDepto);
-                        cmd.Parameters.AddWithValue("@IdEstado", idEstado);
-
-                        using (var adapter = new SqlDataAdapter(cmd))
-                        {
-                            var dt = new DataTable();
-                            adapter.Fill(dt);
-                            return dt;
-                        }
+                        var dt = new DataTable();
+                        adapter.Fill(dt);
+                        return dt;
                     }
                 }
             }
-            catch { return null; }
         }
 
         public static DataTable ObtenerColaboradorPorId(int id)
@@ -271,8 +286,8 @@ namespace Modelo
             SqlConnection conexion, SqlTransaction tx, int idUsuario,
             int idColaborador, string nombre, bool editar)
         {
-            string accion = editar ? "Actualización de colaborador" : "Registro de colaborador";
-            string detalle = accion + " - " + nombre + " (ID " + idColaborador + ")";
+            string accion = editar ? "Actualización" : "Ingreso";
+            string detalle = (editar ? "Actualización de colaborador" : "Registro de colaborador") + " - " + nombre + " (ID " + idColaborador + ")";
             if (detalle.Length > 300) detalle = detalle.Substring(0, 300);
 
             const string sql = @"DECLARE @Tipo INT;
@@ -560,11 +575,47 @@ namespace Modelo
             }
         }
 
+        // Validación centralizada: reutiliza la misma verificación del login.
+        // Evita comparar un hash nuevo con el hash almacenado.
+        private static void VerificarAdministrador(int idAdministrador, string contrasena)
+        {
+            if (idAdministrador <= 0 || string.IsNullOrWhiteSpace(contrasena))
+                throw new UnauthorizedAccessException("Se requiere autorización administrativa.");
+
+            string usuario;
+            using (var conexion = DbConnectionHelper.GetConexion())
+            {
+                if (conexion == null)
+                    throw new InvalidOperationException("No se pudo conectar a SQL Server.");
+                using (var cmd = new SqlCommand(@"
+                    SELECT u.nombre_usuario
+                    FROM dbo.usuarios u
+                    WHERE u.id_usuario=@Id AND u.id_rol=1
+                      AND u.id_estado_usuario=1
+                      AND (u.bloqueado_hasta IS NULL OR u.bloqueado_hasta<=GETDATE())
+                      AND (u.id_colaborador IS NULL OR EXISTS (
+                           SELECT 1 FROM dbo.colaboradores c
+                           WHERE c.id_colaborador=u.id_colaborador
+                             AND c.id_estado_colaborador=1))", conexion))
+                {
+                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idAdministrador;
+                    usuario = cmd.ExecuteScalar() as string;
+                }
+            }
+            if (string.IsNullOrEmpty(usuario))
+                throw new UnauthorizedAccessException("Administrador no autorizado.");
+
+            ResultadoLogin resultado = ModelLogin.ValidarCredenciales(usuario, contrasena);
+            if (!resultado.Exito || resultado.IdUsuario != idAdministrador || resultado.IdRol != 1)
+                throw new UnauthorizedAccessException("Contraseña incorrecta o administrador no autorizado.");
+        }
+
         // Baja con contraseña: autenticación y modificación en la misma transacción.
         public static bool DarDeBajaColaborador(int idColaborador, int idAdministrador, string contrasena)
         {
             if (idColaborador <= 0 || idAdministrador <= 0 || string.IsNullOrWhiteSpace(contrasena))
                 throw new UnauthorizedAccessException("Se requiere autorización administrativa.");
+            VerificarAdministrador(idAdministrador, contrasena);
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) throw new Exception("No se pudo conectar a SQL Server.");
@@ -572,19 +623,19 @@ namespace Modelo
                 {
                     try
                     {
-                        using (var cmd = new SqlCommand(@"
+                        // Revalidar estado y rol dentro de la transacción.
+                        using (var autorizacion = new SqlCommand(@"
                             SELECT COUNT(1) FROM dbo.usuarios WITH (UPDLOCK, HOLDLOCK)
                             WHERE id_usuario=@Admin AND id_rol=1 AND id_estado_usuario=1
-                              AND (bloqueado_hasta IS NULL OR bloqueado_hasta <= GETDATE())
-                              AND clave=@Hash
+                              AND (bloqueado_hasta IS NULL OR bloqueado_hasta<=GETDATE())
                               AND (id_colaborador IS NULL OR EXISTS (
-                                SELECT 1 FROM dbo.colaboradores c
-                                WHERE c.id_colaborador=usuarios.id_colaborador AND c.id_estado_colaborador=1))", conexion, tx))
+                                  SELECT 1 FROM dbo.colaboradores c
+                                  WHERE c.id_colaborador=usuarios.id_colaborador
+                                    AND c.id_estado_colaborador=1))", conexion, tx))
                         {
-                            cmd.Parameters.Add("@Admin", SqlDbType.Int).Value = idAdministrador;
-                            cmd.Parameters.Add("@Hash", SqlDbType.VarChar, 2000).Value = ModelUsuarios.CrearHash(contrasena);
-                            if (Convert.ToInt32(cmd.ExecuteScalar()) != 1)
-                                throw new UnauthorizedAccessException("Contraseña incorrecta o administrador no autorizado.");
+                            autorizacion.Parameters.Add("@Admin", SqlDbType.Int).Value = idAdministrador;
+                            if (Convert.ToInt32(autorizacion.ExecuteScalar()) != 1)
+                                throw new UnauthorizedAccessException("El administrador ya no está autorizado.");
                         }
                         using (var check = new SqlCommand(@"SELECT COUNT(1) FROM dbo.usuarios u
                             WHERE u.id_colaborador=@Id AND u.id_rol=1 AND u.id_estado_usuario=1
@@ -638,6 +689,7 @@ namespace Modelo
             if (idColaborador <= 0 || idAdministrador <= 0 || string.IsNullOrWhiteSpace(contrasena))
                 throw new UnauthorizedAccessException("Se requiere la contraseña del administrador.");
 
+            VerificarAdministrador(idAdministrador, contrasena);
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) throw new Exception("No se pudo conectar a SQL Server.");
@@ -645,19 +697,19 @@ namespace Modelo
                 {
                     try
                     {
-                        using (var autorizar = new SqlCommand(@"
+                        // Revalidar estado y rol dentro de la transacción.
+                        using (var autorizacion = new SqlCommand(@"
                             SELECT COUNT(1) FROM dbo.usuarios WITH (UPDLOCK, HOLDLOCK)
                             WHERE id_usuario=@Admin AND id_rol=1 AND id_estado_usuario=1
-                              AND (bloqueado_hasta IS NULL OR bloqueado_hasta <= GETDATE())
-                              AND clave=@Hash
+                              AND (bloqueado_hasta IS NULL OR bloqueado_hasta<=GETDATE())
                               AND (id_colaborador IS NULL OR EXISTS (
-                                SELECT 1 FROM dbo.colaboradores c
-                                WHERE c.id_colaborador=usuarios.id_colaborador AND c.id_estado_colaborador=1))", conexion, tx))
+                                  SELECT 1 FROM dbo.colaboradores c
+                                  WHERE c.id_colaborador=usuarios.id_colaborador
+                                    AND c.id_estado_colaborador=1))", conexion, tx))
                         {
-                            autorizar.Parameters.Add("@Admin", SqlDbType.Int).Value = idAdministrador;
-                            autorizar.Parameters.Add("@Hash", SqlDbType.VarChar, 2000).Value = ModelUsuarios.CrearHash(contrasena);
-                            if (Convert.ToInt32(autorizar.ExecuteScalar()) != 1)
-                                throw new UnauthorizedAccessException("Contraseña incorrecta o administrador no autorizado.");
+                            autorizacion.Parameters.Add("@Admin", SqlDbType.Int).Value = idAdministrador;
+                            if (Convert.ToInt32(autorizacion.ExecuteScalar()) != 1)
+                                throw new UnauthorizedAccessException("El administrador ya no está autorizado.");
                         }
 
                         using (var cmd = new SqlCommand(@"

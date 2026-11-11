@@ -104,3 +104,4 @@ C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmNotificaciones.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmHistorial.resources
 C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmDetalleActividad.resources
+C:\Users\em736\Documents\Visual Studio 2022\Proyectos\Staffly\Staffly\obj\Debug\net8.0-windows\Staffly.FrmDesbloquearUsuario.resources

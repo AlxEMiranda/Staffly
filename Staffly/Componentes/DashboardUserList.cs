@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -9,158 +10,420 @@ namespace Staffly.Componentes
     [ToolboxItem(true)]
     public class DashboardUserList : RoundedPanel
     {
-        private Panel scrollContainer;
+        // ==========================================
+        // VARIABLES
+        // ==========================================
+
+        private readonly Panel scrollContainer;
+
+        private const int RowHeight = 54;
+        private const int RowSpacing = 4;
+
+        private const int HeaderHeight = 58;
+        private const int FooterHeight = 48;
+
+        private bool actualizando = false;
 
         // ==========================================
-        // PROPIEDADES DE CONTENIDO
+        // PROPIEDADES
         // ==========================================
+
         private string mainTitle = "Usuarios del sistema";
+
         [Category("User List Custom")]
         [Description("Título principal de la lista")]
         public string MainTitle
         {
             get => mainTitle;
-            set { mainTitle = value; Invalidate(); }
+            set
+            {
+                mainTitle = value ?? "";
+                Invalidate();
+            }
         }
 
-        private string topRightText = "2 en línea";
+        private string topRightText = "0 usuarios";
+
         [Category("User List Custom")]
-        [Description("Texto informativo en la esquina superior derecha")]
+        [Description("Texto informativo superior")]
         public string TopRightText
         {
             get => topRightText;
-            set { topRightText = value; Invalidate(); }
+            set
+            {
+                topRightText = value ?? "";
+                Invalidate();
+            }
         }
 
-        private string bottomDescription = "1 administrador y 6 operadores";
+        private string bottomDescription =
+            "Sin usuarios registrados";
+
         [Category("User List Custom")]
-        [Description("Descripción o resumen en la parte inferior")]
+        [Description("Resumen inferior de usuarios")]
         public string BottomDescription
         {
             get => bottomDescription;
-            set { bottomDescription = value; Invalidate(); }
+            set
+            {
+                bottomDescription = value ?? "";
+                Invalidate();
+            }
         }
 
         // ==========================================
         // CONSTRUCTOR
         // ==========================================
+
         public DashboardUserList()
         {
-            this.BorderRadius = 14;
-            this.BorderThickness = 1;
-            this.BorderColor = Color.FromArgb(235, 233, 225);
-            this.FillColor = Color.FromArgb(254, 253, 250);
-            this.Size = new Size(270, 420);
+            BorderRadius = 14;
+            BorderThickness = 1;
 
-            // Margen protector: 12px lados, 52px arriba (para título), 45px abajo (para footer)
-            this.Padding = new Padding(12, 52, 12, 45);
+            BorderColor =
+                Color.FromArgb(235, 233, 225);
+
+            FillColor =
+                Color.FromArgb(254, 253, 250);
+
+            Size = new Size(270, 420);
+
+            MinimumSize = new Size(190, 150);
+
+            Padding = new Padding(
+                12,
+                HeaderHeight,
+                12,
+                FooterHeight);
 
             scrollContainer = new Panel
             {
                 Dock = DockStyle.Fill,
                 BackColor = Color.Transparent,
-                AutoScroll = false // Lo manejaremos dinámicamente
+                AutoScroll = true,
+                TabStop = false
             };
 
-            this.Controls.Add(scrollContainer);
-            this.Resize += (s, e) => RecalculateRows();
+            Controls.Add(scrollContainer);
+
+            scrollContainer.Resize += (s, e) =>
+            {
+                RecalculateRows();
+            };
+
+            Resize += (s, e) =>
+            {
+                Invalidate();
+            };
         }
 
         // ==========================================
-        // MÉTODOS PÚBLICOS
+        // INICIAR ACTUALIZACIÓN
         // ==========================================
+
+        public void BeginUpdate()
+        {
+            if (actualizando)
+                return;
+
+            actualizando = true;
+
+            scrollContainer.SuspendLayout();
+        }
+
+        // ==========================================
+        // FINALIZAR ACTUALIZACIÓN
+        // ==========================================
+
+        public void EndUpdate()
+        {
+            if (!actualizando)
+                return;
+
+            actualizando = false;
+
+            RecalculateRows();
+
+            scrollContainer.ResumeLayout(true);
+
+            Invalidate();
+        }
+
+        // ==========================================
+        // LIMPIAR USUARIOS
+        // ==========================================
+
         public void ClearUsers()
         {
-            if (scrollContainer == null) return;
-            scrollContainer.Controls.Clear();
-            RecalculateRows();
+            if (scrollContainer.IsDisposed)
+                return;
+
+            scrollContainer.SuspendLayout();
+
+            try
+            {
+                while (scrollContainer.Controls.Count > 0)
+                {
+                    Control control =
+                        scrollContainer.Controls[0];
+
+                    scrollContainer.Controls.RemoveAt(0);
+
+                    control.Dispose();
+                }
+
+                scrollContainer.AutoScrollMinSize =
+                    Size.Empty;
+
+                scrollContainer.AutoScrollPosition =
+                    Point.Empty;
+            }
+            finally
+            {
+                scrollContainer.ResumeLayout(false);
+            }
+
+            if (!actualizando)
+                RecalculateRows();
         }
 
-        public void AddUser(string username, string role, string statusText, bool isOnline, Color avatarColor)
+        // ==========================================
+        // AGREGAR USUARIO
+        // ==========================================
+
+        public void AddUser(
+            string username,
+            string role,
+            string statusText,
+            bool isOnline,
+            Color avatarColor)
         {
-            var row = new DashboardUserRow
-            {
-                Username = username,
-                Role = role,
-                StatusText = statusText,
-                IsOnline = isOnline,
-                AvatarColor = avatarColor,
-                Height = 54 // Altura fija para el cálculo
-            };
+            if (scrollContainer.IsDisposed)
+                return;
+
+            DashboardUserRow row =
+                new DashboardUserRow
+                {
+                    Username =
+                        string.IsNullOrWhiteSpace(username)
+                            ? "Sin usuario"
+                            : username,
+
+                    Role =
+                        string.IsNullOrWhiteSpace(role)
+                            ? "Sin rol"
+                            : role,
+
+                    StatusText =
+                        string.IsNullOrWhiteSpace(statusText)
+                            ? "Sin estado"
+                            : statusText,
+
+                    IsOnline = isOnline,
+
+                    AvatarColor = avatarColor,
+
+                    Height = RowHeight,
+
+                    Margin = Padding.Empty
+                };
 
             scrollContainer.Controls.Add(row);
-            RecalculateRows();
+
+            if (!actualizando)
+                RecalculateRows();
         }
+
+        // ==========================================
+        // ORGANIZAR FILAS
+        // ==========================================
 
         private void RecalculateRows()
         {
-            if (scrollContainer == null) return;
-
-            float rowHeight = 56; // 54px de alto + 2px de separación
-            float totalRequiredHeight = scrollContainer.Controls.Count * rowHeight;
-
-            // Activar scroll solo si es necesario
-            if (totalRequiredHeight > scrollContainer.Height)
+            if (actualizando ||
+                scrollContainer.IsDisposed ||
+                scrollContainer.Width <= 0)
             {
-                scrollContainer.AutoScroll = true;
-            }
-            else
-            {
-                scrollContainer.AutoScroll = false;
-                scrollContainer.VerticalScroll.Value = 0;
+                return;
             }
 
-            int scrollbarWidth = scrollContainer.AutoScroll ? SystemInformation.VerticalScrollBarWidth : 0;
-            int usableWidth = scrollContainer.Width - scrollbarWidth - 4; // -4 de colchón
+            scrollContainer.SuspendLayout();
 
-            int index = 0;
-            // Recorremos hacia atrás porque WinForms agrega los nuevos controles al índice 0.
-            // Así, el primer usuario agregado queda arriba (Y=0) y el más reciente abajo.
-            for (int i = scrollContainer.Controls.Count - 1; i >= 0; i--)
+            try
             {
-                if (scrollContainer.Controls[i] is DashboardUserRow row)
+                int cantidad =
+                    scrollContainer.Controls.Count;
+
+                int altoTotal = cantidad > 0
+                    ? cantidad * (RowHeight + RowSpacing)
+                      - RowSpacing
+                    : 0;
+
+                int anchoDisponible =
+                    scrollContainer.ClientSize.Width;
+
+                bool necesitaScroll =
+                    altoTotal > scrollContainer.ClientSize.Height;
+
+                if (necesitaScroll)
                 {
-                    row.Width = usableWidth;
-                    row.Location = new Point(0, (int)(index * rowHeight));
-                    row.Invalidate();
-                    index++;
+                    anchoDisponible -=
+                        SystemInformation.VerticalScrollBarWidth;
                 }
+
+                anchoDisponible =
+                    Math.Max(20, anchoDisponible - 4);
+
+                // Restablecer la posición antes de
+                // distribuir nuevamente las filas.
+                scrollContainer.AutoScrollPosition =
+                    Point.Empty;
+
+                for (int i = 0; i < cantidad; i++)
+                {
+                    // WinForms coloca el último control
+                    // agregado en el índice cero.
+                    int indiceControl =
+                        cantidad - 1 - i;
+
+                    if (scrollContainer.Controls[indiceControl]
+                        is DashboardUserRow row)
+                    {
+                        row.SetBounds(
+                            0,
+                            i * (RowHeight + RowSpacing),
+                            anchoDisponible,
+                            RowHeight);
+                    }
+                }
+
+                scrollContainer.AutoScrollMinSize =
+                    new Size(0, altoTotal);
+            }
+            finally
+            {
+                scrollContainer.ResumeLayout(false);
             }
         }
 
         // ==========================================
-        // LÓGICA DE DIBUJO (ENCABEZADO Y PIE)
+        // DIBUJAR COMPONENTE
         // ==========================================
-        protected override void OnPaint(PaintEventArgs e)
+
+        protected override void OnPaint(
+            PaintEventArgs e)
         {
-            base.OnPaint(e); // Dibuja el fondo redondeado primero
+            base.OnPaint(e);
+
             Graphics g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
 
-            using (Font fontTitle = new Font("Segoe UI", 10F, FontStyle.Bold))
-            using (Font fontTopRight = new Font("Segoe UI", 8.5F, FontStyle.Regular))
-            using (Font fontStatus = new Font("Segoe UI", 8.5F, FontStyle.Regular))
-            using (var brushDark = new SolidBrush(Color.FromArgb(40, 40, 40)))
-            using (var brushGray = new SolidBrush(Color.FromArgb(140, 140, 140)))
+            g.SmoothingMode =
+                SmoothingMode.AntiAlias;
+
+            g.TextRenderingHint =
+                System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+
+            using (Font fontTitle =
+                new Font("Segoe UI", 10F, FontStyle.Bold))
+            using (Font fontInfo =
+                new Font("Segoe UI", 8.5F))
+            using (Font fontFooter =
+                new Font("Segoe UI", 8.5F))
+            using (SolidBrush brushDark =
+                new SolidBrush(
+                    Color.FromArgb(40, 40, 40)))
+            using (SolidBrush brushGray =
+                new SolidBrush(
+                    Color.FromArgb(125, 125, 125)))
+            using (Pen penSeparator =
+                new Pen(
+                    Color.FromArgb(235, 233, 225)))
             {
-                // 1. Título principal
-                g.DrawString(MainTitle, fontTitle, brushDark, new PointF(15, 16));
+                // ==================================
+                // ENCABEZADO
+                // ==================================
 
-                // 2. Texto superior derecho
-                using (var sfRight = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center })
+                RectangleF titleRect =
+                    new RectangleF(
+                        15,
+                        14,
+                        Math.Max(0, Width - 30),
+                        22);
+
+                g.DrawString(
+                    MainTitle,
+                    fontTitle,
+                    brushDark,
+                    titleRect);
+
+                // Información secundaria en una
+                // segunda línea para evitar
+                // superposición con el título.
+
+                RectangleF infoRect =
+                    new RectangleF(
+                        15,
+                        36,
+                        Math.Max(0, Width - 30),
+                        17);
+
+                using (StringFormat format =
+                    new StringFormat())
                 {
-                    g.DrawString(TopRightText, fontTopRight, brushGray, new RectangleF(Width - 115, 18, 100, 20), sfRight);
+                    format.Alignment =
+                        StringAlignment.Near;
+
+                    format.LineAlignment =
+                        StringAlignment.Center;
+
+                    format.Trimming =
+                        StringTrimming.EllipsisCharacter;
+
+                    g.DrawString(
+                        TopRightText,
+                        fontInfo,
+                        brushGray,
+                        infoRect,
+                        format);
                 }
 
-                // 3. Línea divisoria y texto inferior (Footer)
-                float footerY = Height - 42;
-                using (var penSeparator = new Pen(Color.FromArgb(235, 233, 225), 1F))
-                {
-                    g.DrawLine(penSeparator, 15, footerY, Width - 15, footerY);
-                }
+                // ==================================
+                // PIE DEL COMPONENTE
+                // ==================================
 
-                g.DrawString(BottomDescription, fontStatus, brushGray, new PointF(15, footerY + 12));
+                float footerY =
+                    Height - FooterHeight + 6;
+
+                g.DrawLine(
+                    penSeparator,
+                    15,
+                    footerY,
+                    Width - 15,
+                    footerY);
+
+                RectangleF footerRect =
+                    new RectangleF(
+                        15,
+                        footerY + 10,
+                        Math.Max(0, Width - 30),
+                        25);
+
+                using (StringFormat format =
+                    new StringFormat())
+                {
+                    format.Trimming =
+                        StringTrimming.EllipsisCharacter;
+
+                    format.FormatFlags =
+                        StringFormatFlags.NoWrap;
+
+                    g.DrawString(
+                        BottomDescription,
+                        fontFooter,
+                        brushGray,
+                        footerRect,
+                        format);
+                }
             }
         }
     }

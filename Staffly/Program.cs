@@ -6,85 +6,54 @@ using System.Windows.Forms;
 
 namespace Staffly
 {
+    /// <summary>Punto de entrada. No restaura sesiones de usuarios.</summary>
     internal static class Program
     {
         [STAThread]
-        static void Main()
+        private static void Main()
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            // Determinar qué form mostrar primero
-            Form startupForm;
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string rutaConfig = Path.Combine(baseDir, "ConfigIp.Dat");
-
-            if (File.Exists(rutaConfig))
+            Form inicio = new FrmBienvenida();
+            string ruta = AppDomain.CurrentDomain.BaseDirectory;
+            try
             {
-                // Cargar config temporalmente para verificar estado
-                ControllerConfiguracion.Ip = Serializar.DeserializarObjeto<string>(Path.Combine(baseDir, "ConfigIp.Dat")) ?? "";
-                ControllerConfiguracion.Port = Serializar.DeserializarObjeto<string>(Path.Combine(baseDir, "ConfigPort.Dat")) ?? "";
-                ControllerConfiguracion.Database = Serializar.DeserializarObjeto<string>(Path.Combine(baseDir, "ConfigDatabase.Dat")) ?? "";
-                ControllerConfiguracion.User = Serializar.DeserializarObjeto<string>(Path.Combine(baseDir, "ConfigUser.Dat")) ?? "";
-
-                // La contraseña va cifrada con DPAPI
-                string rutaClave = Path.Combine(baseDir, "ConfigClave.Dat");
-                string clave = Serializar.DeserializarProtegido<string>(rutaClave);
-
-                if (clave == null)
+                // La ausencia de configuración obliga a pasar por Bienvenida.
+                if (File.Exists(Path.Combine(ruta, "ConfigIp.Dat")))
                 {
-                    // Formato antiguo (texto plano): se lee y se vuelve a guardar cifrado
-                    clave = Serializar.DeserializarObjeto<string>(rutaClave);
-                    if (clave != null) Serializar.SerializarProtegido(rutaClave, clave);
-                }
-                ControllerConfiguracion.Password = clave ?? "";
-
-                try
-                {
-                    int estado = ControllerVerificacionEstado.VerificarEstadoConfiguracion();
-
-                    if (estado != 0)
+                    string claveRuta = Path.Combine(ruta, "ConfigClave.Dat");
+                    string clave = Serializar.DeserializarProtegido<string>(claveRuta);
+                    if (clave == null)
                     {
-                        startupForm = new FrmBienvenida();
+                        // Migración compatible con la versión antigua de ConfigClave.Dat.
+                        clave = Serializar.DeserializarObjeto<string>(claveRuta);
+                        if (clave != null) Serializar.SerializarProtegido(claveRuta, clave);
                     }
-                    else
-                    {
-                        int? idGuardado = SesionLocal.Leer();
+                    ControllerConfiguracion.Cargar(
+                        Serializar.DeserializarObjeto<string>(Path.Combine(ruta, "ConfigIp.Dat")) ?? "",
+                        Serializar.DeserializarObjeto<string>(Path.Combine(ruta, "ConfigPort.Dat")) ?? "",
+                        Serializar.DeserializarObjeto<string>(Path.Combine(ruta, "ConfigDatabase.Dat")) ?? "",
+                        Serializar.DeserializarObjeto<string>(Path.Combine(ruta, "ConfigUser.Dat")) ?? "",
+                        clave ?? "");
 
-                        if (idGuardado.HasValue && ControllerLogin.RestaurarSesion(idGuardado.Value) == 0)
-                        {
-                            // Sesión restaurada y revalidada en la BD: entra directo
-                            startupForm = new FrmContenedor();
-                        }
-                        else
-                        {
-                            // Sin sesión válida: se limpia el archivo y se muestra el login
-                            SesionLocal.Borrar();
-                            startupForm = new FrmLogin();
-                        }
-                    }
-                }
-                catch
-                {
-                    startupForm = new FrmBienvenida();
+                    // Solo se abre el login cuando ya hay empresa y administrador.
+                    if (ControllerVerificacionEstado.VerificarEstadoConfiguracion() == 0)
+                        inicio = new FrmLogin();
                 }
             }
-            else
+            catch (Exception ex)
             {
-                startupForm = new FrmBienvenida();
+                // El error se registra; la pantalla de bienvenida permite reintentar.
+                System.Diagnostics.Debug.WriteLine("Inicio: " + ex.Message);
             }
 
-            // Usar ApplicationContext vacío desacopla la vida de la app del formulario inicial
-            var context = new ApplicationContext();
-            startupForm.Show();
-
-            // Si el formulario inicial se cierra y no queda ninguno abierto, termina la app
-            startupForm.FormClosed += (s, e) =>
-            {
-                if (Application.OpenForms.Count == 0) Application.Exit();
-            };
-
-            Application.Run(context);
+            // ApplicationContext permite cambiar entre formularios con Show/Hide.
+            // El cierre de la raíz termina el ciclo de mensajes.
+            ApplicationContext contexto = new ApplicationContext();
+            inicio.FormClosed += (sender, e) => Application.ExitThread();
+            inicio.Show();
+            Application.Run(contexto);
         }
     }
 }

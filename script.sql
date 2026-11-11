@@ -1,10 +1,10 @@
-CREATE DATABASE stafflyy;
+锘緾REATE DATABASE stafflyy;
 GO
 USE stafflyy;
 GO
 
 -- ============================
--- CAT罫OGOS B罶ICOS
+-- CAT脕LOGOS B脕SICOS
 -- ============================
 CREATE TABLE departamentos (
     id_departamento INT IDENTITY(1,1) PRIMARY KEY NOT NULL,
@@ -62,8 +62,8 @@ CREATE TABLE tipo_referencias (
 
 CREATE TABLE tipos_accion (
     id_tipo_accion INT IDENTITY(1,1) PRIMARY KEY NOT NULL,
-    tipo_accion VARCHAR(30) NOT NULL,
-    categoria VARCHAR(20) NOT NULL
+    tipo_accion VARCHAR(100) NOT NULL,
+    categoria VARCHAR(50) NOT NULL
 );
 
 CREATE TABLE categorias_notificacion (
@@ -72,7 +72,7 @@ CREATE TABLE categorias_notificacion (
 );
 
 -- ============================
--- EMPRESA Y CONFIGURACI覰
+-- EMPRESA Y CONFIGURACI脫N
 -- ============================
 CREATE TABLE empresa (
     id_empresa INT IDENTITY(1,1) PRIMARY KEY NOT NULL,
@@ -103,7 +103,7 @@ CREATE TABLE colaboradores (
     correo VARCHAR(120) NOT NULL UNIQUE,
     dui VARCHAR(10) NULL,
     objetivo VARCHAR(300) NULL,
-    foto IMAGE NULL,
+    foto VARBINARY(MAX) NULL,
     fecha_ingreso DATETIME NOT NULL DEFAULT GETDATE(),
     fecha_baja DATETIME NULL,
     id_cargo INT NULL,
@@ -127,7 +127,7 @@ CREATE TABLE experiencias (
     cargo VARCHAR(80) NOT NULL,
     institucion VARCHAR(120) NOT NULL,
     anio_inicio INT NOT NULL,
-    anio_fin INT NOT NULL,
+    anio_fin INT NULL,
     id_colaborador INT NOT NULL
 );
 
@@ -174,6 +174,7 @@ CREATE TABLE usuarios (
     debe_cambiar_clave INT NOT NULL DEFAULT 0,
     intentos_fallidos INT NOT NULL DEFAULT 0,
     bloqueado_hasta DATETIME NULL,
+    bloqueos_temporales INT NOT NULL DEFAULT 0,
     ultimo_acceso DATETIME NULL,
     fecha_creacion DATETIME NOT NULL DEFAULT GETDATE(),
     id_rol INT NOT NULL,
@@ -203,6 +204,7 @@ CREATE TABLE pines_recuperacion (
     fecha_vencimiento DATETIME NOT NULL,
     intentos INT NOT NULL DEFAULT 0,
     usado INT NOT NULL DEFAULT 0,
+    pin_validado BIT NOT NULL DEFAULT 0,
     id_usuario INT NOT NULL
 );
 
@@ -223,7 +225,7 @@ CREATE TABLE actividades (
     id_actividad INT IDENTITY(1,1) PRIMARY KEY NOT NULL,
     fecha_hora DATETIME NOT NULL DEFAULT GETDATE(),
     detalle VARCHAR(300) NOT NULL,
-    id_usuario INT NOT NULL,
+    id_usuario INT NULL,
     id_tipo_accion INT NOT NULL,
     id_colaborador INT NULL,
     id_usuario_afectado INT NULL
@@ -256,18 +258,15 @@ CREATE TABLE notificaciones_usuario (
     id_usuario INT NOT NULL
 );
 
-CREATE TABLE respaldos (
-    id_respaldo INT IDENTITY(1,1) PRIMARY KEY NOT NULL,
-    nombre_archivo VARCHAR(150) NOT NULL,
-    ruta VARCHAR(260) NOT NULL,
-    tamano_mb DECIMAL(10,2) NULL,
-    fecha_hora DATETIME NOT NULL DEFAULT GETDATE(),
-    estado VARCHAR(10) NOT NULL,
-    id_usuario INT NULL
+CREATE TABLE preferencias_notificaciones (
+    id_usuario INT NOT NULL PRIMARY KEY,
+    avisos_emergentes BIT NOT NULL CONSTRAINT DF_pref_emergentes DEFAULT 1,
+    sonido BIT NOT NULL CONSTRAINT DF_pref_sonido DEFAULT 0,
+    avisos_solicitudes BIT NOT NULL CONSTRAINT DF_pref_solicitudes DEFAULT 1
 );
 
 -- ============================
--- LLAVES FOR罭EAS
+-- LLAVES FOR脕NEAS
 -- ============================
 ALTER TABLE permisos_rol ADD CONSTRAINT fk_roles_permisos_rol FOREIGN KEY (id_rol) REFERENCES roles(id_rol);
 ALTER TABLE permisos_rol ADD CONSTRAINT fk_permisos_permisos_rol FOREIGN KEY (id_permiso) REFERENCES permisos(id_permiso);
@@ -321,7 +320,7 @@ ALTER TABLE notificaciones ADD CONSTRAINT fk_solicitudes_notificaciones FOREIGN 
 ALTER TABLE notificaciones_usuario ADD CONSTRAINT fk_notificaciones_notif_usuario FOREIGN KEY (id_notificacion) REFERENCES notificaciones(id_notificacion);
 ALTER TABLE notificaciones_usuario ADD CONSTRAINT fk_usuarios_notif_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario);
 
-ALTER TABLE respaldos ADD CONSTRAINT fk_usuarios_respaldos FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario);
+ALTER TABLE preferencias_notificaciones ADD CONSTRAINT FK_pref_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario);
 
 -- ============================
 -- DATOS INICIALES
@@ -330,11 +329,11 @@ INSERT INTO estado_colaboradores (estado_colaborador) VALUES ('Activo'), ('Inact
 INSERT INTO estado_usuarios (estado_usuario) VALUES ('Activo'), ('Inactivo'), ('Bloqueado');
 INSERT INTO estado_solicitudes (estado_solicitud) VALUES ('Pendiente'), ('Atendida');
 INSERT INTO tipo_referencias (tipo_referencia) VALUES ('Personal'), ('Laboral');
-INSERT INTO categorias_notificacion (categoria) VALUES ('Colaboradores'), ('Usuarios'), ('Sistema');
-INSERT INTO dominios (dominio) VALUES ('B醩ico'), ('Intermedio'), ('Avanzado');
+INSERT INTO categorias_notificacion (categoria) VALUES ('Colaboradores'), ('Usuarios'), ('Sistema'), ('Seguridad');
+INSERT INTO dominios (dominio) VALUES ('B谩sico'), ('Intermedio'), ('Avanzado');
 
 INSERT INTO departamentos (departamento) VALUES 
-('Tecnolog韆'), ('Finanzas'), ('Marketing'), ('Recursos Humanos'), ('Operaciones'), ('Comercial');
+('Tecnolog铆a'), ('Finanzas'), ('Marketing'), ('Recursos Humanos'), ('Operaciones'), ('Comercial');
 
 INSERT INTO cargos (cargo) VALUES 
 ('Gerente'), ('Analista'), ('Desarrollador'), ('Asistente'), ('Supervisor');
@@ -348,33 +347,65 @@ INSERT INTO permisos (permiso, grupo, solo_administrador) VALUES
 ('Registrar colaboradores', 'Colaboradores', 0),
 ('Actualizar colaboradores', 'Colaboradores', 0),
 ('Dar de baja colaboradores', 'Colaboradores', 0),
-('Realizar b鷖quedas', 'B鷖quedas', 0),
+('Realizar b煤squedas', 'B煤squedas', 0),
 ('Ver historial de actividades', 'Sistema', 1),
 ('Gestionar usuarios', 'Sistema', 1),
-('Configuraci髇', 'Sistema', 1);
+('Registrar usuarios', 'Usuarios', 1),
+('Actualizar usuarios', 'Usuarios', 1),
+('Cambiar estado usuarios', 'Usuarios', 1),
+('Desbloquear usuarios', 'Usuarios', 1),
+('Restablecer contrasenas', 'Usuarios', 1),
+('Generar PDF', 'Colaboradores', 0);
 
-INSERT INTO permisos_rol (id_rol, id_permiso) VALUES 
-(1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),
-(2,1),(2,2),(2,3),(2,5);
+-- Asignaci贸n por nombre, sin depender de IDs autoincrementales.
+INSERT INTO dbo.permisos_rol (id_rol, id_permiso)
+SELECT r.id_rol, p.id_permiso
+FROM dbo.roles r CROSS JOIN dbo.permisos p
+WHERE r.rol = 'Administrador'
+   OR (r.rol = 'Operador' AND p.permiso IN
+       ('Ver colaboradores', 'Registrar colaboradores',
+        'Actualizar colaboradores', 'Realizar b煤squedas'));
 
 INSERT INTO tipos_accion (tipo_accion, categoria) VALUES 
 ('Ingreso', 'Colaboradores'),
-('Actualizaci髇', 'Colaboradores'),
+('Actualizaci贸n', 'Colaboradores'),
+('Registro de colaborador', 'Colaboradores'),
+('Actualizaci贸n de colaborador', 'Colaboradores'),
 ('Cambio de estado', 'Colaboradores'),
-('B鷖queda', 'B鷖quedas'),
-('Inicio de sesi髇', 'Sesiones'),
-('Gesti髇 de usuarios', 'Usuarios');
+('B煤squeda', 'B煤squedas'),
+('Inicio de sesi贸n', 'Sesiones'),
+('Gesti贸n de usuarios', 'Usuarios'),
+('Creaci贸n', 'Usuarios'),
+('Actualizaci贸n', 'Usuarios'),
+('Cambio de estado', 'Usuarios'),
+('Desbloqueo', 'Usuarios'),
+('Restablecimiento', 'Usuarios'),
+('Eliminaci贸n', 'Usuarios'),
+('Cierre de sesi贸n', 'Sesiones'),
+('Intento de acceso fallido', 'Seguridad'),
+('Cuenta bloqueada temporalmente', 'Seguridad'),
+('Acceso a cuenta bloqueada', 'Seguridad'),
+('Solicitud de recuperaci贸n', 'Seguridad'),
+('PIN enviado', 'Seguridad'),
+('PIN reenviado', 'Seguridad'),
+('PIN incorrecto', 'Seguridad'),
+('Intentos de PIN agotados', 'Seguridad'),
+('PIN vencido', 'Seguridad'),
+('PIN verificado', 'Seguridad'),
+('Contrase帽a restablecida', 'Seguridad'),
+('Cambio obligatorio de contrase帽a', 'Seguridad'),
+('Cuenta desbloqueada por administrador', 'Seguridad');
 
 INSERT INTO configuraciones (clave, valor, categoria, descripcion) VALUES 
 ('smtp_servidor', 'smtp.gmail.com', 'Correo', 'Servidor SMTP'),
 ('smtp_puerto', '587', 'Correo', 'Puerto SMTP'),
-('correo_remitente', 'ebthxx@gmail.com', 'Correo', 'Correo que envia los PIN'),
-('clave_aplicacion', 'zrwxresugaizpcom', 'Correo', 'Clave de aplicacion'),
+('correo_remitente', '', 'Correo', 'Correo que envia los PIN'),
+('clave_aplicacion', '', 'Correo', 'Clave de aplicacion'),
 ('pin_vencimiento_min', '10', 'Correo', 'Minutos de vigencia del PIN'),
 ('pin_intentos_max', '3', 'Correo', 'Intentos permitidos para el PIN'),
-('pass_longitud_minima', '8', 'Seguridad', 'Longitud minima de la contrase馻'),
+('pass_longitud_minima', '8', 'Seguridad', 'Longitud minima de la contrase帽a'),
 ('pass_exigir_complejidad', '1', 'Seguridad', 'Mayuscula, numero y simbolo'),
-('pass_cambio_primer_ingreso', '1', 'Seguridad', 'Pedir cambio de contrase馻 en el primer ingreso'),
+('pass_cambio_primer_ingreso', '1', 'Seguridad', 'Pedir cambio de contrase帽a en el primer ingreso'),
 ('sesion_inactividad_activa', '1', 'Seguridad', 'Cerrar sesion por inactividad'),
 ('sesion_inactividad_min', '15', 'Seguridad', 'Minutos de inactividad'),
 ('bloqueo_activo', '1', 'Seguridad', 'Bloquear usuario tras intentos fallidos'),
@@ -382,15 +413,91 @@ INSERT INTO configuraciones (clave, valor, categoria, descripcion) VALUES
 ('bloqueo_minutos', '15', 'Seguridad', 'Minutos de bloqueo'),
 ('respaldo_carpeta', 'C:\Respaldos\Staffly', 'Respaldo', 'Carpeta de respaldos'),
 ('respaldo_automatico', '1', 'Respaldo', 'Respaldo automatico'),
-('respaldo_frecuencia', 'Cada d韆, 8:00 a. m.', 'Respaldo', 'Frecuencia del respaldo'),
+('respaldo_frecuencia', 'Cada d铆a, 8:00 a. m.', 'Respaldo', 'Frecuencia del respaldo'),
 ('notif_ingreso_colab', '1', 'Notificaciones', 'Ingreso de colaboradores'),
 ('notif_actualizacion_colab', '1', 'Notificaciones', 'Actualizacion de colaboradores'),
 ('notif_cambio_estado', '1', 'Notificaciones', 'Cambio de estado'),
-('notif_solicitud_pass', '1', 'Notificaciones', 'Solicitudes de contrase馻'),
+('notif_solicitud_pass', '1', 'Notificaciones', 'Solicitudes de contrase帽a'),
 ('notif_nuevos_usuarios', '1', 'Notificaciones', 'Nuevos usuarios'),
 ('notif_avisos_emergentes', '1', 'Notificaciones', 'Mostrar avisos emergentes'),
 ('notif_sonido', '0', 'Notificaciones', 'Sonido de notificacion'),
 ('primer_uso_completado', '0', 'Sistema', '1 cuando termina el asistente inicial'),
 ('version_app', '1.0.0', 'Sistema', 'Version de Staffly');
 
-PRINT '? Base de datos stafflyy creada exitosamente con est醤dares snake_case.';
+PRINT 'Base de datos stafflyy creada con esquema unificado.';
+
+-- ==========================================================
+-- PROCEDIMIENTOS DE ESTADO
+-- IMPORTANTE: no autentican administradores. No conceder EXECUTE
+-- a usuarios de aplicaci贸n. El modelo C# ya hace autorizaci贸n,
+-- auditor铆a y transacci贸n de manera independiente.
+-- ==========================================================
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_DarDeBajaColaborador
+    @IdColaborador INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        IF NOT EXISTS (
+            SELECT 1 FROM dbo.colaboradores WITH (UPDLOCK, HOLDLOCK)
+            WHERE id_colaborador=@IdColaborador AND id_estado_colaborador=1
+        ) THROW 50001, 'El colaborador no existe o ya est谩 inactivo.', 1;
+        -- Proteger al 煤ltimo administrador activo.
+        IF EXISTS (
+            SELECT 1 FROM dbo.usuarios
+            WHERE id_colaborador=@IdColaborador AND id_rol=1 AND id_estado_usuario=1
+        ) AND (
+            SELECT COUNT(*) FROM dbo.usuarios u
+            WHERE u.id_rol=1 AND u.id_estado_usuario=1
+              AND (u.id_colaborador IS NULL OR EXISTS (
+                  SELECT 1 FROM dbo.colaboradores c
+                  WHERE c.id_colaborador=u.id_colaborador AND c.id_estado_colaborador=1
+              ))
+        ) <= 1
+            THROW 50002, 'No se puede dar de baja al 煤ltimo administrador activo.', 1;
+        UPDATE dbo.colaboradores SET id_estado_colaborador=2, fecha_baja=GETDATE()
+        WHERE id_colaborador=@IdColaborador;
+        UPDATE dbo.usuarios SET id_estado_usuario=2
+        WHERE id_colaborador=@IdColaborador;
+        UPDATE s SET fin=GETDATE() FROM dbo.sesiones s
+        JOIN dbo.usuarios u ON u.id_usuario=s.id_usuario
+        WHERE u.id_colaborador=@IdColaborador AND s.fin IS NULL;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+CREATE OR ALTER PROCEDURE dbo.sp_ReactivarColaborador
+    @IdColaborador INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        IF NOT EXISTS (
+            SELECT 1 FROM dbo.colaboradores WITH (UPDLOCK, HOLDLOCK)
+            WHERE id_colaborador=@IdColaborador AND id_estado_colaborador=2
+        ) THROW 50001, 'El colaborador no existe o no est谩 inactivo.', 1;
+        UPDATE dbo.colaboradores SET id_estado_colaborador=1, fecha_baja=NULL
+        WHERE id_colaborador=@IdColaborador;
+        -- La cuenta de usuario permanece inactiva.
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+-- Los procedimientos heredados no generan actividades por s铆 solos.
+-- Bloqueados para PUBLIC para impedir cambios sin auditor铆a desde la aplicaci贸n.
+DENY EXECUTE ON OBJECT::dbo.sp_DarDeBajaColaborador TO PUBLIC;
+DENY EXECUTE ON OBJECT::dbo.sp_ReactivarColaborador TO PUBLIC;
+GO

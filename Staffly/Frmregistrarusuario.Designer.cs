@@ -58,6 +58,7 @@ namespace Staffly
             chkRegistrarColaboradores = new CheckBox();
             chkActualizarColaboradores = new CheckBox();
             chkDarDeBajaColaboradores = new CheckBox();
+            chkGenerarPdfColaboradores = new CheckBox();
             pnlSeparadorColaboradores = new Panel();
             tlpBusquedas = new TableLayoutPanel();
             lblConteoBusquedas = new Label();
@@ -69,7 +70,6 @@ namespace Staffly
             chkGrupoSistema = new CheckBox();
             chkVerHistorialDeActividades = new CheckBox();
             chkGestionarUsuarios = new CheckBox();
-            chkConfiguración = new CheckBox();
             tlpRaiz = new TableLayoutPanel();
             tlpPie.SuspendLayout();
             tlpBotones.SuspendLayout();
@@ -479,8 +479,8 @@ namespace Staffly
             tlpDerecha.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             tlpDerecha.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
             tlpDerecha.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F));
-            tlpDerecha.RowStyles.Add(new RowStyle(SizeType.Absolute, 420F));
-            tlpDerecha.Size = new Size(572, 595);
+            tlpDerecha.RowStyles.Add(new RowStyle(SizeType.Absolute, 449F));
+            tlpDerecha.Size = new Size(555, 624);
             tlpDerecha.TabIndex = 0;
             // 
             // lblRol
@@ -491,7 +491,7 @@ namespace Staffly
             lblRol.Location = new Point(22, 13);
             lblRol.Margin = new Padding(0);
             lblRol.Name = "lblRol";
-            lblRol.Size = new Size(528, 28);
+            lblRol.Size = new Size(511, 28);
             lblRol.TabIndex = 0;
             lblRol.Text = "Rol *";
             lblRol.TextAlign = ContentAlignment.MiddleLeft;
@@ -511,7 +511,7 @@ namespace Staffly
             tlpRoles.Padding = new Padding(3);
             tlpRoles.RowCount = 1;
             tlpRoles.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpRoles.Size = new Size(528, 40);
+            tlpRoles.Size = new Size(511, 40);
             tlpRoles.TabIndex = 1;
             // 
             // btnAdministrador
@@ -524,7 +524,7 @@ namespace Staffly
             btnAdministrador.ForeColor = Color.Black;
             btnAdministrador.Location = new Point(6, 6);
             btnAdministrador.Name = "btnAdministrador";
-            btnAdministrador.Size = new Size(255, 28);
+            btnAdministrador.Size = new Size(246, 28);
             btnAdministrador.TabIndex = 0;
             btnAdministrador.Text = "Administrador";
             btnAdministrador.UseVisualStyleBackColor = false;
@@ -537,9 +537,9 @@ namespace Staffly
             btnOperador.FlatAppearance.BorderColor = Color.FromArgb(224, 224, 220);
             btnOperador.FlatStyle = FlatStyle.Flat;
             btnOperador.ForeColor = Color.White;
-            btnOperador.Location = new Point(267, 6);
+            btnOperador.Location = new Point(258, 6);
             btnOperador.Name = "btnOperador";
-            btnOperador.Size = new Size(255, 28);
+            btnOperador.Size = new Size(247, 28);
             btnOperador.TabIndex = 1;
             btnOperador.Text = "Operador";
             btnOperador.UseVisualStyleBackColor = false;
@@ -552,7 +552,7 @@ namespace Staffly
             lblRolInfo.Location = new Point(22, 81);
             lblRolInfo.Margin = new Padding(0);
             lblRolInfo.Name = "lblRolInfo";
-            lblRolInfo.Size = new Size(528, 42);
+            lblRolInfo.Size = new Size(511, 42);
             lblRolInfo.TabIndex = 2;
             lblRolInfo.Text = "El operador ingresa, actualiza y busca hojas de vida";
             lblRolInfo.TextAlign = ContentAlignment.MiddleLeft;
@@ -571,7 +571,7 @@ namespace Staffly
             tlpCabeceraPermisos.Name = "tlpCabeceraPermisos";
             tlpCabeceraPermisos.RowCount = 1;
             tlpCabeceraPermisos.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpCabeceraPermisos.Size = new Size(528, 42);
+            tlpCabeceraPermisos.Size = new Size(511, 42);
             tlpCabeceraPermisos.TabIndex = 3;
             // 
             // lblPermisos
@@ -582,9 +582,9 @@ namespace Staffly
             lblPermisos.Location = new Point(0, 0);
             lblPermisos.Margin = new Padding(0);
             lblPermisos.Name = "lblPermisos";
-            lblPermisos.Size = new Size(290, 42);
+            lblPermisos.Size = new Size(281, 42);
             lblPermisos.TabIndex = 0;
-            lblPermisos.Text = "Permisos    4 de 8 seleccionados";
+            lblPermisos.Text = "Permisos    4 de 9 seleccionados";
             lblPermisos.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // btnRestablecer
@@ -596,9 +596,9 @@ namespace Staffly
             btnRestablecer.FlatStyle = FlatStyle.Flat;
             btnRestablecer.Font = new Font("Segoe UI", 7.5F);
             btnRestablecer.ForeColor = Color.Teal;
-            btnRestablecer.Location = new Point(293, 3);
+            btnRestablecer.Location = new Point(284, 3);
             btnRestablecer.Name = "btnRestablecer";
-            btnRestablecer.Size = new Size(232, 36);
+            btnRestablecer.Size = new Size(224, 36);
             btnRestablecer.TabIndex = 1;
             btnRestablecer.Text = "Restablecer según el rol";
             btnRestablecer.UseVisualStyleBackColor = false;
@@ -619,12 +619,12 @@ namespace Staffly
             tlpPermisos.Name = "tlpPermisos";
             tlpPermisos.Padding = new Padding(14, 12, 14, 12);
             tlpPermisos.RowCount = 5;
-            tlpPermisos.RowStyles.Add(new RowStyle(SizeType.Absolute, 173F));
+            tlpPermisos.RowStyles.Add(new RowStyle(SizeType.Absolute, 202F));
             tlpPermisos.RowStyles.Add(new RowStyle(SizeType.Absolute, 1F));
             tlpPermisos.RowStyles.Add(new RowStyle(SizeType.Absolute, 77F));
             tlpPermisos.RowStyles.Add(new RowStyle(SizeType.Absolute, 1F));
             tlpPermisos.RowStyles.Add(new RowStyle(SizeType.Absolute, 132F));
-            tlpPermisos.Size = new Size(528, 420);
+            tlpPermisos.Size = new Size(511, 449);
             tlpPermisos.TabIndex = 4;
             // 
             // tlpColaboradores
@@ -639,18 +639,20 @@ namespace Staffly
             tlpColaboradores.Controls.Add(chkRegistrarColaboradores, 0, 2);
             tlpColaboradores.Controls.Add(chkActualizarColaboradores, 0, 3);
             tlpColaboradores.Controls.Add(chkDarDeBajaColaboradores, 0, 4);
+            tlpColaboradores.Controls.Add(chkGenerarPdfColaboradores, 0, 5);
             tlpColaboradores.Dock = DockStyle.Fill;
             tlpColaboradores.Location = new Point(14, 12);
             tlpColaboradores.Margin = new Padding(0, 0, 0, 8);
             tlpColaboradores.Name = "tlpColaboradores";
             tlpColaboradores.Padding = new Padding(9, 6, 9, 5);
-            tlpColaboradores.RowCount = 5;
+            tlpColaboradores.RowCount = 6;
             tlpColaboradores.RowStyles.Add(new RowStyle(SizeType.Absolute, 33F));
             tlpColaboradores.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
             tlpColaboradores.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
             tlpColaboradores.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
             tlpColaboradores.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
-            tlpColaboradores.Size = new Size(500, 165);
+            tlpColaboradores.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
+            tlpColaboradores.Size = new Size(483, 194);
             tlpColaboradores.TabIndex = 0;
             // 
             // lblConteoColaboradores
@@ -658,12 +660,12 @@ namespace Staffly
             lblConteoColaboradores.Dock = DockStyle.Fill;
             lblConteoColaboradores.Font = new Font("Segoe UI", 8F);
             lblConteoColaboradores.ForeColor = Color.Gray;
-            lblConteoColaboradores.Location = new Point(327, 6);
+            lblConteoColaboradores.Location = new Point(315, 6);
             lblConteoColaboradores.Margin = new Padding(0, 0, 6, 0);
             lblConteoColaboradores.Name = "lblConteoColaboradores";
-            lblConteoColaboradores.Size = new Size(158, 33);
+            lblConteoColaboradores.Size = new Size(153, 33);
             lblConteoColaboradores.TabIndex = 0;
-            lblConteoColaboradores.Text = "3 de 4";
+            lblConteoColaboradores.Text = "3 de 5";
             lblConteoColaboradores.TextAlign = ContentAlignment.MiddleRight;
             // 
             // chkGrupoColaboradores
@@ -679,7 +681,7 @@ namespace Staffly
             chkGrupoColaboradores.Location = new Point(14, 6);
             chkGrupoColaboradores.Margin = new Padding(5, 0, 0, 0);
             chkGrupoColaboradores.Name = "chkGrupoColaboradores";
-            chkGrupoColaboradores.Size = new Size(313, 33);
+            chkGrupoColaboradores.Size = new Size(301, 33);
             chkGrupoColaboradores.TabIndex = 0;
             chkGrupoColaboradores.TabStop = false;
             chkGrupoColaboradores.Text = "Colaboradores";
@@ -698,7 +700,7 @@ namespace Staffly
             chkVerColaboradores.Location = new Point(36, 39);
             chkVerColaboradores.Margin = new Padding(27, 0, 0, 0);
             chkVerColaboradores.Name = "chkVerColaboradores";
-            chkVerColaboradores.Size = new Size(455, 29);
+            chkVerColaboradores.Size = new Size(438, 29);
             chkVerColaboradores.TabIndex = 1;
             chkVerColaboradores.TabStop = false;
             chkVerColaboradores.Text = "Ver colaboradores";
@@ -717,7 +719,7 @@ namespace Staffly
             chkRegistrarColaboradores.Location = new Point(36, 68);
             chkRegistrarColaboradores.Margin = new Padding(27, 0, 0, 0);
             chkRegistrarColaboradores.Name = "chkRegistrarColaboradores";
-            chkRegistrarColaboradores.Size = new Size(455, 29);
+            chkRegistrarColaboradores.Size = new Size(438, 29);
             chkRegistrarColaboradores.TabIndex = 2;
             chkRegistrarColaboradores.TabStop = false;
             chkRegistrarColaboradores.Text = "Registrar colaboradores";
@@ -736,7 +738,7 @@ namespace Staffly
             chkActualizarColaboradores.Location = new Point(36, 97);
             chkActualizarColaboradores.Margin = new Padding(27, 0, 0, 0);
             chkActualizarColaboradores.Name = "chkActualizarColaboradores";
-            chkActualizarColaboradores.Size = new Size(455, 29);
+            chkActualizarColaboradores.Size = new Size(438, 29);
             chkActualizarColaboradores.TabIndex = 3;
             chkActualizarColaboradores.TabStop = false;
             chkActualizarColaboradores.Text = "Actualizar colaboradores";
@@ -753,19 +755,36 @@ namespace Staffly
             chkDarDeBajaColaboradores.Location = new Point(36, 126);
             chkDarDeBajaColaboradores.Margin = new Padding(27, 0, 0, 0);
             chkDarDeBajaColaboradores.Name = "chkDarDeBajaColaboradores";
-            chkDarDeBajaColaboradores.Size = new Size(455, 34);
+            chkDarDeBajaColaboradores.Size = new Size(438, 29);
             chkDarDeBajaColaboradores.TabIndex = 4;
             chkDarDeBajaColaboradores.TabStop = false;
             chkDarDeBajaColaboradores.Text = "Dar de baja colaboradores";
+            // 
+            // chkGenerarPdfColaboradores
+            // 
+            chkGenerarPdfColaboradores.AutoEllipsis = true;
+            tlpColaboradores.SetColumnSpan(chkGenerarPdfColaboradores, 2);
+            chkGenerarPdfColaboradores.Dock = DockStyle.Fill;
+            chkGenerarPdfColaboradores.FlatAppearance.BorderColor = Color.FromArgb(190, 190, 184);
+            chkGenerarPdfColaboradores.FlatStyle = FlatStyle.Flat;
+            chkGenerarPdfColaboradores.Font = new Font("Segoe UI", 9F);
+            chkGenerarPdfColaboradores.ForeColor = Color.FromArgb(48, 48, 48);
+            chkGenerarPdfColaboradores.Location = new Point(36, 155);
+            chkGenerarPdfColaboradores.Margin = new Padding(27, 0, 0, 0);
+            chkGenerarPdfColaboradores.Name = "chkGenerarPdfColaboradores";
+            chkGenerarPdfColaboradores.Size = new Size(438, 34);
+            chkGenerarPdfColaboradores.TabIndex = 5;
+            chkGenerarPdfColaboradores.TabStop = false;
+            chkGenerarPdfColaboradores.Text = "Generar PDF";
             // 
             // pnlSeparadorColaboradores
             // 
             pnlSeparadorColaboradores.BackColor = Color.FromArgb(235, 235, 232);
             pnlSeparadorColaboradores.Dock = DockStyle.Fill;
-            pnlSeparadorColaboradores.Location = new Point(22, 185);
+            pnlSeparadorColaboradores.Location = new Point(22, 214);
             pnlSeparadorColaboradores.Margin = new Padding(8, 0, 8, 0);
             pnlSeparadorColaboradores.Name = "pnlSeparadorColaboradores";
-            pnlSeparadorColaboradores.Size = new Size(484, 1);
+            pnlSeparadorColaboradores.Size = new Size(467, 1);
             pnlSeparadorColaboradores.TabIndex = 1;
             // 
             // tlpBusquedas
@@ -778,14 +797,14 @@ namespace Staffly
             tlpBusquedas.Controls.Add(chkGrupoBusquedas, 0, 0);
             tlpBusquedas.Controls.Add(chkRealizarBúsquedas, 0, 1);
             tlpBusquedas.Dock = DockStyle.Fill;
-            tlpBusquedas.Location = new Point(14, 186);
+            tlpBusquedas.Location = new Point(14, 215);
             tlpBusquedas.Margin = new Padding(0, 0, 0, 8);
             tlpBusquedas.Name = "tlpBusquedas";
             tlpBusquedas.Padding = new Padding(9, 6, 9, 5);
             tlpBusquedas.RowCount = 2;
             tlpBusquedas.RowStyles.Add(new RowStyle(SizeType.Absolute, 33F));
             tlpBusquedas.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
-            tlpBusquedas.Size = new Size(500, 69);
+            tlpBusquedas.Size = new Size(483, 69);
             tlpBusquedas.TabIndex = 1;
             // 
             // lblConteoBusquedas
@@ -793,10 +812,10 @@ namespace Staffly
             lblConteoBusquedas.Dock = DockStyle.Fill;
             lblConteoBusquedas.Font = new Font("Segoe UI", 8F);
             lblConteoBusquedas.ForeColor = Color.Gray;
-            lblConteoBusquedas.Location = new Point(327, 6);
+            lblConteoBusquedas.Location = new Point(315, 6);
             lblConteoBusquedas.Margin = new Padding(0, 0, 6, 0);
             lblConteoBusquedas.Name = "lblConteoBusquedas";
-            lblConteoBusquedas.Size = new Size(158, 33);
+            lblConteoBusquedas.Size = new Size(153, 33);
             lblConteoBusquedas.TabIndex = 0;
             lblConteoBusquedas.Text = "1 de 1";
             lblConteoBusquedas.TextAlign = ContentAlignment.MiddleRight;
@@ -814,7 +833,7 @@ namespace Staffly
             chkGrupoBusquedas.Location = new Point(14, 6);
             chkGrupoBusquedas.Margin = new Padding(5, 0, 0, 0);
             chkGrupoBusquedas.Name = "chkGrupoBusquedas";
-            chkGrupoBusquedas.Size = new Size(313, 33);
+            chkGrupoBusquedas.Size = new Size(301, 33);
             chkGrupoBusquedas.TabIndex = 0;
             chkGrupoBusquedas.TabStop = false;
             chkGrupoBusquedas.Text = "Búsquedas";
@@ -833,7 +852,7 @@ namespace Staffly
             chkRealizarBúsquedas.Location = new Point(36, 39);
             chkRealizarBúsquedas.Margin = new Padding(27, 0, 0, 0);
             chkRealizarBúsquedas.Name = "chkRealizarBúsquedas";
-            chkRealizarBúsquedas.Size = new Size(455, 29);
+            chkRealizarBúsquedas.Size = new Size(438, 29);
             chkRealizarBúsquedas.TabIndex = 1;
             chkRealizarBúsquedas.TabStop = false;
             chkRealizarBúsquedas.Text = "Realizar búsquedas";
@@ -842,10 +861,10 @@ namespace Staffly
             // 
             pnlSeparadorBusquedas.BackColor = Color.FromArgb(235, 235, 232);
             pnlSeparadorBusquedas.Dock = DockStyle.Fill;
-            pnlSeparadorBusquedas.Location = new Point(22, 263);
+            pnlSeparadorBusquedas.Location = new Point(22, 292);
             pnlSeparadorBusquedas.Margin = new Padding(8, 0, 8, 0);
             pnlSeparadorBusquedas.Name = "pnlSeparadorBusquedas";
-            pnlSeparadorBusquedas.Size = new Size(484, 1);
+            pnlSeparadorBusquedas.Size = new Size(467, 1);
             pnlSeparadorBusquedas.TabIndex = 2;
             // 
             // tlpSistema
@@ -858,18 +877,16 @@ namespace Staffly
             tlpSistema.Controls.Add(chkGrupoSistema, 0, 0);
             tlpSistema.Controls.Add(chkVerHistorialDeActividades, 0, 1);
             tlpSistema.Controls.Add(chkGestionarUsuarios, 0, 2);
-            tlpSistema.Controls.Add(chkConfiguración, 0, 3);
             tlpSistema.Dock = DockStyle.Fill;
-            tlpSistema.Location = new Point(14, 264);
+            tlpSistema.Location = new Point(14, 293);
             tlpSistema.Margin = new Padding(0, 0, 0, 8);
             tlpSistema.Name = "tlpSistema";
             tlpSistema.Padding = new Padding(9, 6, 9, 5);
-            tlpSistema.RowCount = 4;
+            tlpSistema.RowCount = 3;
             tlpSistema.RowStyles.Add(new RowStyle(SizeType.Absolute, 33F));
             tlpSistema.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
             tlpSistema.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
-            tlpSistema.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
-            tlpSistema.Size = new Size(500, 136);
+            tlpSistema.Size = new Size(483, 136);
             tlpSistema.TabIndex = 2;
             // 
             // lblSoloAdministrador
@@ -877,10 +894,10 @@ namespace Staffly
             lblSoloAdministrador.Dock = DockStyle.Fill;
             lblSoloAdministrador.Font = new Font("Segoe UI", 8F);
             lblSoloAdministrador.ForeColor = Color.Gray;
-            lblSoloAdministrador.Location = new Point(327, 6);
+            lblSoloAdministrador.Location = new Point(315, 6);
             lblSoloAdministrador.Margin = new Padding(0, 0, 6, 0);
             lblSoloAdministrador.Name = "lblSoloAdministrador";
-            lblSoloAdministrador.Size = new Size(158, 33);
+            lblSoloAdministrador.Size = new Size(153, 33);
             lblSoloAdministrador.TabIndex = 0;
             lblSoloAdministrador.Text = "Solo administrador";
             lblSoloAdministrador.TextAlign = ContentAlignment.MiddleRight;
@@ -897,7 +914,7 @@ namespace Staffly
             chkGrupoSistema.Location = new Point(14, 6);
             chkGrupoSistema.Margin = new Padding(5, 0, 0, 0);
             chkGrupoSistema.Name = "chkGrupoSistema";
-            chkGrupoSistema.Size = new Size(313, 33);
+            chkGrupoSistema.Size = new Size(301, 33);
             chkGrupoSistema.TabIndex = 0;
             chkGrupoSistema.TabStop = false;
             chkGrupoSistema.Text = "Sistema";
@@ -915,7 +932,7 @@ namespace Staffly
             chkVerHistorialDeActividades.Location = new Point(36, 39);
             chkVerHistorialDeActividades.Margin = new Padding(27, 0, 0, 0);
             chkVerHistorialDeActividades.Name = "chkVerHistorialDeActividades";
-            chkVerHistorialDeActividades.Size = new Size(455, 29);
+            chkVerHistorialDeActividades.Size = new Size(438, 29);
             chkVerHistorialDeActividades.TabIndex = 1;
             chkVerHistorialDeActividades.TabStop = false;
             chkVerHistorialDeActividades.Text = "Ver historial de actividades";
@@ -933,28 +950,10 @@ namespace Staffly
             chkGestionarUsuarios.Location = new Point(36, 68);
             chkGestionarUsuarios.Margin = new Padding(27, 0, 0, 0);
             chkGestionarUsuarios.Name = "chkGestionarUsuarios";
-            chkGestionarUsuarios.Size = new Size(455, 29);
+            chkGestionarUsuarios.Size = new Size(438, 29);
             chkGestionarUsuarios.TabIndex = 2;
             chkGestionarUsuarios.TabStop = false;
             chkGestionarUsuarios.Text = "Gestionar usuarios";
-            // 
-            // chkConfiguración
-            // 
-            chkConfiguración.AutoEllipsis = true;
-            tlpSistema.SetColumnSpan(chkConfiguración, 2);
-            chkConfiguración.Dock = DockStyle.Fill;
-            chkConfiguración.Enabled = false;
-            chkConfiguración.FlatAppearance.BorderColor = Color.FromArgb(190, 190, 184);
-            chkConfiguración.FlatStyle = FlatStyle.Flat;
-            chkConfiguración.Font = new Font("Segoe UI", 9F);
-            chkConfiguración.ForeColor = Color.FromArgb(48, 48, 48);
-            chkConfiguración.Location = new Point(36, 97);
-            chkConfiguración.Margin = new Padding(27, 0, 0, 0);
-            chkConfiguración.Name = "chkConfiguración";
-            chkConfiguración.Size = new Size(455, 34);
-            chkConfiguración.TabIndex = 3;
-            chkConfiguración.TabStop = false;
-            chkConfiguración.Text = "Configuración";
             // 
             // tlpRaiz
             // 
@@ -1047,6 +1046,7 @@ namespace Staffly
         private CheckBox chkRegistrarColaboradores;
         private CheckBox chkActualizarColaboradores;
         private CheckBox chkDarDeBajaColaboradores;
+        private CheckBox chkGenerarPdfColaboradores;
         private TableLayoutPanel tlpBusquedas;
         private Label lblConteoBusquedas;
         private CheckBox chkGrupoBusquedas;
@@ -1056,7 +1056,6 @@ namespace Staffly
         private CheckBox chkGrupoSistema;
         private CheckBox chkVerHistorialDeActividades;
         private CheckBox chkGestionarUsuarios;
-        private CheckBox chkConfiguración;
         private TableLayoutPanel tlpRaiz;
         private CheckBox chkMostrarContrasena;
     }

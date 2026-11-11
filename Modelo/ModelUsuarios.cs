@@ -269,6 +269,69 @@ namespace Modelo
             }
         }
 
+
+        // Auditoría transaccional: si falla el registro, también se revierte la operación.
+        private static int AuditarUsuario(SqlConnection cn, SqlTransaction tx,
+            int administrador, int? usuarioAfectado, string accion, string detalle)
+        {
+            using (var cmd = new SqlCommand(@"
+                DECLARE @tipo INT;
+                SELECT TOP (1) @tipo = id_tipo_accion
+                FROM dbo.tipos_accion WITH (UPDLOCK, HOLDLOCK)
+                WHERE tipo_accion = @accion AND categoria = 'Usuarios'
+                ORDER BY id_tipo_accion;
+                IF @tipo IS NULL
+                    THROW 51001, 'Falta configurar el catálogo de auditoría de Usuarios. Ejecute Auditoria_Usuarios.sql.', 1;
+                INSERT INTO dbo.actividades
+                    (detalle, id_usuario, id_tipo_accion, id_colaborador, id_usuario_afectado)
+                VALUES (@detalle, @admin, @tipo, NULL, @afectado);
+                SELECT CAST(SCOPE_IDENTITY() AS INT);", cn, tx))
+            {
+                cmd.Parameters.Add("@accion", SqlDbType.VarChar, 30).Value = accion;
+                cmd.Parameters.Add("@detalle", SqlDbType.VarChar, 300).Value = detalle;
+                cmd.Parameters.Add("@admin", SqlDbType.Int).Value = administrador;
+                cmd.Parameters.Add("@afectado", SqlDbType.Int).Value =
+                    usuarioAfectado.HasValue ? (object)usuarioAfectado.Value : DBNull.Value;
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
+        }
+
+        private static void AuditarDetalle(SqlConnection cn, SqlTransaction tx,
+            int actividad, string campo, string anterior, string nuevo)
+        {
+            // No registrar campos que permanecieron iguales.
+            if (string.Equals(anterior, nuevo, StringComparison.Ordinal)) return;
+            using (var cmd = new SqlCommand(@"
+                INSERT INTO dbo.detalle_actividades
+                    (id_actividad, campo, valor_anterior, valor_nuevo)
+                VALUES (@actividad, @campo, @antes, @despues);", cn, tx))
+            {
+                cmd.Parameters.Add("@actividad", SqlDbType.Int).Value = actividad;
+                cmd.Parameters.Add("@campo", SqlDbType.VarChar, 60).Value = campo;
+                cmd.Parameters.Add("@antes", SqlDbType.VarChar, 300).Value =
+                    anterior == null ? (object)DBNull.Value : anterior;
+                cmd.Parameters.Add("@despues", SqlDbType.VarChar, 300).Value =
+                    nuevo == null ? (object)DBNull.Value : nuevo;
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        private static string NombreUsuarioAuditado(SqlConnection cn, SqlTransaction tx, int id)
+        {
+            using (var cmd = new SqlCommand(
+                "SELECT nombre_usuario FROM dbo.usuarios WHERE id_usuario=@id", cn, tx))
+            {
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                return Convert.ToString(cmd.ExecuteScalar()) ?? "(desconocido)";
+            }
+        }
+
+        private static string NombreEstado(int id)
+        {
+            return id == 1 ? "Activo" : id == 2 ? "Inactivo" :
+                id == 3 ? "Bloqueado" : "Desconocido";
+        }
+
         // Validación definitiva en la misma transacción que guarda el usuario.
         public static int GuardarUsuario(int idUsuario, int idColaborador, string nombreUsuario,
             string contrasena, int idRol, int idEstado, IEnumerable<int> permisos, int? idCreador)
@@ -297,9 +360,44 @@ namespace Modelo
                 {
                     try
                     {
+                        bool esNuevo = idUsuario == 0;
+                        string nombreAnterior = null;
+                        int? rolAnterior = null;
+                        string permisosAnteriores = null;
+                        if (!esNuevo)
+                        {
+                            using (var anterior = new SqlCommand(@"
+                                SELECT nombre_usuario, id_rol FROM dbo.usuarios WITH (UPDLOCK, HOLDLOCK)
+                                WHERE id_usuario=@id", conexion, transaccion))
+                            {
+                                anterior.Parameters.Add("@id", SqlDbType.Int).Value = idUsuario;
+                                using (var lector = anterior.ExecuteReader())
+                                {
+                                    if (!lector.Read())
+                                        throw new InvalidOperationException("La cuenta ya no existe.");
+                                    nombreAnterior = lector.GetString(0);
+                                    rolAnterior = lector.GetInt32(1);
+                                }
+                            }
+                            using (var anterior = new SqlCommand(@"
+                                SELECT id_permiso FROM dbo.permisos_usuario WHERE id_usuario=@id
+                                ORDER BY id_permiso", conexion, transaccion))
+                            {
+                                anterior.Parameters.Add("@id", SqlDbType.Int).Value = idUsuario;
+                                var anteriores = new List<string>();
+                                using (var lector = anterior.ExecuteReader())
+                                    while (lector.Read()) anteriores.Add(lector.GetInt32(0).ToString());
+                                permisosAnteriores = string.Join(",", anteriores);
+                            }
+                        }
                         // Verifica rol y estado actual. El idCreador debe provenir de una sesión confiable.
                         using (var cmd = new SqlCommand(@"SELECT COUNT(1) FROM usuarios WITH (UPDLOCK, HOLDLOCK)
-                            WHERE id_usuario=@admin AND id_rol=1 AND id_estado_usuario=1", conexion, transaccion))
+                            WHERE id_usuario=@admin AND id_rol=1 AND id_estado_usuario=1
+                             AND (bloqueado_hasta IS NULL OR bloqueado_hasta<=GETDATE())
+                             AND (id_colaborador IS NULL OR EXISTS (
+                                SELECT 1 FROM dbo.colaboradores c
+                                WHERE c.id_colaborador=usuarios.id_colaborador
+                                  AND c.id_estado_colaborador=1))", conexion, transaccion))
                         {
                             cmd.Parameters.AddWithValue("@admin", idCreador.Value);
                             if (Convert.ToInt32(cmd.ExecuteScalar()) != 1)
@@ -411,6 +509,17 @@ namespace Modelo
                                 cmd.ExecuteNonQuery();
                             }
                         }
+                        int actividad = AuditarUsuario(conexion, transaccion,
+                            idCreador.Value, idUsuario,
+                            esNuevo ? "Creación" : "Actualización",
+                            (esNuevo ? "Cuenta creada: " : "Cuenta actualizada: ") +
+                            nombreUsuario.Trim() + " (ID " + idUsuario + ") por administrador ID " + idCreador.Value + ".");
+                        AuditarDetalle(conexion, transaccion, actividad, "Nombre de usuario",
+                            nombreAnterior, nombreUsuario.Trim());
+                        AuditarDetalle(conexion, transaccion, actividad, "Rol",
+                            rolAnterior.HasValue ? rolAnterior.Value.ToString() : null, idRol.ToString());
+                        AuditarDetalle(conexion, transaccion, actividad, "Permisos",
+                            permisosAnteriores, string.Join(",", ids.OrderBy(x => x)));
                         transaccion.Commit();
                         return idUsuario;
                     }
@@ -466,6 +575,18 @@ namespace Modelo
                             if (comando.ExecuteNonQuery() != 1)
                                 throw new InvalidOperationException("No se encontró el usuario.");
                         }
+                        // Las sesiones anteriores dejan de ser válidas después del restablecimiento.
+                        using (var cerrar = new SqlCommand(@"
+                            UPDATE dbo.sesiones SET fin=GETDATE()
+                            WHERE id_usuario=@usuario AND fin IS NULL", conexion, transaccion))
+                        {
+                            cerrar.Parameters.Add("@usuario", SqlDbType.Int).Value = idUsuario;
+                            cerrar.ExecuteNonQuery();
+                        }
+                        string nombreAfectado = NombreUsuarioAuditado(conexion, transaccion, idUsuario);
+                        AuditarUsuario(conexion, transaccion, idAdministrador, idUsuario,
+                            "Restablecimiento", "Contraseña restablecida administrativamente para " +
+                            nombreAfectado + " (ID " + idUsuario + "). Se invalidaron las sesiones.");
                         transaccion.Commit();
                     }
                     catch { transaccion.Rollback(); throw; }
@@ -684,25 +805,39 @@ namespace Modelo
                 }
             }
         }
-        // Verifica las credenciales del administrador dentro de la misma transacción.
+        // Verifica la contraseña del administrador con el mismo algoritmo del login.
+        // No inicia una sesión ni modifica la contraseña almacenada.
         private static void VerificarAdministrador(SqlConnection conexion,
             SqlTransaction transaccion, int idAdministrador, string contrasena)
         {
             if (idAdministrador <= 0 || string.IsNullOrWhiteSpace(contrasena))
-                throw new InvalidOperationException("Ingresa la contraseña del administrador.");
+                throw new UnauthorizedAccessException("Ingresa la contraseña del administrador.");
 
-            using (var comando = new SqlCommand(@"SELECT COUNT(1) FROM usuarios WITH (UPDLOCK, HOLDLOCK)
-                WHERE id_usuario = @administrador AND id_rol = 1
-                AND id_estado_usuario = 1 AND clave = @clave
-                AND (bloqueado_hasta IS NULL OR bloqueado_hasta<=GETDATE())
-                AND (id_colaborador IS NULL OR EXISTS(SELECT 1 FROM dbo.colaboradores c
-                    WHERE c.id_colaborador=usuarios.id_colaborador AND c.id_estado_colaborador=1))", conexion, transaccion))
+            string hashGuardado = null;
+            using (var comando = new SqlCommand(@"
+                SELECT u.clave
+                FROM dbo.usuarios u WITH (UPDLOCK, HOLDLOCK)
+                WHERE u.id_usuario = @administrador
+                  AND u.id_rol = 1
+                  AND u.id_estado_usuario = 1
+                  AND (u.bloqueado_hasta IS NULL OR u.bloqueado_hasta <= GETDATE())
+                  AND (u.id_colaborador IS NULL OR EXISTS (
+                      SELECT 1 FROM dbo.colaboradores c
+                      WHERE c.id_colaborador = u.id_colaborador
+                        AND c.id_estado_colaborador = 1))",
+                conexion, transaccion))
             {
-                comando.Parameters.AddWithValue("@administrador", idAdministrador);
-                comando.Parameters.AddWithValue("@clave", CrearHash(contrasena));
-                if (Convert.ToInt32(comando.ExecuteScalar()) != 1)
-                    throw new UnauthorizedAccessException("La contraseña es incorrecta o tu cuenta no tiene permisos de administrador.");
+                comando.Parameters.Add("@administrador", SqlDbType.Int).Value = idAdministrador;
+                object resultado = comando.ExecuteScalar();
+                if (resultado != null && resultado != DBNull.Value)
+                    hashGuardado = Convert.ToString(resultado);
             }
+
+            bool legado;
+            if (string.IsNullOrWhiteSpace(hashGuardado) ||
+                !SeguridadContrasenas.Verificar(contrasena, hashGuardado, out legado))
+                throw new UnauthorizedAccessException(
+                    "La contraseña es incorrecta o tu cuenta no tiene permisos de administrador.");
         }
 
         // Cambia el estado sin eliminar la cuenta ni sus relaciones.
@@ -722,6 +857,17 @@ namespace Modelo
                     try
                     {
                         VerificarAdministrador(conexion, transaccion, idAdministrador, contrasenaAdministrador);
+                        int estadoAnterior;
+                        using (var anterior = new SqlCommand(@"
+                            SELECT id_estado_usuario FROM dbo.usuarios WITH (UPDLOCK, HOLDLOCK)
+                            WHERE id_usuario=@id", conexion, transaccion))
+                        {
+                            anterior.Parameters.Add("@id", SqlDbType.Int).Value = idUsuario;
+                            object valor = anterior.ExecuteScalar();
+                            if (valor == null || valor == DBNull.Value)
+                                throw new InvalidOperationException("El usuario no existe.");
+                            estadoAnterior = Convert.ToInt32(valor);
+                        }
                         if (idEstado == 1)
                         {
                             using (var verificarLaboral = new SqlCommand(@"SELECT COUNT(1) FROM dbo.usuarios u
@@ -760,6 +906,22 @@ namespace Modelo
                             if (comando.ExecuteNonQuery() != 1)
                                 throw new InvalidOperationException("El usuario no existe o ya tiene el estado seleccionado.");
                         }
+                        if (idEstado != 1)
+                        {
+                            using (var cerrar = new SqlCommand(@"
+                                UPDATE dbo.sesiones SET fin=GETDATE()
+                                WHERE id_usuario=@usuario AND fin IS NULL", conexion, transaccion))
+                            {
+                                cerrar.Parameters.Add("@usuario", SqlDbType.Int).Value = idUsuario;
+                                cerrar.ExecuteNonQuery();
+                            }
+                        }
+                        string nombreAfectado = NombreUsuarioAuditado(conexion, transaccion, idUsuario);
+                        int actividad = AuditarUsuario(conexion, transaccion, idAdministrador, idUsuario,
+                            "Cambio de estado", "Estado de " + nombreAfectado + " (ID " + idUsuario +
+                            ") cambiado de " + NombreEstado(estadoAnterior) + " a " + NombreEstado(idEstado) + ".");
+                        AuditarDetalle(conexion, transaccion, actividad, "Estado",
+                            NombreEstado(estadoAnterior), NombreEstado(idEstado));
                         transaccion.Commit();
                     }
                     catch { transaccion.Rollback(); throw; }
@@ -796,12 +958,18 @@ namespace Modelo
                                 bloqueos_temporales = 0,
                                 id_estado_usuario = CASE WHEN id_estado_usuario = 3 THEN 1
                                     ELSE id_estado_usuario END
-                            WHERE id_usuario = @usuario", conexion, transaccion))
+                            WHERE id_usuario = @usuario
+                              AND (id_estado_usuario=3 OR bloqueado_hasta IS NOT NULL)
+                              AND id_estado_usuario<>2", conexion, transaccion))
                         {
                             comando.Parameters.AddWithValue("@usuario", idUsuario);
                             if (comando.ExecuteNonQuery() != 1)
-                                throw new InvalidOperationException("El usuario no existe.");
+                                throw new InvalidOperationException("La cuenta no está bloqueada o está inactiva.");
                         }
+                        string nombreAfectado = NombreUsuarioAuditado(conexion, transaccion, idUsuario);
+                        AuditarUsuario(conexion, transaccion, idAdministrador, idUsuario,
+                            "Desbloqueo", "Desbloqueo administrativo de " + nombreAfectado +
+                            " (ID " + idUsuario + ").");
                         transaccion.Commit();
                     }
                     catch { transaccion.Rollback(); throw; }
@@ -824,6 +992,7 @@ namespace Modelo
                     try
                     {
                         VerificarAdministrador(conexion, transaccion, idAdministrador, contrasenaAdministrador);
+                        string nombreEliminado = NombreUsuarioAuditado(conexion, transaccion, idUsuario);
                         using (var comprobar = new SqlCommand(@"SELECT id_estado_usuario FROM usuarios WITH (UPDLOCK, HOLDLOCK)
                             WHERE id_usuario = @usuario", conexion, transaccion))
                         {
@@ -833,6 +1002,18 @@ namespace Modelo
                                 throw new InvalidOperationException("El usuario ya no existe.");
                             if (Convert.ToInt32(estado) != 2)
                                 throw new InvalidOperationException("Solo puedes eliminar definitivamente usuarios inactivos.");
+                        }
+                        // No borrar cuentas con historial de actividad o sesiones.
+                        using (var historial = new SqlCommand(@"
+                            SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.actividades WHERE id_usuario=@usuario)
+                              OR EXISTS (SELECT 1 FROM dbo.actividades WHERE id_usuario_afectado=@usuario)
+                              OR EXISTS (SELECT 1 FROM dbo.sesiones WHERE id_usuario=@usuario)
+                              THEN 1 ELSE 0 END", conexion, transaccion))
+                        {
+                            historial.Parameters.Add("@usuario", SqlDbType.Int).Value = idUsuario;
+                            if (Convert.ToInt32(historial.ExecuteScalar()) != 0)
+                                throw new InvalidOperationException(
+                                    "El usuario tiene historial de actividades o sesiones. Consérvalo inactivo para proteger la auditoría.");
                         }
                         using (var comando = new SqlCommand(
                             "DELETE FROM permisos_usuario WHERE id_usuario = @usuario", conexion, transaccion))
@@ -849,6 +1030,11 @@ namespace Modelo
                             if (comando.ExecuteNonQuery() != 1)
                                 throw new InvalidOperationException("No se pudo eliminar el usuario.");
                         }
+                        // No referenciar la cuenta borrada: la FK de actividades debe seguir válida.
+                        AuditarUsuario(conexion, transaccion, idAdministrador, null,
+                            "Eliminación", "Cuenta eliminada definitivamente: " +
+                            nombreEliminado + " (ID " + idUsuario + ") por administrador ID " +
+                            idAdministrador + ".");
                         transaccion.Commit();
                     }
                     catch (SqlException ex) when (ex.Number == 547)

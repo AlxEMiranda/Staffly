@@ -1,53 +1,77 @@
 ﻿using Microsoft.Data.SqlClient;
-using Modelo.DataAccess; // Para acceder al helper de conexión
+using Modelo.DataAccess;
 using System;
+using System.Data;
 
 namespace Modelo
 {
+    /// <summary>Registra exclusivamente la empresa del primer uso.</summary>
     public class ModelRegistroEmpresa
     {
         private ModelRegistroEmpresa() { }
 
-        /// Registra la empresa en la base de datos.
-        /// El modelo gestiona su propia conexión internamente.
+        /// <summary>Devuelve true si se insertó la primera empresa.</summary>
         public static bool RegistrarEmpresa(string nombreEmpresa, string nit, string nrc,
-                                            string correo, string telefono, string direccion)
+            string correo, string telefono, string direccion)
         {
+            // Las validaciones visuales se realizan en el formulario.
+            // El modelo también comprueba los datos mínimos antes de acceder a SQL.
+            if (string.IsNullOrWhiteSpace(nombreEmpresa) || string.IsNullOrWhiteSpace(nit) ||
+                string.IsNullOrWhiteSpace(nrc) || string.IsNullOrWhiteSpace(correo) ||
+                string.IsNullOrWhiteSpace(telefono) || string.IsNullOrWhiteSpace(direccion))
+                return false;
+
             try
             {
-                // Query adaptada a snake_case
-                string query = @"INSERT INTO empresa 
-                                (nombre_empresa, nit, nrc, correo, telefono, direccion) 
-                                VALUES 
-                                (@NombreEmpresa, @NIT, @NRC, @Correo, @Telefono, @Direccion)";
-
-                // Obtiene la conexión automáticamente desde AppConfig
-                using (var conexion = DbConnectionHelper.GetConexion())
+                // DbConnectionHelper devuelve una conexión abierta.
+                using (SqlConnection cn = DbConnectionHelper.GetConexion())
+                using (SqlTransaction tx = cn.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    if (conexion == null) return false;
-
-                    using (var cmd = new SqlCommand(query, conexion))
+                    try
                     {
-                        cmd.Parameters.AddWithValue("@NombreEmpresa", nombreEmpresa);
-                        cmd.Parameters.AddWithValue("@NIT", nit);
-                        cmd.Parameters.AddWithValue("@NRC", nrc);
-                        cmd.Parameters.AddWithValue("@Correo", correo);
-                        cmd.Parameters.AddWithValue("@Telefono", telefono);
-                        cmd.Parameters.AddWithValue("@Direccion", direccion);
+                        // Bloquear la tabla durante la comprobación evita inserciones simultáneas.
+                        using (SqlCommand verificar = new SqlCommand(
+                            "SELECT COUNT(*) FROM dbo.empresa WITH (TABLOCKX, HOLDLOCK)", cn, tx))
+                        {
+                            if (Convert.ToInt32(verificar.ExecuteScalar()) != 0)
+                            {
+                                tx.Rollback();
+                                return false;
+                            }
+                        }
 
-                        int filasAfectadas = cmd.ExecuteNonQuery();
-                        return filasAfectadas > 0;
+                        // La restricción chk_empresa_singleton también protege la base.
+                        const string sql = @"INSERT INTO dbo.empresa
+                            (nombre_empresa, nit, nrc, correo, telefono, direccion)
+                            VALUES (@nombre, @nit, @nrc, @correo, @telefono, @direccion)";
+                        using (SqlCommand cmd = new SqlCommand(sql, cn, tx))
+                        {
+                            cmd.Parameters.Add("@nombre", SqlDbType.VarChar, 120).Value = nombreEmpresa.Trim();
+                            cmd.Parameters.Add("@nit", SqlDbType.VarChar, 20).Value = nit.Trim();
+                            cmd.Parameters.Add("@nrc", SqlDbType.VarChar, 20).Value = nrc.Trim();
+                            cmd.Parameters.Add("@correo", SqlDbType.VarChar, 120).Value = correo.Trim();
+                            cmd.Parameters.Add("@telefono", SqlDbType.VarChar, 20).Value = telefono.Trim();
+                            cmd.Parameters.Add("@direccion", SqlDbType.VarChar, 200).Value = direccion.Trim();
+                            if (cmd.ExecuteNonQuery() != 1)
+                            {
+                                tx.Rollback();
+                                return false;
+                            }
+                        }
+                        tx.Commit();
+                        return true;
+                    }
+                    catch
+                    {
+                        try { tx.Rollback(); } catch { }
+                        throw;
                     }
                 }
             }
-            catch (SqlException ex)
-            {
-                Console.WriteLine($"Error SQL al registrar empresa: {ex.Message}");
-                return false;
-            }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error al registrar empresa: {ex.Message}");
+                // El modelo registra el fallo técnico; no muestra ventanas.
+                System.Diagnostics.Debug.WriteLine("Registro de empresa: " + ex.Message);
                 return false;
             }
         }

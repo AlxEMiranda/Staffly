@@ -1,72 +1,33 @@
 ﻿using Modelo;
-using System;
 
 namespace Controlador
 {
+    /// <summary>Controlador de registro de usuarios y primer administrador.</summary>
     public class ControllerRegistroUsuario
     {
-        // Variables privadas de respaldo (backing fields)
-        private static string _nombreUsuario = "";
-        private static string _nombre = "";
-        private static string _correo = "";
-        private static string _contrasenaTemporal = "";
+        private static string _nombreUsuario = "", _nombre = "", _correo = "", _contrasenaTemporal = "";
         private static int _idRol;
-
         private ControllerRegistroUsuario() { }
 
-        // Propiedad NombreUsuario con getter y setter explícitos
-        public static string NombreUsuario
-        {
-            get { return _nombreUsuario; }
-            set { _nombreUsuario = value; }
-        }
+        // Datos que asignan los formularios.
+        public static string NombreUsuario { get { return _nombreUsuario; } set { _nombreUsuario = value; } }
+        public static string Nombre { get { return _nombre; } set { _nombre = value; } }
+        public static string Correo { get { return _correo; } set { _correo = value; } }
+        public static string ContrasenaTemporal { get { return _contrasenaTemporal; } set { _contrasenaTemporal = value; } }
+        public static int IdRol { get { return _idRol; } set { _idRol = value; } }
 
-        // Propiedad Nombre con getter y setter explícitos
-        public static string Nombre
-        {
-            get { return _nombre; }
-            set { _nombre = value; }
-        }
-
-        // Propiedad Correo con getter y setter explícitos
-        public static string Correo
-        {
-            get { return _correo; }
-            set { _correo = value; }
-        }
-
-        // Propiedad ContrasenaTemporal con getter y setter explícitos
-        public static string ContrasenaTemporal
-        {
-            get { return _contrasenaTemporal; }
-            set { _contrasenaTemporal = value; }
-        }
-
-        // Propiedad IdRol con getter y setter explícitos
-        public static int IdRol
-        {
-            get { return _idRol; }
-            set { _idRol = value; }
-        }
-
-        /// Coordina el registro delegando al modelo sin tocar la BD
+        /// <summary>Conserva el registro general utilizado por otros módulos.</summary>
         public static bool RegistrarUsuario()
         {
-            try
-            {
-                return ModeloRegistroUsuario.RegistrarUsuario(
-                    _nombreUsuario,
-                    _nombre,
-                    _correo,
-                    _contrasenaTemporal,
-                    _idRol
-                );
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error en el controlador: {ex.Message}");
-                return false;
-            }
+            return ModeloRegistroUsuario.RegistrarUsuario(_nombreUsuario, _nombre,
+                _correo, _contrasenaTemporal, _idRol);
+        }
+
+        /// <summary>Solo para el asistente de primer uso.</summary>
+        public static bool RegistrarPrimerAdministrador()
+        {
+            return ModeloRegistroUsuario.RegistrarPrimerAdministrador(_nombreUsuario,
+                _nombre, _correo, _contrasenaTemporal);
         }
     }
 }

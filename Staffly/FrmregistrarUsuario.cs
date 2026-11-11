@@ -20,6 +20,7 @@ namespace Staffly
 
         private DataTable permisosDisponibles;
 
+
         private readonly Dictionary<int, CheckBox> casillasPermisos =
             new Dictionary<int, CheckBox>();
 
@@ -245,10 +246,10 @@ namespace Staffly
                     chkRegistrarColaboradores,
                     chkActualizarColaboradores,
                     chkDarDeBajaColaboradores,
+                    chkGenerarPdfColaboradores,
                     chkRealizarBúsquedas,
                     chkVerHistorialDeActividades,
-                    chkGestionarUsuarios,
-                    chkConfiguración
+                    chkGestionarUsuarios
                 };
 
                 foreach (DataRow fila in permisosDisponibles.Rows)

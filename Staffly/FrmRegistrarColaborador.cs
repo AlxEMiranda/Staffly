@@ -1409,7 +1409,7 @@ namespace Staffly
                         : "Colaborador registrado en el historial correctamente.",
                     "Éxito", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 formularioPadre?.RefrescarTabla();
-                Hide();
+                Close();
             }
             catch (Exception ex)
             {

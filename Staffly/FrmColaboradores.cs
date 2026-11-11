@@ -8,6 +8,7 @@ using System.Data;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
+using System.Threading.Tasks;
 
 namespace Staffly
 {
@@ -20,6 +21,9 @@ namespace Staffly
         private DataTable datosColaboradores;
         private bool actualizando = false;
         private int idColaboradorSeleccionado = 0;
+        private int versionFiltros = 0;
+        private bool cerrandoFormulario = false;
+        private bool cargaInicialRealizada = false;
 
         public FrmColaboradores()
         {
@@ -27,7 +31,8 @@ namespace Staffly
             ConfigurarTabla();
             ConfigurarGraficoDepartamentos();
             AplicarPermisos();
-            CargarDatosIniciales();
+            // Cargar datos después de mostrar el formulario, sin bloquear su apertura.
+            Shown += FrmColaboradores_Shown;
 
             cmbDepartamento.SelectionChangeCommitted +=
                 cmbDepartamento_SelectionChangeCommitted;
@@ -38,8 +43,15 @@ namespace Staffly
             txtBuscar.KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
                     CargarTabla();
+                }
             };
+
+            txtBuscar.TextChanged += (s, e) => versionFiltros++;
+
+            FormClosing += (s, e) => cerrandoFormulario = true;
         }
 
         // Los permisos se consultan para el usuario que inició sesión.
@@ -48,7 +60,7 @@ namespace Staffly
             roundedButton2.Visible = ControllerPermisos.TengoPermiso("Registrar colaboradores");
             btnActualizar.Visible = ControllerPermisos.TengoPermiso("Actualizar colaboradores");
             btnEliminar.Visible = ControllerPermisos.TengoPermiso("Dar de baja colaboradores");
-            btnGenerarPdf.Visible = ControllerPermisos.TengoPermiso("Ver colaboradores");
+            btnGenerarPdf.Visible = ControllerPermisos.TengoPermiso("Generar PDF");
         }
 
         private bool AutorizarAccion(string permiso)
@@ -97,6 +109,7 @@ namespace Staffly
                         Convert.ToInt32(fila["cantidad"])));
                 }
                 graficoDepartamentos.SetDepartamentos(lista);
+                ultimoConteoDepartamentos = datos;
             }
             catch (Exception ex)
             {
@@ -170,26 +183,74 @@ namespace Staffly
                 dgvColaboradores_CellClick;
         }
 
-        private void CargarDatosIniciales()
+        private async void FrmColaboradores_Shown(object sender, EventArgs e)
         {
-            actualizando = true;
+            if (cargaInicialRealizada || cerrandoFormulario) return;
+            cargaInicialRealizada = true;
+            await CargarDatosInicialesAsync();
+        }
 
-            CargarDepartamentos();
-            CargarEstados();
+        private async Task CargarDatosInicialesAsync()
+        {
+            try
+            {
+                // Consultar SQL Server en segundo plano, sin bloquear la interfaz.
+                var datos = await Task.Run(() =>
+                {
+                    DataTable departamentos = ControllerColaboradores.ObtenerDepartamentos();
+                    DataTable colaboradores = ControllerColaboradores.ObtenerColaboradores("", 0, 0);
+                    DataTable conteo = ControllerColaboradores.ObtenerConteoPorDepartamento();
+                    return (departamentos, colaboradores, conteo);
+                });
 
-            actualizando = false;
+                if (cerrandoFormulario || IsDisposed || Disposing) return;
 
-            CargarTabla();
-            CargarGraficoDepartamentos();
+                actualizando = true;
+                try
+                {
+                    AplicarDepartamentos(datos.departamentos);
+                    CargarEstados();
+                }
+                finally { actualizando = false; }
+
+                // No reemplazar una búsqueda que el usuario haya iniciado.
+                if (versionFiltros == 0)
+                {
+                    datosColaboradores = datos.colaboradores;
+                    dgvColaboradores.DataSource = datosColaboradores;
+                    idColaboradorSeleccionado = 0;
+                }
+                AplicarConteoDepartamentos(datos.conteo);
+            }
+            catch (Exception ex)
+            {
+                if (!cerrandoFormulario && !IsDisposed)
+                    MessageBox.Show("No se pudieron cargar los colaboradores: " + ex.Message,
+                        "Staffly - Colaboradores", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void AplicarConteoDepartamentos(DataTable datos)
+        {
+            if (graficoDepartamentos == null) return;
+            var lista = new List<KeyValuePair<string, int>>();
+            if (datos != null)
+                foreach (DataRow fila in datos.Rows)
+                    lista.Add(new KeyValuePair<string, int>(
+                        Convert.ToString(fila["departamento"]) ?? "Sin departamento",
+                        Convert.ToInt32(fila["cantidad"])));
+            graficoDepartamentos.SetDepartamentos(lista);
+            ultimoConteoDepartamentos = datos;
         }
 
         private void CargarDepartamentos()
         {
-            DataTable dt =
-                ControllerColaboradores.ObtenerDepartamentos();
+            AplicarDepartamentos(ControllerColaboradores.ObtenerDepartamentos());
+        }
 
-            if (dt == null)
-                return;
+        private void AplicarDepartamentos(DataTable dt)
+        {
+            if (dt == null) return;
 
             cmbDepartamento.Items.Clear();
 
@@ -225,6 +286,7 @@ namespace Staffly
 
         private void CargarTabla()
         {
+            versionFiltros++;
             try
             {
                 string busqueda = txtBuscar.Text.Trim();
@@ -255,6 +317,67 @@ namespace Staffly
                 MessageBox.Show(
                     $"Error al cargar la tabla:\n\n{ex.Message}",
                     "Error");
+            }
+        }
+
+        // Sin consultas automáticas cada cinco segundos.
+        // Los datos se actualizan al realizar búsquedas, aplicar filtros
+        // y después de registrar, editar o eliminar colaboradores.
+
+        private DataTable ultimoConteoDepartamentos;
+
+        private static bool TablasIguales(DataTable anterior, DataTable nueva)
+        {
+            if (ReferenceEquals(anterior, nueva)) return true;
+            if (anterior == null || nueva == null) return false;
+            if (anterior.Columns.Count != nueva.Columns.Count ||
+                anterior.Rows.Count != nueva.Rows.Count) return false;
+
+            for (int c = 0; c < anterior.Columns.Count; c++)
+                if (anterior.Columns[c].ColumnName != nueva.Columns[c].ColumnName)
+                    return false;
+
+            for (int r = 0; r < anterior.Rows.Count; r++)
+                for (int c = 0; c < anterior.Columns.Count; c++)
+                    if (!object.Equals(anterior.Rows[r][c], nueva.Rows[r][c]))
+                        return false;
+            return true;
+        }
+
+        private void AplicarTablaPreservandoVista(DataTable nueva)
+        {
+            int idAnterior = idColaboradorSeleccionado;
+            int primeraFila = -1;
+            try { primeraFila = dgvColaboradores.FirstDisplayedScrollingRowIndex; }
+            catch (InvalidOperationException) { }
+
+            datosColaboradores = nueva;
+            dgvColaboradores.DataSource = nueva;
+            dgvColaboradores.ClearSelection();
+            idColaboradorSeleccionado = 0;
+
+            if (nueva != null && idAnterior > 0)
+            {
+                foreach (DataGridViewRow fila in dgvColaboradores.Rows)
+                {
+                    if (fila.DataBoundItem is DataRowView vista &&
+                        Convert.ToInt32(vista["id_colaborador"]) == idAnterior)
+                    {
+                        fila.Selected = true;
+                        idColaboradorSeleccionado = idAnterior;
+                        break;
+                    }
+                }
+            }
+
+            if (primeraFila >= 0 && dgvColaboradores.Rows.Count > 0)
+            {
+                try
+                {
+                    dgvColaboradores.FirstDisplayedScrollingRowIndex =
+                        Math.Min(primeraFila, dgvColaboradores.Rows.Count - 1);
+                }
+                catch (InvalidOperationException) { }
             }
         }
 
@@ -468,7 +591,7 @@ namespace Staffly
         // ============================================================
         private void btnGenerarPdf_Click(object sender, EventArgs e)
         {
-            if (!AutorizarAccion("Ver colaboradores")) return;
+            if (!AutorizarAccion("Generar PDF")) return;
 
             if (idColaboradorSeleccionado <= 0)
             {

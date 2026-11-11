@@ -62,9 +62,6 @@ namespace Staffly
             btnConfigurar.Click +=
                 (s, e) => MostrarPreferencias();
 
-            btnMasOpciones.Click +=
-                (s, e) => MostrarPreferencias();
-
             chkEmergentes.CheckedChanged += GuardarPreferencias;
             chkSonido.CheckedChanged += GuardarPreferencias;
             chkSolicitudes.CheckedChanged += GuardarPreferencias;
@@ -533,12 +530,28 @@ namespace Staffly
                 if (_cerrando || IsDisposed)
                     return;
 
-                MessageBox.Show(
-                    this,
-                    contenido.ToString(),
-                    titulo,
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
+                // Solo las notificaciones vinculadas a un bloqueo abren el formulario.
+                bool esBloqueo = titulo.Equals(
+                    "Cuenta bloqueada", StringComparison.OrdinalIgnoreCase);
+                if (esBloqueo && ControllerLogin.IdRol == 1)
+                {
+                    DataTable cuenta = ControllerHistorial.ObtenerCuentaBloqueada(idUsuario, id);
+                    if (cuenta.Rows.Count > 0)
+                    {
+                        using (FrmDesbloquearUsuario ventana = new FrmDesbloquearUsuario(idUsuario, id))
+                            ventana.ShowDialog(this);
+                    }
+                    else
+                    {
+                        MessageBox.Show(this, contenido.ToString(), titulo,
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                }
+                else
+                {
+                    MessageBox.Show(this, contenido.ToString(), titulo,
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
             }
             catch (Exception ex)
             {

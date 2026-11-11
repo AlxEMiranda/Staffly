@@ -17,12 +17,17 @@ namespace Staffly
         private int _pagina = 1;
         private bool _cargando = false;
         private bool _filtrosListos = false;
+        private bool _cargaInicialTerminada = false;
+        private bool _actualizacionPendiente = false;
+        private bool _refrescando = false;
 
         public FrmHistorial()
         {
             InitializeComponent();
 
             Load += FrmHistorial_Load;
+            Activated += FrmHistorial_Activated;
+            VisibleChanged += FrmHistorial_VisibleChanged;
 
             btnBuscar.Click += BtnBuscar_Click;
             btnLimpiar.Click += BtnLimpiar_Click;
@@ -64,6 +69,48 @@ namespace Staffly
             catch (Exception ex)
             {
                 MostrarError(ex);
+            }
+            finally
+            {
+                _cargaInicialTerminada = true;
+            }
+        }
+
+        private async void FrmHistorial_Activated(object sender, EventArgs e)
+        {
+            await RefrescarAlRegresarAsync();
+        }
+
+        private async void FrmHistorial_VisibleChanged(object sender, EventArgs e)
+        {
+            if (Visible)
+                await RefrescarAlRegresarAsync();
+        }
+
+        private async Task RefrescarAlRegresarAsync()
+        {
+            if (!_cargaInicialTerminada || !_filtrosListos || IsDisposed || !Visible)
+                return;
+
+            if (_refrescando || _cargando)
+            {
+                _actualizacionPendiente = true;
+                return;
+            }
+
+            _refrescando = true;
+            try
+            {
+                do
+                {
+                    _actualizacionPendiente = false;
+                    await CargarHistorialAsync();
+                }
+                while (_actualizacionPendiente && !IsDisposed && Visible);
+            }
+            finally
+            {
+                _refrescando = false;
             }
         }
 
@@ -178,6 +225,8 @@ namespace Staffly
             {
                 _cargando = false;
                 btnBuscar.Enabled = true;
+                if (_actualizacionPendiente && !_refrescando && !IsDisposed && Visible)
+                    _ = RefrescarAlRegresarAsync();
             }
         }
 
@@ -311,63 +360,60 @@ namespace Staffly
 
             foreach (DataRow fila in _actividades.Rows)
             {
-                string accion =
-                    Convert.ToString(fila["accion"]) ?? "";
+                string accion = (Convert.ToString(fila["accion"]) ?? "")
+                    .Trim().ToLowerInvariant();
+                string categoria = (Convert.ToString(fila["categoria"]) ?? "")
+                    .Trim().ToLowerInvariant();
 
-                string categoria =
-                    Convert.ToString(fila["categoria"]) ?? "";
+                switch (categoria)
+                {
+                    case "colaboradores":
+                        if (accion == "ingreso" || accion == "registro de colaborador")
+                            ingresos++;
+                        else if (accion == "actualización" || accion == "actualizacion" ||
+                                 accion == "actualización de colaborador" ||
+                                 accion == "actualizacion de colaborador")
+                            actualizaciones++;
+                        else if (accion == "cambio de estado")
+                            estados++;
+                        break;
 
-                string tipo = (accion + " " + categoria).ToLowerInvariant();
+                    case "usuarios":
+                        if (accion == "creación" || accion == "creacion")
+                            ingresos++;
+                        else if (accion == "actualización" || accion == "actualizacion")
+                            actualizaciones++;
+                        else if (accion == "cambio de estado" || accion == "desbloqueo")
+                            estados++;
+                        break;
 
-                if (tipo.Contains("ingreso") ||
-                    tipo.Contains("registro"))
-                {
-                    ingresos++;
-                }
-                else if (tipo.Contains("actualiz") ||
-                         tipo.Contains("modific"))
-                {
-                    actualizaciones++;
-                }
-                else if (tipo.Contains("estado"))
-                {
-                    estados++;
-                }
-                else if (tipo.Contains("búsqueda") ||
-                         tipo.Contains("busqueda"))
-                {
-                    busquedas++;
-                }
-                else if (tipo.Contains("sesión") ||
-                         tipo.Contains("sesion") ||
-                         tipo.Contains("login"))
-                {
-                    sesiones++;
+                    case "búsquedas":
+                    case "busquedas":
+                        busquedas++;
+                        break;
+
+                    case "sesiones":
+                        sesiones++;
+                        break;
                 }
             }
 
             lblIngresos.Text = $"Ingresos: {ingresos}";
-            lblActualizaciones.Text =
-                $"Actualizaciones: {actualizaciones}";
+            lblActualizaciones.Text = $"Actualizaciones: {actualizaciones}";
             lblEstados.Text = $"Cambios de estado: {estados}";
             lblBusquedas.Text = $"Búsquedas: {busquedas}";
             lblSesiones.Text = $"Sesiones: {sesiones}";
 
             var activos = _actividades.AsEnumerable()
-                .GroupBy(f =>
-                    Convert.ToString(f["usuario"]) ?? "Usuario")
+                .GroupBy(f => Convert.ToString(f["usuario"]) ?? "No identificado")
                 .OrderByDescending(g => g.Count())
                 .Take(4)
                 .Select(g => $"{g.Key}: {g.Count()} acciones");
 
-            string texto = string.Join(
-                Environment.NewLine,
-                activos);
-
-            lblSinUsuarios.Text =
-                string.IsNullOrWhiteSpace(texto)
-                    ? "Sin actividades registradas."
-                    : texto;
+            string texto = string.Join(Environment.NewLine, activos);
+            lblSinUsuarios.Text = string.IsNullOrWhiteSpace(texto)
+                ? "Sin actividades registradas."
+                : texto;
         }
 
         // ==========================================
