@@ -81,8 +81,8 @@ namespace Staffly
 
         private void InitializeComponent()
         {
-            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
+            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
             raiz = new TableLayoutPanel();
             encabezado = new TableLayoutPanel();
             lblTitulo = new Label();
@@ -506,26 +506,26 @@ namespace Staffly
             dgvHistorial.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
             dgvHistorial.ColorBordeTarjeta = Color.FromArgb(235, 233, 225);
             dgvHistorial.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle3.BackColor = Color.White;
-            dataGridViewCellStyle3.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            dataGridViewCellStyle3.ForeColor = Color.FromArgb(90, 90, 90);
-            dataGridViewCellStyle3.Padding = new Padding(12, 0, 0, 0);
-            dataGridViewCellStyle3.SelectionBackColor = Color.White;
-            dataGridViewCellStyle3.SelectionForeColor = Color.FromArgb(100, 100, 100);
-            dgvHistorial.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle3;
+            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle1.BackColor = Color.White;
+            dataGridViewCellStyle1.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            dataGridViewCellStyle1.ForeColor = Color.FromArgb(90, 90, 90);
+            dataGridViewCellStyle1.Padding = new Padding(12, 0, 0, 0);
+            dataGridViewCellStyle1.SelectionBackColor = Color.White;
+            dataGridViewCellStyle1.SelectionForeColor = Color.FromArgb(100, 100, 100);
+            dgvHistorial.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             dgvHistorial.ColumnHeadersHeight = 42;
             dgvHistorial.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvHistorial.Columns.AddRange(new DataGridViewColumn[] { colFecha, colUsuario, colAccion, colDetalle, colVerDetalle });
-            dataGridViewCellStyle4.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle4.BackColor = Color.White;
-            dataGridViewCellStyle4.Font = new Font("Segoe UI", 9.5F);
-            dataGridViewCellStyle4.ForeColor = Color.FromArgb(40, 40, 40);
-            dataGridViewCellStyle4.Padding = new Padding(12, 0, 0, 0);
-            dataGridViewCellStyle4.SelectionBackColor = Color.FromArgb(249, 248, 244);
-            dataGridViewCellStyle4.SelectionForeColor = Color.FromArgb(40, 40, 40);
-            dataGridViewCellStyle4.WrapMode = DataGridViewTriState.False;
-            dgvHistorial.DefaultCellStyle = dataGridViewCellStyle4;
+            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = Color.White;
+            dataGridViewCellStyle2.Font = new Font("Segoe UI", 9.5F);
+            dataGridViewCellStyle2.ForeColor = Color.FromArgb(40, 40, 40);
+            dataGridViewCellStyle2.Padding = new Padding(12, 0, 0, 0);
+            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(249, 248, 244);
+            dataGridViewCellStyle2.SelectionForeColor = Color.FromArgb(40, 40, 40);
+            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
+            dgvHistorial.DefaultCellStyle = dataGridViewCellStyle2;
             dgvHistorial.Dock = DockStyle.Fill;
             dgvHistorial.EnableHeadersVisualStyles = false;
             dgvHistorial.GridColor = Color.FromArgb(232, 228, 214);
