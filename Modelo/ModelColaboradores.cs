@@ -382,7 +382,7 @@ namespace Modelo
                 FROM dbo.colaboradores c WITH (UPDLOCK, HOLDLOCK)
                 LEFT JOIN dbo.cargos ca ON ca.id_cargo = c.id_cargo
                 LEFT JOIN dbo.departamentos d ON d.id_departamento = c.id_departamento
-                WHERE c.id_colaborador = @Id AND c.id_estado_colaborador = 1";
+                WHERE c.id_colaborador = @Id";
 
             using (var cmd = new SqlCommand(sql, conexion, tx))
             {
@@ -1094,8 +1094,24 @@ namespace Modelo
         public static int GuardarExpediente(bool editar, int idColaborador, string nombre,
             string telefono, string correo, string dui, int cargo, string objetivo, byte[] foto,
             int departamento, int idUsuarioRegistro, DataTable formaciones, DataTable experiencias,
-            DataTable habilidades, DataTable competencias, DataTable referencias)
+            DataTable habilidades, DataTable competencias, DataTable referencias,
+            int estadoSolicitado = 0, int idAdministrador = 0, string claveAdministrador = null)
         {
+            bool autorizacionValidada = false;
+            int estadoValidado = 0;
+            if (editar && estadoSolicitado != 0)
+            {
+                if (estadoSolicitado != 1 && estadoSolicitado != 2)
+                    throw new ArgumentException("Estado solicitado no válido.");
+                // Se verifica antes de iniciar la transacción. Si el estado no cambió,
+                // no se solicita contraseña ni se autentica de nuevo.
+                estadoValidado = ObtenerEstadoColaborador(idColaborador);
+                if (estadoValidado != estadoSolicitado)
+                {
+                    VerificarAdministrador(idAdministrador, claveAdministrador);
+                    autorizacionValidada = true;
+                }
+            }
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) throw new InvalidOperationException("No hay conexión SQL.");
@@ -1114,6 +1130,60 @@ namespace Modelo
                             if (Convert.ToInt32(auth.ExecuteScalar()) != 1)
                                 throw new UnauthorizedAccessException("La sesión ya no está autorizada.");
                         }
+                        int estadoAnterior = 0;
+                        bool cambiarEstado = false;
+                        if (editar)
+                        {
+                            using (var estadoCmd = new SqlCommand(
+                                "SELECT id_estado_colaborador FROM dbo.colaboradores WITH (UPDLOCK,HOLDLOCK) WHERE id_colaborador=@Id", conexion, tx))
+                            {
+                                estadoCmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                                object actual = estadoCmd.ExecuteScalar();
+                                if (actual == null || actual == DBNull.Value)
+                                    throw new InvalidOperationException("El colaborador no existe.");
+                                estadoAnterior = Convert.ToInt32(actual);
+                            }
+                            cambiarEstado = estadoSolicitado != 0 && estadoSolicitado != estadoAnterior;
+                            if (estadoSolicitado != 0 && estadoAnterior != estadoValidado)
+                                throw new InvalidOperationException("El estado cambió mientras se editaba. Recargue el colaborador.");
+                            if (cambiarEstado)
+                            {
+                                // Si cambió desde la validación inicial, se cancela por seguridad.
+                                // También se revalidan los permisos del administrador dentro de la transacción.
+                                if (!autorizacionValidada || idAdministrador <= 0 || string.IsNullOrWhiteSpace(claveAdministrador))
+                                    throw new UnauthorizedAccessException("Se requiere autorización administrativa.");
+                                using (var authAdmin = new SqlCommand(@"
+                                    SELECT COUNT(1) FROM dbo.usuarios u WITH (UPDLOCK,HOLDLOCK)
+                                    WHERE u.id_usuario=@Admin AND u.id_rol=1 AND u.id_estado_usuario=1
+                                    AND (u.bloqueado_hasta IS NULL OR u.bloqueado_hasta<=GETDATE())
+                                    AND (u.id_colaborador IS NULL OR EXISTS(
+                                        SELECT 1 FROM dbo.colaboradores c
+                                        WHERE c.id_colaborador=u.id_colaborador AND c.id_estado_colaborador=1))", conexion, tx))
+                                {
+                                    authAdmin.Parameters.Add("@Admin", SqlDbType.Int).Value = idAdministrador;
+                                    if (Convert.ToInt32(authAdmin.ExecuteScalar()) != 1)
+                                        throw new UnauthorizedAccessException("El administrador ya no está autorizado.");
+                                }
+                                if (estadoSolicitado == 2)
+                                {
+                                    using (var ultimoAdmin = new SqlCommand(@"
+                                        SELECT COUNT(1) FROM dbo.usuarios u
+                                        WHERE u.id_colaborador=@Id AND u.id_rol=1 AND u.id_estado_usuario=1
+                                        AND (SELECT COUNT(1) FROM dbo.usuarios a
+                                             WHERE a.id_rol=1 AND a.id_estado_usuario=1
+                                             AND (a.id_colaborador IS NULL OR EXISTS(
+                                                 SELECT 1 FROM dbo.colaboradores c
+                                                 WHERE c.id_colaborador=a.id_colaborador
+                                                 AND c.id_estado_colaborador=1))) <= 1", conexion, tx))
+                                    {
+                                        ultimoAdmin.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                                        if (Convert.ToInt32(ultimoAdmin.ExecuteScalar()) > 0)
+                                            throw new InvalidOperationException("No se puede dar de baja al último administrador activo.");
+                                    }
+                                }
+                            }
+                        }
+
                         var listasAntes = editar
                             ? CapturarListas(conexion, tx, idColaborador)
                             : new Dictionary<string, DataTable>();
@@ -1127,7 +1197,7 @@ namespace Modelo
                             nombre=@N, telefono=@T, correo=@C, dui=@DUI, id_cargo=@Cargo,
                             objetivo=@O, id_departamento=@D,
                             foto=COALESCE(@F,foto)
-                            WHERE id_colaborador=@Id AND id_estado_colaborador=1" : @"INSERT INTO dbo.colaboradores
+                            WHERE id_colaborador=@Id" : @"INSERT INTO dbo.colaboradores
                             (nombre,telefono,correo,dui,id_cargo,objetivo,foto,id_departamento,
                             id_estado_colaborador,id_usuario_registro)
                             VALUES(@N,@T,@C,@DUI,@Cargo,@O,@F,@D,1,@U);
@@ -1188,6 +1258,32 @@ namespace Modelo
                                 (nombre,telefono,id_tipo_referencia,id_colaborador) VALUES(@N,@T,@Tipo,@Id)",
                                 new SqlParameter("@N", r["Nombre"]), new SqlParameter("@T", r["Telefono"]),
                                 new SqlParameter("@Tipo", r["Tipo"]), new SqlParameter("@Id", idColaborador));
+                        if (cambiarEstado)
+                        {
+                            using (var estadoCmd = new SqlCommand(@"
+                                UPDATE dbo.colaboradores
+                                SET id_estado_colaborador=@Estado,
+                                    fecha_baja=CASE WHEN @Estado=2 THEN GETDATE() ELSE NULL END
+                                WHERE id_colaborador=@Id AND id_estado_colaborador=@Anterior", conexion, tx))
+                            {
+                                estadoCmd.Parameters.Add("@Estado", SqlDbType.Int).Value = estadoSolicitado;
+                                estadoCmd.Parameters.Add("@Anterior", SqlDbType.Int).Value = estadoAnterior;
+                                estadoCmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                                if (estadoCmd.ExecuteNonQuery() != 1)
+                                    throw new InvalidOperationException("No se pudo actualizar el estado.");
+                            }
+                            if (estadoSolicitado == 2)
+                            {
+                                EjecutarSql(conexion, tx,
+                                    "UPDATE dbo.usuarios SET id_estado_usuario=2 WHERE id_colaborador=@Id",
+                                    new SqlParameter("@Id", idColaborador));
+                                EjecutarSql(conexion, tx, @"
+                                    UPDATE s SET fin=GETDATE() FROM dbo.sesiones s
+                                    INNER JOIN dbo.usuarios u ON u.id_usuario=s.id_usuario
+                                    WHERE u.id_colaborador=@Id AND s.fin IS NULL",
+                                    new SqlParameter("@Id", idColaborador));
+                            }
+                        }
                         var listasDespues = CapturarListas(conexion, tx, idColaborador);
                         var cambiosListas = CompararListas(listasAntes, listasDespues);
                         int idActividadPrincipal = RegistrarAuditoriaExpediente(
@@ -1226,6 +1322,20 @@ namespace Modelo
                                     "Se detectaron cambios, pero no se registraron en detalle_actividades.");
                         }
 
+                        if (cambiarEstado)
+                        {
+                            GuardarFilaDetalle(conexion, tx, idActividadPrincipal,
+                                "Estado del colaborador",
+                                estadoAnterior == 1 ? "Activo" : "Inactivo",
+                                estadoSolicitado == 1 ? "Activo" : "Inactivo");
+                            int actividadEstado = AuditarCambio(conexion, tx, idAdministrador,
+                                idColaborador,
+                                estadoSolicitado == 1
+                                    ? "Reactivación autorizada; cuenta permanece inactiva"
+                                    : "Baja autorizada", true);
+                            NotificarColaborador(conexion, tx, idAdministrador, idColaborador,
+                                nombre, estadoSolicitado == 1 ? "Reactivación" : "Baja", actividadEstado);
+                        }
                         NotificarColaborador(conexion, tx, idUsuarioRegistro, idColaborador,
                             nombre, editar ? "Actualización" : "Registro", idActividadPrincipal);
                         tx.Commit();

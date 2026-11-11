@@ -77,9 +77,9 @@ namespace Staffly
             ActualizarBadges();
             ToggleEstado(btnActivo, btnInactivo, 1);
 
-            // Al registrar, el estado siempre es Activo. Solo se puede cambiar al actualizar.
-            btnInactivo.Enabled = false;
-            btnActivo.Enabled = false;
+            // El estado solo se puede modificar al editar un colaborador existente.
+            btnInactivo.Enabled = modoEdicion == 1;
+            btnActivo.Enabled = modoEdicion == 1;
 
             if (modoEdicion == 0)
                 AgregarExperienciaActualAutomatica();
@@ -195,8 +195,8 @@ namespace Staffly
                 estado == 1 ? btnActivo : btnInactivo,
                 estado == 1 ? btnInactivo : btnActivo,
                 estado);
-            btnActivo.Enabled = false;
-            btnInactivo.Enabled = false;
+            btnActivo.Enabled = true;
+            btnInactivo.Enabled = true;
 
             if (row.Table.Columns.Contains("fecha_ingreso") && row["fecha_ingreso"] != DBNull.Value)
                 anioIngresoActual = Convert.ToDateTime(row["fecha_ingreso"]).Year;
@@ -617,6 +617,9 @@ namespace Staffly
 
         private void ConfigurarBotonesToggle()
         {
+            btnActivo.Click += (s, e) => CambiarEstadoColaborador(1);
+            btnInactivo.Click += (s, e) => CambiarEstadoColaborador(2);
+
             btnBasico.Click += (s, e) =>
                 ToggleDominio(btnBasico, 1);
 
@@ -631,6 +634,17 @@ namespace Staffly
 
             btnLaboral.Click += (s, e) =>
                 ToggleTipoRef(btnLaboral, btnPersonal, 2);
+        }
+
+        // La selección queda pendiente hasta pulsar Actualizar colaborador.
+        private void CambiarEstadoColaborador(int nuevoEstado)
+        {
+            if (modoEdicion != 1 || idColaboradorActual <= 0 ||
+                nuevoEstado == estadoSeleccionado)
+                return;
+
+            ToggleEstado(nuevoEstado == 1 ? btnActivo : btnInactivo,
+                nuevoEstado == 1 ? btnInactivo : btnActivo, nuevoEstado);
         }
 
         private void ToggleEstado(Button a, Button i, int v)
@@ -1387,6 +1401,27 @@ namespace Staffly
                 foreach (dynamic r in listaReferencias)
                     referencias.Rows.Add(r.Nombre, r.Telefono, r.IdTipoRef);
 
+                int estadoGuardado = modoEdicion == 1
+                    ? ControllerColaboradores.ObtenerEstadoColaborador(idColaboradorActual)
+                    : 1;
+                bool cambioEstadoPendiente = modoEdicion == 1 && estadoSeleccionado != estadoGuardado;
+                string claveAutorizacion = null;
+                int idAdministrador = 0;
+                if (cambioEstadoPendiente)
+                {
+                    idAdministrador = ControllerLogin.IdUsuario;
+                    if (idAdministrador <= 0)
+                        throw new UnauthorizedAccessException("La sesión del administrador no es válida.");
+
+                    using (var autorizacion = new FrmAutorizarEstadoColaborador(
+                        txtNombre.Text.Trim(), estadoSeleccionado == 1))
+                    {
+                        if (autorizacion.ShowDialog(this) != DialogResult.OK)
+                            return;
+                        claveAutorizacion = autorizacion.ClaveAdministrador;
+                    }
+                }
+
                 int idGuardado = ControllerColaboradores.GuardarExpediente(
                     modoEdicion == 1,
                     idColaboradorActual,
@@ -1399,7 +1434,9 @@ namespace Staffly
                     fotoBytes,
                     Convert.ToInt32(cboDepartamento.SelectedValue),
                     idUsuario,
-                    formaciones, experiencias, habilidades, competencias, referencias);
+                    formaciones, experiencias, habilidades, competencias, referencias,
+                    modoEdicion == 1 ? estadoSeleccionado : 0,
+                    idAdministrador, claveAutorizacion);
 
                 if (idGuardado <= 0)
                     throw new InvalidOperationException("No se pudo guardar el expediente.");
