@@ -238,6 +238,35 @@ namespace Modelo
             }
         }
 
+        // Catálogos globales para sugerencias, sin crear registros al consultar.
+        public static DataTable ObtenerCatalogoHabilidades()
+        {
+            using (var conexion = DbConnectionHelper.GetConexion())
+            {
+                if (conexion == null) return new DataTable();
+                using (var da = new SqlDataAdapter("SELECT habilidad FROM dbo.habilidades ORDER BY habilidad", conexion))
+                {
+                    var tabla = new DataTable();
+                    da.Fill(tabla);
+                    return tabla;
+                }
+            }
+        }
+
+        public static DataTable ObtenerCatalogoCompetencias()
+        {
+            using (var conexion = DbConnectionHelper.GetConexion())
+            {
+                if (conexion == null) return new DataTable();
+                using (var da = new SqlDataAdapter("SELECT competencia FROM dbo.competencias ORDER BY competencia", conexion))
+                {
+                    var tabla = new DataTable();
+                    da.Fill(tabla);
+                    return tabla;
+                }
+            }
+        }
+
         public static DataTable ObtenerHabilidadesPorColaborador(int id)
         {
             string q = "SELECT h.habilidad FROM habilidades_colaborador hc JOIN habilidades h ON hc.id_habilidad=h.id_habilidad WHERE hc.id_colaborador=@Id";

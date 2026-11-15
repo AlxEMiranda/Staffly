@@ -7,6 +7,8 @@ using System.Data;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
@@ -63,6 +65,23 @@ namespace Staffly
         private void InicializarFormulario()
         {
             CargarCatalogos();
+            ConfigurarBuscadores();
+            // Al mostrarse el formulario, evitar que el autocompletado deje
+            // seleccionado en azul el texto inicial de los ComboBox editables.
+            Shown += (s, e) =>
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    if (IsDisposed) return;
+                    LimpiarSeleccionInicialCombo(cboDepartamento);
+                    LimpiarSeleccionInicialCombo(cboCargo);
+                    LimpiarSeleccionInicialCombo(cboDeptoFormacion);
+                    // El foco inicial debe estar en un campo de entrada,
+                    // no en un ComboBox con autocompletado.
+                    if (modoEdicion == 0 && txtNombre.CanFocus)
+                        txtNombre.Focus();
+                }));
+            };
             cboCargo.SelectionChangeCommitted += (s, e) =>
             {
                 // Sincronizar el cargo con la experiencia automática,
@@ -132,6 +151,245 @@ namespace Staffly
                 cboCargo.DataSource = cargos;
                 cboCargo.SelectedValue = 0;
             }
+        }
+
+        // Búsqueda nativa: no requiere controles externos ni modifica el Designer.
+        private void ConfigurarBuscadores()
+        {
+            ConfigurarComboBuscable(cboDepartamento, "Seleccione un departamento...");
+            ConfigurarComboBuscable(cboCargo, "Seleccione un cargo...");
+            ConfigurarComboBuscable(cboDeptoFormacion, "Seleccione un departamento...");
+
+            ConfigurarSugerencias(txtHabilidad,
+                ControllerColaboradores.ObtenerCatalogoHabilidades(), "habilidad");
+            ConfigurarSugerencias(txtCompetencia,
+                ControllerColaboradores.ObtenerCatalogoCompetencias(), "competencia");
+        }
+
+        // La lista desplegable conserva el marcador, pero las sugerencias solo
+        // contienen elementos reales. Nunca se acepta texto libre como un ID.
+        private void ConfigurarComboBuscable(ComboBox combo, string marcador)
+        {
+            combo.DropDownStyle = ComboBoxStyle.DropDown;
+            var sugerencias = new AutoCompleteStringCollection();
+            foreach (var elemento in combo.Items)
+            {
+                if (!(elemento is DataRowView fila)) continue;
+                string nombre = Convert.ToString(fila[combo.DisplayMember])?.Trim();
+                if (int.TryParse(Convert.ToString(fila[combo.ValueMember]), out int id) &&
+                    id > 0 && !string.IsNullOrWhiteSpace(nombre))
+                {
+                    sugerencias.Add(nombre);
+                }
+            }
+            combo.AutoCompleteSource = AutoCompleteSource.CustomSource;
+            combo.AutoCompleteCustomSource = sugerencias;
+            combo.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+
+            combo.Leave += (sender, args) =>
+            {
+                if (combo.IsDisposed || combo.DataSource == null) return;
+                string escrito = (combo.Text ?? "").Trim();
+                int encontrado = BuscarIndiceCombo(combo, escrito);
+                bool esMarcador = string.IsNullOrWhiteSpace(escrito) ||
+                    CoincideCatalogo(escrito, marcador);
+                if (encontrado >= 0)
+                    combo.SelectedIndex = encontrado;
+                else
+                {
+                    combo.SelectedValue = 0;
+                    combo.Text = marcador;
+                    if (!esMarcador && !IsDisposed && !Disposing)
+                        MessageBox.Show(this,
+                            $"No se encontró '{escrito}' en {NombreCampoCombo(combo)}. " +
+                            "Seleccione una opción existente de la lista.",
+                            "Opción no encontrada", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                combo.SelectionStart = 0;
+                combo.SelectionLength = 0;
+            };
+        }
+
+        private static int BuscarIndiceCombo(ComboBox combo, string texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto)) return -1;
+            for (int i = 0; i < combo.Items.Count; i++)
+            {
+                if (combo.Items[i] is DataRowView fila &&
+                    int.TryParse(Convert.ToString(fila[combo.ValueMember]), out int id) && id > 0 &&
+                    CoincideCatalogo(Convert.ToString(fila[combo.DisplayMember]), texto))
+                    return i;
+            }
+            return -1;
+        }
+
+        private string NombreCampoCombo(ComboBox combo)
+        {
+            if (combo == cboCargo) return "el catálogo de cargos";
+            if (combo == cboDeptoFormacion) return "los departamentos de formación académica";
+            return "el catálogo de departamentos";
+        }
+
+        // Comprueba tanto el ID como el texto visible: evita guardar una selección
+        // antigua cuando el usuario ha escrito una búsqueda sin confirmarla.
+        private static void SincronizarCombo(ComboBox combo)
+        {
+            int indice = BuscarIndiceCombo(combo, combo.Text);
+            if (indice >= 0)
+            {
+                combo.SelectedIndex = indice;
+            }
+        }
+
+        private static bool ComboTieneSeleccionValida(ComboBox combo)
+        {
+            int indice = BuscarIndiceCombo(combo, combo.Text);
+            if (indice < 0 || !(combo.Items[indice] is DataRowView fila)) return false;
+            return int.TryParse(Convert.ToString(fila[combo.ValueMember]), out int esperado) &&
+                   esperado > 0;
+        }
+
+        // Canoniza una habilidad/competencia con el nombre que ya existe en el catálogo.
+        // La comprobación ignora tildes, espacios repetidos y mayúsculas.
+        private bool ConfirmarNuevoCatalogo(TextBox caja, string tipo, out string nombreCanonico)
+        {
+            string nombreBuscado = Normalizar(caja.Text);
+            nombreCanonico = nombreBuscado;
+            var catalogo = caja == txtHabilidad ? catalogoHabilidades : catalogoCompetencias;
+            // No capturar el parámetro out dentro de la expresión lambda (CS1628).
+            string existente = catalogo.FirstOrDefault(x => CoincideCatalogo(x, nombreBuscado));
+            if (existente != null)
+            {
+                nombreCanonico = existente;
+                return true;
+            }
+            return MessageBox.Show(this,
+                $"'{nombreCanonico}' no existe en el catálogo de {tipo}.\n\n" +
+                "¿Desea agregarlo como nuevo al guardar el colaborador?",
+                "Nuevo elemento", MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+        }
+
+        private readonly List<string> catalogoHabilidades = new List<string>();
+        private readonly List<string> catalogoCompetencias = new List<string>();
+
+        private static string SinTildes(string valor)
+        {
+            string descompuesto = Normalizar(valor).Normalize(NormalizationForm.FormD);
+            var resultado = new StringBuilder();
+            foreach (char caracter in descompuesto)
+                if (CharUnicodeInfo.GetUnicodeCategory(caracter) != UnicodeCategory.NonSpacingMark)
+                    resultado.Append(caracter);
+            return resultado.ToString().Normalize(NormalizationForm.FormC);
+        }
+
+        private static bool CoincideCatalogo(string a, string b)
+        {
+            return string.Equals(SinTildes(a), SinTildes(b), StringComparison.OrdinalIgnoreCase);
+        }
+
+        // La lista visual contiene solo nombres canónicos, nunca alias sin tildes.
+        private static void AgregarSugerencia(AutoCompleteStringCollection sugerencias, string nombre)
+        {
+            if (!sugerencias.Cast<string>().Any(x => CoincideCatalogo(x, nombre)))
+                sugerencias.Add(nombre);
+        }
+
+        private readonly Dictionary<TextBox, ListBox> listasSugerencias = new Dictionary<TextBox, ListBox>();
+        private bool seleccionandoSugerencia;
+
+        private void PrepararBuscadorCatalogo(TextBox caja, List<string> catalogo)
+        {
+            // El autocompletado nativo muestra los alias como entradas distintas.
+            // Usamos una lista de WinForms para buscar sin tildes y mostrar solo el original.
+            caja.AutoCompleteMode = AutoCompleteMode.None;
+            caja.AutoCompleteSource = AutoCompleteSource.None;
+            var lista = new ListBox
+            {
+                Visible = false,
+                IntegralHeight = false,
+                Height = 125,
+                Font = caja.Font,
+                BorderStyle = BorderStyle.FixedSingle
+            };
+            Controls.Add(lista);
+            listasSugerencias[caja] = lista;
+
+            void Ocultar() => lista.Visible = false;
+            void Seleccionar()
+            {
+                if (lista.SelectedItem == null) return;
+                seleccionandoSugerencia = true;
+                caja.Text = lista.SelectedItem.ToString();
+                caja.SelectionStart = caja.TextLength;
+                Ocultar();
+                caja.Focus();
+                seleccionandoSugerencia = false;
+            }
+            void Actualizar()
+            {
+                if (seleccionandoSugerencia || caja.IsDisposed || IsDisposed) return;
+                string texto = SinTildes(caja.Text);
+                lista.BeginUpdate();
+                lista.Items.Clear();
+                if (!string.IsNullOrWhiteSpace(texto))
+                    foreach (string nombre in catalogo.Where(x =>
+                        SinTildes(x).IndexOf(texto, StringComparison.OrdinalIgnoreCase) >= 0).Take(12))
+                        lista.Items.Add(nombre);
+                lista.EndUpdate();
+                if (lista.Items.Count == 0) { Ocultar(); return; }
+                Point ubicacion = PointToClient(caja.Parent.PointToScreen(new Point(caja.Left, caja.Bottom)));
+                lista.SetBounds(ubicacion.X, ubicacion.Y, caja.Width, Math.Min(125, lista.Items.Count * lista.ItemHeight + 4));
+                lista.BringToFront();
+                lista.Visible = true;
+            }
+            caja.TextChanged += (sender, args) => Actualizar();
+            caja.KeyDown += (sender, args) =>
+            {
+                if (!lista.Visible) return;
+                if (args.KeyCode == Keys.Escape) { Ocultar(); args.SuppressKeyPress = true; }
+                else if (args.KeyCode == Keys.Down || args.KeyCode == Keys.Up)
+                {
+                    if (lista.Items.Count > 0)
+                        lista.SelectedIndex = args.KeyCode == Keys.Down
+                            ? Math.Min(lista.Items.Count - 1, lista.SelectedIndex + 1)
+                            : Math.Max(0, lista.SelectedIndex < 0 ? 0 : lista.SelectedIndex - 1);
+                    args.SuppressKeyPress = true;
+                }
+                else if (args.KeyCode == Keys.Enter && lista.SelectedIndex >= 0)
+                { Seleccionar(); args.SuppressKeyPress = true; }
+            };
+            lista.MouseClick += (sender, args) => Seleccionar();
+            caja.Leave += (sender, args) =>
+            {
+                // Permitir el clic en una sugerencia antes de ocultarla.
+                if (!lista.Focused) Ocultar();
+            };
+            lista.Leave += (sender, args) => Ocultar();
+        }
+
+        private static void LimpiarSeleccionInicialCombo(ComboBox combo)
+        {
+            if (combo == null || combo.IsDisposed) return;
+            combo.SelectionStart = 0;
+            combo.SelectionLength = 0;
+        }
+
+        private void ConfigurarSugerencias(TextBox caja, DataTable tabla, string columna)
+        {
+            var catalogo = caja == txtHabilidad ? catalogoHabilidades : catalogoCompetencias;
+            catalogo.Clear();
+            var sugerencias = new AutoCompleteStringCollection();
+            if (tabla != null && tabla.Columns.Contains(columna))
+                foreach (DataRow fila in tabla.Rows)
+                {
+                    string nombre = Normalizar(Convert.ToString(fila[columna]));
+                    if (string.IsNullOrWhiteSpace(nombre) || catalogo.Any(x => CoincideCatalogo(x, nombre))) continue;
+                    catalogo.Add(nombre);
+                    AgregarSugerencia(sugerencias, nombre);
+                }
+            caja.AutoCompleteCustomSource = sugerencias;
+            PrepararBuscadorCatalogo(caja, catalogo);
         }
 
         private void CargarDatosColaborador(int id)
@@ -496,11 +754,11 @@ namespace Staffly
                 return ErrorCampo(txtEmail, "Ingrese un correo electrónico válido (máximo 254 caracteres).");
             if ((txtObjetivo.Text ?? "").Trim().Length > 300)
                 return ErrorCampo(txtObjetivo, "El objetivo profesional no puede superar 300 caracteres.");
-            if (cboDepartamento.SelectedValue == null ||
-                !int.TryParse(cboDepartamento.SelectedValue.ToString(), out int departamento) || departamento <= 0)
+            SincronizarCombo(cboDepartamento);
+            SincronizarCombo(cboCargo);
+            if (!ComboTieneSeleccionValida(cboDepartamento))
                 return ErrorCampo(cboDepartamento, "Seleccione un departamento válido.");
-            if (cboCargo.SelectedValue == null ||
-                !int.TryParse(cboCargo.SelectedValue.ToString(), out int cargo) || cargo <= 0)
+            if (!ComboTieneSeleccionValida(cboCargo))
                 return ErrorCampo(cboCargo, "Seleccione un cargo válido.");
             if (fotoBytes != null && fotoBytes.Length > 2 * 1024 * 1024)
                 return ErrorCampo(btnSubirFoto, "La fotografía no puede superar los 2 MB.");
@@ -712,15 +970,14 @@ namespace Staffly
                 (int)f.AnioInicio == inicio && (int)f.AnioFin == fin))
             { ErrorCampo(txtTituloAcademico, "Esta formación académica ya está agregada."); return; }
             // El departamento de formación es obligatorio, también al editar.
-            if (cboDeptoFormacion.SelectedValue == null ||
-                !int.TryParse(cboDeptoFormacion.SelectedValue.ToString(), out int id) ||
-                id <= 0)
+            SincronizarCombo(cboDeptoFormacion);
+            if (!ComboTieneSeleccionValida(cboDeptoFormacion))
             {
                 ErrorCampo(cboDeptoFormacion,
                     "Debe seleccionar un departamento para agregar la formación académica.");
                 return;
             }
-            int? idDepto = id;
+            int? idDepto = Convert.ToInt32(cboDeptoFormacion.SelectedValue);
             var formacion = new
             {
                 Institucion = institucion,
@@ -788,12 +1045,19 @@ namespace Staffly
             string hab = Normalizar(txtHabilidad.Text);
             if (!TextoDescriptivoValido(hab, 2, 100))
             { ErrorCampo(txtHabilidad, "La habilidad debe tener entre 2 y 100 caracteres."); return; }
-            if (listaHabilidades.Where((h, i) => i != editHabilidad).Any(h => string.Equals(h, hab, StringComparison.OrdinalIgnoreCase)))
+            if (!ConfirmarNuevoCatalogo(txtHabilidad, "habilidades", out hab)) return;
+            if (listaHabilidades.Where((h, i) => i != editHabilidad).Any(h => CoincideCatalogo(h, hab)))
             { ErrorCampo(txtHabilidad, "Esta habilidad ya fue agregada."); return; }
+
             if (editHabilidad >= 0) listaHabilidades[editHabilidad] = hab;
             else listaHabilidades.Add(hab);
             editHabilidad = -1;
             RenderizarChips(flpHabilidades, GetDescripcionesHabilidades());
+            if (!catalogoHabilidades.Any(x => CoincideCatalogo(x, hab)))
+            {
+                catalogoHabilidades.Add(hab);
+                AgregarSugerencia(txtHabilidad.AutoCompleteCustomSource, hab);
+            }
             txtHabilidad.Clear();
         }
 
@@ -803,13 +1067,22 @@ namespace Staffly
             string nombre = Normalizar(txtCompetencia.Text);
             if (!TextoDescriptivoValido(nombre, 2, 100))
             { ErrorCampo(txtCompetencia, "La competencia debe tener entre 2 y 100 caracteres."); return; }
-            if (listaCompetencias.Where((c, i) => i != editCompetencia).Any(c => string.Equals((string)c.Nombre, nombre, StringComparison.OrdinalIgnoreCase)))
+            if (!ConfirmarNuevoCatalogo(txtCompetencia, "competencias", out nombre)) return;
+            if (listaCompetencias.Where((c, i) => i != editCompetencia).Any(c => CoincideCatalogo((string)c.Nombre, nombre)))
             { ErrorCampo(txtCompetencia, "Esta competencia ya fue agregada. Elimine la anterior para cambiar su dominio."); return; }
+            if (dominioSeleccionado < 1 || dominioSeleccionado > 3)
+            { ErrorCampo(txtCompetencia, "Seleccione un dominio válido para la competencia."); return; }
+
             var competencia = new { Nombre = nombre, IdDominio = dominioSeleccionado };
             if (editCompetencia >= 0) listaCompetencias[editCompetencia] = competencia;
             else listaCompetencias.Add(competencia);
             editCompetencia = -1;
             RenderizarLista(tlpItemsCompetencias, GetDescripcionesCompetencias());
+            if (!catalogoCompetencias.Any(x => CoincideCatalogo(x, nombre)))
+            {
+                catalogoCompetencias.Add(nombre);
+                AgregarSugerencia(txtCompetencia.AutoCompleteCustomSource, nombre);
+            }
             txtCompetencia.Clear();
         }
 
@@ -1351,6 +1624,11 @@ namespace Staffly
 
         private void btnGuardar_Click(object sender, EventArgs e)
         {
+            // Los campos escritos pero no agregados con (+) no se guardan.
+            if (!string.IsNullOrWhiteSpace(txtHabilidad.Text))
+            { ErrorCampo(txtHabilidad, "Tiene una habilidad pendiente. Presione + para agregarla o borre el texto."); return; }
+            if (!string.IsNullOrWhiteSpace(txtCompetencia.Text))
+            { ErrorCampo(txtCompetencia, "Tiene una competencia pendiente. Presione + para agregarla o borre el texto."); return; }
             if (!ValidarPrincipal() || !ValidarListasObligatorias() || !ValidarListas())
                 return;
 

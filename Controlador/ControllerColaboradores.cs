@@ -29,6 +29,8 @@ namespace Controlador
         public static string ObtenerNombreEmpresa() => ModelColaboradores.ObtenerNombreEmpresa();
         public static DataTable ObtenerFormacionesPorColaborador(int id) => ModelColaboradores.ObtenerFormacionesPorColaborador(id);
         public static DataTable ObtenerExperienciasPorColaborador(int id) => ModelColaboradores.ObtenerExperienciasPorColaborador(id);
+        public static DataTable ObtenerCatalogoHabilidades() => ModelColaboradores.ObtenerCatalogoHabilidades();
+        public static DataTable ObtenerCatalogoCompetencias() => ModelColaboradores.ObtenerCatalogoCompetencias();
         public static DataTable ObtenerHabilidadesPorColaborador(int id) => ModelColaboradores.ObtenerHabilidadesPorColaborador(id);
         public static DataTable ObtenerCompetenciasPorColaborador(int id) => ModelColaboradores.ObtenerCompetenciasPorColaborador(id);
         public static DataTable ObtenerReferenciasPorColaborador(int id) => ModelColaboradores.ObtenerReferenciasPorColaborador(id);
