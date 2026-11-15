@@ -1,5 +1,4 @@
-﻿
-using Microsoft.Data.SqlClient;
+﻿using Microsoft.Data.SqlClient;
 using Modelo.DataAccess;
 using System;
 using System.Data;
@@ -27,166 +26,107 @@ namespace Modelo
     {
         private ModelLogin() { }
 
-        // ==========================================
-        // CÓDIGOS DE RESPUESTA
-        // ==========================================
-        //  0 = Inicio de sesión correcto
-        // -1 = Contraseña incorrecta
-        // -2 = Cuenta inactiva
-        // -3 = Bloqueo temporal
-        // -4 = Error técnico
-        // -5 = Bloqueo administrativo
-        // -6 = Usuario no existe
+        private const int MaxIntentos = 5;
+        private const int MaxBloqueos = 2;
+        private const int MinutosBloqueo = 5;
 
-        // ==========================================
-        // VALIDAR CREDENCIALES
-        // ==========================================
+        // 0 correcto; -1 clave incorrecta; -2 inactivo;
+        // -3 bloqueo temporal; -4 error técnico;
+        // -5 bloqueo permanente; -6 usuario inexistente.
+        private static void MostrarErrorDebug(string etapa, Exception ex)
+        {
+            Debug.WriteLine("========== MODELLOGIN ==========");
+            Debug.WriteLine("ETAPA: " + etapa);
+            Debug.WriteLine("TIPO: " + ex.GetType().FullName);
+            Debug.WriteLine("MENSAJE: " + ex.Message);
+            if (ex is SqlException sqlEx)
+            {
+                Debug.WriteLine("SQL NUMERO: " + sqlEx.Number);
+                Debug.WriteLine("SQL LINEA: " + sqlEx.LineNumber);
+            }
+            Debug.WriteLine(ex.ToString());
+            Debug.WriteLine("================================");
+            if (Debugger.IsAttached) Debugger.Break();
+        }
 
-        public static ResultadoLogin ValidarCredenciales(
-            string nombreUsuario,
-            string contrasena)
+        public static ResultadoLogin ValidarCredenciales(string nombreUsuario, string contrasena)
         {
             var resultado = new ResultadoLogin();
-
             if (string.IsNullOrWhiteSpace(nombreUsuario))
             {
                 resultado.CodigoError = -6;
                 return resultado;
             }
-
             if (string.IsNullOrEmpty(contrasena))
             {
                 resultado.CodigoError = -1;
                 return resultado;
             }
 
+            string etapa = "Abrir conexión";
             try
             {
                 using (var cn = DbConnectionHelper.GetConexion())
                 {
-                    if (cn.State != ConnectionState.Open)
-                        cn.Open();
-
-                    using (var tx = cn.BeginTransaction(
-                        IsolationLevel.Serializable))
+                    if (cn.State != ConnectionState.Open) cn.Open();
+                    etapa = "Iniciar transacción";
+                    using (var tx = cn.BeginTransaction(IsolationLevel.Serializable))
                     {
                         try
                         {
+                            etapa = "Consultar usuario";
                             const string sql = @"
-                                SELECT
-                                    u.id_usuario,
-                                    u.nombre_usuario,
-                                    u.clave,
-                                    u.id_rol,
-                                    u.id_estado_usuario,
-                                    u.debe_cambiar_clave,
-                                    u.intentos_fallidos,
-                                    u.bloqueado_hasta,
-                                    GETDATE() AS ahora,
-                                    CASE
-                                        WHEN u.id_colaborador IS NULL
-                                          OR c.id_estado_colaborador = 1
-                                        THEN 1
-                                        ELSE 0
-                                    END AS laboral_activo
-                                FROM dbo.usuarios u
-                                    WITH (UPDLOCK, HOLDLOCK)
+                                SELECT u.id_usuario, u.nombre_usuario, u.clave,
+                                       u.id_rol, u.id_estado_usuario,
+                                       u.debe_cambiar_clave, u.intentos_fallidos,
+                                       u.bloqueos_temporales, u.bloqueado_hasta,
+                                       GETDATE() AS ahora,
+                                       CASE WHEN u.id_colaborador IS NULL
+                                                 OR c.id_estado_colaborador = 1
+                                            THEN 1 ELSE 0 END AS laboral_activo
+                                FROM dbo.usuarios u WITH (UPDLOCK, HOLDLOCK)
                                 LEFT JOIN dbo.colaboradores c
                                     ON c.id_colaborador = u.id_colaborador
-                                WHERE
-                                    u.nombre_usuario COLLATE Latin1_General_100_BIN2
+                                WHERE u.nombre_usuario COLLATE Latin1_General_100_BIN2
                                     = @usuario COLLATE Latin1_General_100_BIN2;";
 
-                            int id = 0;
-                            int rol = 0;
-                            int estado = 0;
-                            int intentos = 0;
-
-                            bool cambiar = false;
-                            bool laboral = false;
-
+                            int id = 0, rol = 0, estado = 0, intentos = 0, bloqueos = 0;
+                            bool cambiar = false, laboral = false, encontrado = false;
                             DateTime? bloqueo = null;
                             DateTime ahora = DateTime.MinValue;
-
-                            string guardado = "";
-                            string nombre = "";
-
-                            bool usuarioEncontrado = false;
+                            string guardado = "", nombre = "";
 
                             using (var cmd = new SqlCommand(sql, cn, tx))
                             {
-                                cmd.Parameters.Add(
-                                    "@usuario",
-                                    SqlDbType.VarChar,
-                                    100
-                                ).Value = nombreUsuario.Trim();
-
+                                cmd.Parameters.Add("@usuario", SqlDbType.VarChar, 100).Value = nombreUsuario.Trim();
                                 using (var r = cmd.ExecuteReader())
                                 {
-                                    usuarioEncontrado = r.Read();
-
-                                    if (usuarioEncontrado)
+                                    encontrado = r.Read();
+                                    if (encontrado)
                                     {
-                                        id = Convert.ToInt32(
-                                            r["id_usuario"]);
-
-                                        rol = Convert.ToInt32(
-                                            r["id_rol"]);
-
-                                        estado = Convert.ToInt32(
-                                            r["id_estado_usuario"]);
-
-                                        cambiar = Convert.ToBoolean(
-                                            r["debe_cambiar_clave"]);
-
-                                        laboral = Convert.ToInt32(
-                                            r["laboral_activo"]) == 1;
-
-                                        intentos =
-                                            r["intentos_fallidos"] == DBNull.Value
-                                                ? 0
-                                                : Convert.ToInt32(
-                                                    r["intentos_fallidos"]);
-
-                                        bloqueo =
-                                            r["bloqueado_hasta"] == DBNull.Value
-                                                ? (DateTime?)null
-                                                : Convert.ToDateTime(
-                                                    r["bloqueado_hasta"]);
-
-                                        ahora = Convert.ToDateTime(
-                                            r["ahora"]);
-
-                                        guardado =
-                                            Convert.ToString(
-                                                r["clave"]) ?? "";
-
-                                        nombre =
-                                            Convert.ToString(
-                                                r["nombre_usuario"]) ?? "";
+                                        id = Convert.ToInt32(r["id_usuario"]);
+                                        rol = Convert.ToInt32(r["id_rol"]);
+                                        estado = Convert.ToInt32(r["id_estado_usuario"]);
+                                        cambiar = Convert.ToBoolean(r["debe_cambiar_clave"]);
+                                        laboral = Convert.ToInt32(r["laboral_activo"]) == 1;
+                                        intentos = r["intentos_fallidos"] == DBNull.Value ? 0 : Convert.ToInt32(r["intentos_fallidos"]);
+                                        bloqueos = r["bloqueos_temporales"] == DBNull.Value ? 0 : Convert.ToInt32(r["bloqueos_temporales"]);
+                                        bloqueo = r["bloqueado_hasta"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(r["bloqueado_hasta"]);
+                                        ahora = Convert.ToDateTime(r["ahora"]);
+                                        guardado = Convert.ToString(r["clave"]) ?? "";
+                                        nombre = Convert.ToString(r["nombre_usuario"]) ?? "";
                                     }
                                 }
                             }
 
-                            // ==================================
-                            // USUARIO NO ENCONTRADO
-                            // ==================================
-
-                            if (!usuarioEncontrado)
+                            if (!encontrado)
                             {
                                 resultado.CodigoError = -6;
-
-                                // El DataReader ya está cerrado.
                                 tx.Commit();
-
                                 return resultado;
                             }
 
-                            // ==================================
-                            // VALIDAR ESTADO DE LA CUENTA
-                            // ==================================
-
-                            if (estado == 3)
+                            if (estado == 3 || bloqueos >= MaxBloqueos)
                             {
                                 resultado.CodigoError = -5;
                             }
@@ -194,184 +134,120 @@ namespace Modelo
                             {
                                 resultado.CodigoError = -2;
                             }
-                            else if (bloqueo.HasValue &&
-                                     bloqueo.Value > ahora)
+                            else if (bloqueo.HasValue && bloqueo.Value > ahora)
                             {
                                 resultado.CodigoError = -3;
                             }
                             else
                             {
-                                // ==================================
-                                // VERIFICAR CONTRASEÑA
-                                // ==================================
-
+                                etapa = "Verificar contraseña";
                                 bool legado;
-
-                                bool valido =
-                                    SeguridadContrasenas.Verificar(
-                                        contrasena,
-                                        guardado,
-                                        out legado);
-
+                                bool valido = SeguridadContrasenas.Verificar(contrasena, guardado, out legado);
                                 if (valido)
                                 {
-                                    // Migración del hash antiguo a PBKDF2.
-                                    string nuevoHash =
-                                        legado &&
-                                        SeguridadContrasenas.EsSegura(
-                                            contrasena)
-                                            ? SeguridadContrasenas.CrearHash(
-                                                contrasena)
-                                            : guardado;
-
-                                    const string sqlActualizar = @"
+                                    etapa = "Actualizar acceso correcto";
+                                    string nuevoHash = legado && SeguridadContrasenas.EsSegura(contrasena)
+                                        ? SeguridadContrasenas.CrearHash(contrasena)
+                                        : guardado;
+                                    using (var cmd = new SqlCommand(@"
                                         UPDATE dbo.usuarios
-                                        SET
-                                            clave = @clave,
-                                            intentos_fallidos = 0,
-                                            bloqueado_hasta = NULL,
-                                            ultimo_acceso = GETDATE()
-                                        WHERE id_usuario = @id;";
-
-                                    using (var cmd = new SqlCommand(
-                                        sqlActualizar, cn, tx))
+                                        SET clave = @clave, intentos_fallidos = 0,
+                                            bloqueado_hasta = NULL, ultimo_acceso = GETDATE()
+                                        WHERE id_usuario = @id;", cn, tx))
                                     {
-                                        cmd.Parameters.Add(
-                                            "@clave",
-                                            SqlDbType.VarChar,
-                                            -1
-                                        ).Value = nuevoHash;
-
-                                        cmd.Parameters.Add(
-                                            "@id",
-                                            SqlDbType.Int
-                                        ).Value = id;
-
+                                        cmd.Parameters.Add("@clave", SqlDbType.VarChar, -1).Value = nuevoHash;
+                                        cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
                                         cmd.ExecuteNonQuery();
                                     }
-
+                                    etapa = "Registrar inicio de sesión";
+                                    ModelHistorial.RegistrarActividadSeguridad(cn, tx, id,
+                                        "Inicio de sesión", "Inicio de sesión correcto de " + nombre + ".",
+                                        idUsuarioAfectado: id);
                                     resultado.Exito = true;
                                     resultado.CodigoError = 0;
                                     resultado.IdUsuario = id;
                                     resultado.IdRol = rol;
                                     resultado.DebeCambiarClave = cambiar;
                                     resultado.NombreUsuario = nombre;
-
-                                    // Registrar inicio de sesión.
-                                    ModelHistorial
-                                        .RegistrarActividadSeguridad(
-                                            cn,
-                                            tx,
-                                            id,
-                                            "Inicio de sesión",
-                                            "Inicio de sesión correcto de " +
-                                                nombre + ".",
-                                            idUsuarioAfectado: id);
                                 }
                                 else
                                 {
-                                    // ==================================
-                                    // CONTABILIZAR INTENTOS FALLIDOS
-                                    // ==================================
+                                    etapa = "Calcular intentos fallidos";
+                                    if (bloqueo.HasValue && bloqueo.Value <= ahora)
+                                        intentos = 0;
+                                    intentos++;
+                                    bool limite = intentos >= MaxIntentos;
+                                    if (limite) bloqueos++;
+                                    bool permanente = limite && bloqueos >= MaxBloqueos;
 
-                                    intentos = bloqueo.HasValue
-                                        ? 1
-                                        : intentos + 1;
-
-                                    const string sqlIntentos = @"
+                                    etapa = "Actualizar intentos y bloqueos";
+                                    using (var cmd = new SqlCommand(@"
                                         UPDATE dbo.usuarios
-                                        SET
-                                            intentos_fallidos = @intentos,
-                                            bloqueado_hasta =
-                                                CASE
-                                                    WHEN @intentos >= 5
-                                                    THEN DATEADD(
-                                                        MINUTE,
-                                                        15,
-                                                        GETDATE())
-                                                    ELSE NULL
-                                                END
-                                        WHERE id_usuario = @id;";
-
-                                    using (var cmd = new SqlCommand(
-                                        sqlIntentos, cn, tx))
+                                        SET intentos_fallidos = @intentos,
+                                            bloqueos_temporales = @bloqueos,
+                                            id_estado_usuario = CASE WHEN @permanente = 1 THEN 3 ELSE id_estado_usuario END,
+                                            bloqueado_hasta = CASE
+                                                WHEN @permanente = 1 THEN NULL
+                                                WHEN @limite = 1 THEN DATEADD(MINUTE, @minutos, GETDATE())
+                                                ELSE NULL END
+                                        WHERE id_usuario = @id;", cn, tx))
                                     {
-                                        cmd.Parameters.Add(
-                                            "@id",
-                                            SqlDbType.Int
-                                        ).Value = id;
-
-                                        cmd.Parameters.Add(
-                                            "@intentos",
-                                            SqlDbType.Int
-                                        ).Value = intentos;
-
+                                        cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                                        cmd.Parameters.Add("@intentos", SqlDbType.Int).Value = intentos;
+                                        cmd.Parameters.Add("@bloqueos", SqlDbType.Int).Value = bloqueos;
+                                        cmd.Parameters.Add("@permanente", SqlDbType.Bit).Value = permanente;
+                                        cmd.Parameters.Add("@limite", SqlDbType.Bit).Value = limite;
+                                        cmd.Parameters.Add("@minutos", SqlDbType.Int).Value = MinutosBloqueo;
                                         cmd.ExecuteNonQuery();
                                     }
 
-                                    resultado.CodigoError =
-                                        intentos >= 5 ? -3 : -1;
+                                    resultado.CodigoError = permanente ? -5 : limite ? -3 : -1;
+                                    etapa = "Registrar intento fallido";
+                                    ModelHistorial.RegistrarActividadSeguridad(cn, tx, id,
+                                        "Intento de acceso fallido",
+                                        "Contraseña incorrecta para " + nombre + ". Intento " + intentos + " de " + MaxIntentos + ".",
+                                        idUsuarioAfectado: id);
 
-                                    // Registrar intento incorrecto.
-                                    ModelHistorial
-                                        .RegistrarActividadSeguridad(
-                                            cn,
-                                            tx,
-                                            id,
-                                            "Intento de acceso fallido",
-                                            "Contraseña incorrecta para " +
-                                                nombre +
-                                                ". Intento " +
-                                                intentos +
-                                                " de 5.",
-                                            idUsuarioAfectado: id);
-
-                                    // Notificar bloqueo al administrador.
-                                    if (intentos >= 5)
+                                    if (limite)
                                     {
-                                        ModelHistorial
-                                            .RegistrarActividadSeguridad(
-                                                cn,
-                                                tx,
-                                                id,
+                                        etapa = permanente ? "Registrar bloqueo permanente" : "Registrar bloqueo temporal";
+                                        if (permanente)
+                                        {
+                                            ModelHistorial.RegistrarActividadSeguridad(cn, tx, id,
+                                                "Cuenta bloqueada permanentemente",
+                                                "La cuenta " + nombre + " acumuló dos bloqueos por intentos fallidos.",
+                                                true, "Bloqueo permanente",
+                                                "La cuenta " + nombre + " requiere desbloqueo administrativo.", id);
+                                        }
+                                        else
+                                        {
+                                            ModelHistorial.RegistrarActividadSeguridad(cn, tx, id,
                                                 "Cuenta bloqueada temporalmente",
-                                                "Cuenta " + nombre +
-                                                    " bloqueada durante 15 minutos.",
-                                                true,
-                                                "Cuenta bloqueada",
-                                                "La cuenta " + nombre +
-                                                    " alcanzó cinco intentos fallidos.",
-                                                id);
+                                                "Cuenta " + nombre + " bloqueada durante " + MinutosBloqueo + " minutos.",
+                                                true, "Cuenta bloqueada",
+                                                "La cuenta " + nombre + " alcanzó cinco intentos fallidos.", id);
+                                        }
                                     }
                                 }
                             }
 
-                            // ==================================
-                            // REGISTRAR ACCESO RECHAZADO
-                            // ==================================
-
-                            if (resultado.CodigoError == -5 ||
-                                resultado.CodigoError == -2 ||
-                                (resultado.CodigoError == -3 &&
-                                 bloqueo.HasValue &&
-                                 bloqueo.Value > ahora))
+                            if (resultado.CodigoError == -5 || resultado.CodigoError == -2 ||
+                                (resultado.CodigoError == -3 && bloqueo.HasValue && bloqueo.Value > ahora))
                             {
-                                ModelHistorial
-                                    .RegistrarActividadSeguridad(
-                                        cn,
-                                        tx,
-                                        id,
-                                        "Acceso a cuenta bloqueada",
-                                        "Acceso rechazado para la cuenta " +
-                                            nombre + ".",
-                                        idUsuarioAfectado: id);
+                                etapa = "Registrar acceso rechazado";
+                                ModelHistorial.RegistrarActividadSeguridad(cn, tx, id,
+                                    "Acceso a cuenta bloqueada",
+                                    "Acceso rechazado para la cuenta " + nombre + ".",
+                                    idUsuarioAfectado: id);
                             }
-
+                            etapa = "Confirmar transacción";
                             tx.Commit();
                         }
-                        catch
+                        catch (Exception ex)
                         {
-                            tx.Rollback();
+                            Debug.WriteLine("FALLO EN TRANSACCION / " + etapa + ": " + ex);
+                            try { tx.Rollback(); }
+                            catch (Exception rollbackEx) { Debug.WriteLine("FALLO EN ROLLBACK: " + rollbackEx); }
                             throw;
                         }
                     }
@@ -379,266 +255,127 @@ namespace Modelo
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(
-                    "====================================");
-
-                Debug.WriteLine(
-                    "ERROR EN MODELLOGIN:");
-
-                Debug.WriteLine(ex.ToString());
-
-                Debug.WriteLine(
-                    "====================================");
-
-                return new ResultadoLogin
-                {
-                    CodigoError = -4
-                };
+                MostrarErrorDebug(etapa, ex);
+                return new ResultadoLogin { CodigoError = -4 };
             }
-
             return resultado;
         }
 
-        // ==========================================
-        // REGISTRAR CIERRE DE SESIÓN
-        // ==========================================
-
-        public static void RegistrarCierreSesion(
-            int idUsuario,
-            string nombreUsuario)
+        public static void RegistrarCierreSesion(int idUsuario, string nombreUsuario)
         {
-            if (idUsuario <= 0)
-                return;
-
+            if (idUsuario <= 0) return;
             try
             {
-                ModelHistorial.RegistrarActividadSeguridad(
-                    idUsuario,
-                    "Cierre de sesión",
-                    "Cierre de sesión de " + nombreUsuario + ".",
-                    idUsuarioAfectado: idUsuario);
+                ModelHistorial.RegistrarActividadSeguridad(idUsuario, "Cierre de sesión",
+                    "Cierre de sesión de " + nombreUsuario + ".", idUsuarioAfectado: idUsuario);
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(
-                    "ERROR AL REGISTRAR CIERRE DE SESIÓN:");
-
-                Debug.WriteLine(ex.ToString());
+                Debug.WriteLine("ERROR AL REGISTRAR CIERRE DE SESIÓN: " + ex);
             }
         }
 
-        // ==========================================
-        // CONSULTAR BLOQUEO
-        // ==========================================
-
-        public static EstadoBloqueoLogin ConsultarBloqueo(
-            string usuario)
+        public static EstadoBloqueoLogin ConsultarBloqueo(string usuario)
         {
-            var estado = new EstadoBloqueoLogin
-            {
-                Codigo = -4
-            };
-
+            var resultado = new EstadoBloqueoLogin { Codigo = -4 };
             if (string.IsNullOrWhiteSpace(usuario))
             {
-                estado.Codigo = -1;
-                return estado;
+                resultado.Codigo = -1;
+                return resultado;
             }
-
             try
             {
                 using (var cn = DbConnectionHelper.GetConexion())
                 {
-                    if (cn.State != ConnectionState.Open)
-                        cn.Open();
-
+                    if (cn.State != ConnectionState.Open) cn.Open();
                     const string sql = @"
-                        SELECT
-                            u.id_estado_usuario,
-                            CASE
-                                WHEN u.bloqueado_hasta > GETDATE()
-                                THEN DATEDIFF(
-                                    SECOND,
-                                    GETDATE(),
-                                    u.bloqueado_hasta) + 1
-                                ELSE 0
-                            END AS segundos,
-                            CASE
-                                WHEN u.id_colaborador IS NULL
-                                  OR c.id_estado_colaborador = 1
-                                THEN 1
-                                ELSE 0
-                            END AS laboral_activo
+                        SELECT u.id_estado_usuario, u.bloqueos_temporales,
+                            CASE WHEN u.bloqueado_hasta > GETDATE()
+                                THEN DATEDIFF(SECOND, GETDATE(), u.bloqueado_hasta) + 1
+                                ELSE 0 END AS segundos,
+                            CASE WHEN u.id_colaborador IS NULL OR c.id_estado_colaborador = 1
+                                THEN 1 ELSE 0 END AS laboral_activo
                         FROM dbo.usuarios u
-                        LEFT JOIN dbo.colaboradores c
-                            ON c.id_colaborador = u.id_colaborador
-                        WHERE
-                            u.nombre_usuario COLLATE Latin1_General_100_BIN2
+                        LEFT JOIN dbo.colaboradores c ON c.id_colaborador = u.id_colaborador
+                        WHERE u.nombre_usuario COLLATE Latin1_General_100_BIN2
                             = @usuario COLLATE Latin1_General_100_BIN2;";
-
                     using (var cmd = new SqlCommand(sql, cn))
                     {
-                        cmd.Parameters.Add(
-                            "@usuario",
-                            SqlDbType.VarChar,
-                            100
-                        ).Value = usuario.Trim();
-
+                        cmd.Parameters.Add("@usuario", SqlDbType.VarChar, 100).Value = usuario.Trim();
                         using (var r = cmd.ExecuteReader())
                         {
                             if (!r.Read())
                             {
-                                estado.Codigo = -1;
-                                return estado;
+                                resultado.Codigo = -1;
+                                return resultado;
                             }
-
-                            int e = Convert.ToInt32(
-                                r["id_estado_usuario"]);
-
-                            int s = Convert.ToInt32(
-                                r["segundos"]);
-
-                            estado.SegundosRestantes = Math.Max(0, s);
-
-                            estado.Codigo =
-                                e == 3
-                                    ? -5
-                                    : e != 1 ||
-                                      Convert.ToInt32(
-                                          r["laboral_activo"]) != 1
-                                        ? -2
-                                        : s > 0
-                                            ? -3
-                                            : 0;
+                            int estado = Convert.ToInt32(r["id_estado_usuario"]);
+                            int bloqueos = r["bloqueos_temporales"] == DBNull.Value ? 0 : Convert.ToInt32(r["bloqueos_temporales"]);
+                            int segundos = Convert.ToInt32(r["segundos"]);
+                            resultado.SegundosRestantes = Math.Max(0, segundos);
+                            resultado.Codigo = estado == 3 || bloqueos >= MaxBloqueos ? -5
+                                : estado != 1 || Convert.ToInt32(r["laboral_activo"]) != 1 ? -2
+                                : segundos > 0 ? -3 : 0;
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(
-                    "ERROR EN CONSULTARBLOQUEO:");
-
-                Debug.WriteLine(ex.ToString());
-
-                estado.Codigo = -4;
+                MostrarErrorDebug("ConsultarBloqueo", ex);
+                resultado.Codigo = -4;
             }
-
-            return estado;
+            return resultado;
         }
 
-        // ==========================================
-        // OBTENER USUARIO POR ID
-        // ==========================================
-
-        public static ResultadoLogin ObtenerPorId(
-            int idUsuario)
+        public static ResultadoLogin ObtenerPorId(int idUsuario)
         {
             var resultado = new ResultadoLogin();
-
-            if (idUsuario <= 0)
-                return resultado;
-
+            if (idUsuario <= 0) return resultado;
             try
             {
                 using (var cn = DbConnectionHelper.GetConexion())
                 {
-                    if (cn.State != ConnectionState.Open)
-                        cn.Open();
-
+                    if (cn.State != ConnectionState.Open) cn.Open();
                     const string sql = @"
-                        SELECT
-                            u.id_usuario,
-                            u.nombre_usuario,
-                            u.id_rol,
-                            u.id_estado_usuario,
-                            u.debe_cambiar_clave,
-                            u.bloqueado_hasta,
+                        SELECT u.id_usuario, u.nombre_usuario, u.id_rol,
+                            u.id_estado_usuario, u.debe_cambiar_clave,
+                            u.bloqueos_temporales, u.bloqueado_hasta,
                             GETDATE() AS ahora,
-                            CASE
-                                WHEN u.id_colaborador IS NULL
-                                  OR c.id_estado_colaborador = 1
-                                THEN 1
-                                ELSE 0
-                            END AS laboral_activo
+                            CASE WHEN u.id_colaborador IS NULL OR c.id_estado_colaborador = 1
+                                THEN 1 ELSE 0 END AS laboral_activo
                         FROM dbo.usuarios u
-                        LEFT JOIN dbo.colaboradores c
-                            ON c.id_colaborador = u.id_colaborador
+                        LEFT JOIN dbo.colaboradores c ON c.id_colaborador = u.id_colaborador
                         WHERE u.id_usuario = @id;";
-
                     using (var cmd = new SqlCommand(sql, cn))
                     {
-                        cmd.Parameters.Add(
-                            "@id",
-                            SqlDbType.Int
-                        ).Value = idUsuario;
-
+                        cmd.Parameters.Add("@id", SqlDbType.Int).Value = idUsuario;
                         using (var r = cmd.ExecuteReader())
                         {
-                            if (!r.Read())
-                                return resultado;
-
-                            int e = Convert.ToInt32(
-                                r["id_estado_usuario"]);
-
-                            DateTime ahora = Convert.ToDateTime(
-                                r["ahora"]);
-
-                            DateTime? bloqueo =
-                                r["bloqueado_hasta"] == DBNull.Value
-                                    ? (DateTime?)null
-                                    : Convert.ToDateTime(
-                                        r["bloqueado_hasta"]);
-
-                            resultado.CodigoError =
-                                e == 3
-                                    ? -5
-                                    : e != 1 ||
-                                      Convert.ToInt32(
-                                          r["laboral_activo"]) != 1
-                                        ? -2
-                                        : bloqueo.HasValue &&
-                                          bloqueo.Value > ahora
-                                            ? -3
-                                            : 0;
-
-                            if (resultado.CodigoError != 0)
-                                return resultado;
-
+                            if (!r.Read()) return resultado;
+                            int estado = Convert.ToInt32(r["id_estado_usuario"]);
+                            int bloqueos = r["bloqueos_temporales"] == DBNull.Value ? 0 : Convert.ToInt32(r["bloqueos_temporales"]);
+                            DateTime ahora = Convert.ToDateTime(r["ahora"]);
+                            DateTime? bloqueo = r["bloqueado_hasta"] == DBNull.Value
+                                ? (DateTime?)null : Convert.ToDateTime(r["bloqueado_hasta"]);
+                            resultado.CodigoError = estado == 3 || bloqueos >= MaxBloqueos ? -5
+                                : estado != 1 || Convert.ToInt32(r["laboral_activo"]) != 1 ? -2
+                                : bloqueo.HasValue && bloqueo.Value > ahora ? -3 : 0;
+                            if (resultado.CodigoError != 0) return resultado;
                             resultado.Exito = true;
-
-                            resultado.IdUsuario =
-                                Convert.ToInt32(
-                                    r["id_usuario"]);
-
-                            resultado.IdRol =
-                                Convert.ToInt32(
-                                    r["id_rol"]);
-
-                            resultado.NombreUsuario =
-                                Convert.ToString(
-                                    r["nombre_usuario"]) ?? "";
-
-                            resultado.DebeCambiarClave =
-                                Convert.ToBoolean(
-                                    r["debe_cambiar_clave"]);
+                            resultado.IdUsuario = Convert.ToInt32(r["id_usuario"]);
+                            resultado.IdRol = Convert.ToInt32(r["id_rol"]);
+                            resultado.NombreUsuario = Convert.ToString(r["nombre_usuario"]) ?? "";
+                            resultado.DebeCambiarClave = Convert.ToBoolean(r["debe_cambiar_clave"]);
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(
-                    "ERROR EN OBTENERPORID:");
-
-                Debug.WriteLine(ex.ToString());
-
-                return new ResultadoLogin
-                {
-                    CodigoError = -4
-                };
+                MostrarErrorDebug("ObtenerPorId", ex);
+                return new ResultadoLogin { CodigoError = -4 };
             }
-
             return resultado;
         }
     }

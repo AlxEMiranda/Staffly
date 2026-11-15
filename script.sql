@@ -394,6 +394,7 @@ INSERT INTO tipos_accion (tipo_accion, categoria) VALUES
 ('PIN verificado', 'Seguridad'),
 ('Contraseña restablecida', 'Seguridad'),
 ('Cambio obligatorio de contraseña', 'Seguridad'),
+('Cuenta bloqueada permanentemente', 'Seguridad'),
 ('Cuenta desbloqueada por administrador', 'Seguridad');
 
 INSERT INTO configuraciones (clave, valor, categoria, descripcion) VALUES 

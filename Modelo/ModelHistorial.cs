@@ -265,11 +265,11 @@ namespace Modelo
             }
         }
         // La notificación debe pertenecer al administrador autenticado.
-        // El usuario objetivo se obtiene de la actividad, nunca del texto mostrado.
+        // El usuario objetivo se obtiene de la actividad, no del texto mostrado.
         public static DataTable ObtenerCuentaBloqueada(int idAdministrador, int idNotificacion)
         {
             const string sql = @"SELECT u.id_usuario, u.nombre_usuario, u.intentos_fallidos,
-                u.bloqueado_hasta, u.id_estado_usuario
+                u.bloqueos_temporales, u.bloqueado_hasta, u.id_estado_usuario
                 FROM dbo.notificaciones_usuario nu
                 INNER JOIN dbo.notificaciones n ON n.id_notificacion = nu.id_notificacion
                 INNER JOIN dbo.actividades a ON a.id_actividad = n.id_actividad
@@ -278,7 +278,9 @@ namespace Modelo
                 INNER JOIN dbo.usuarios u ON u.id_usuario = COALESCE(a.id_usuario_afectado, a.id_usuario)
                 WHERE nu.id_usuario = @Admin AND n.id_notificacion = @Notificacion
                   AND admin.id_rol = 1 AND admin.id_estado_usuario = 1
-                  AND ta.tipo_accion = 'Cuenta bloqueada temporalmente';";
+                  AND ta.categoria = 'Seguridad'
+                  AND ta.tipo_accion IN ('Cuenta bloqueada temporalmente',
+                                        'Cuenta bloqueada permanentemente');";
             using (SqlConnection cn = DbConnectionHelper.GetConexion())
             {
                 if (cn.State != ConnectionState.Open) cn.Open();
@@ -288,14 +290,15 @@ namespace Modelo
                     cmd.Parameters.Add("@Notificacion", SqlDbType.Int).Value = idNotificacion;
                     using (SqlDataReader reader = cmd.ExecuteReader())
                     {
-                        DataTable dt = new DataTable(); dt.Load(reader); return dt;
+                        DataTable dt = new DataTable();
+                        dt.Load(reader);
+                        return dt;
                     }
                 }
             }
         }
 
-        // 1 = desbloqueado; 0 = ya no está bloqueado; -1 = sin autorización / notificación inválida.
-        // Toda modificación y su registro se confirman en una sola transacción.
+        // 1 = desbloqueado; 0 = ya no está bloqueado; -1 = sin autorización.
         public static int DesbloquearDesdeNotificacion(int idAdministrador, int idNotificacion)
         {
             using (SqlConnection cn = DbConnectionHelper.GetConexion())
@@ -305,8 +308,9 @@ namespace Modelo
                 {
                     try
                     {
-                        const string sql = @"SELECT u.id_usuario, u.nombre_usuario, u.bloqueado_hasta,
-                            u.id_estado_usuario
+                        const string sql = @"SELECT u.id_usuario, u.nombre_usuario,
+                            u.bloqueado_hasta, u.id_estado_usuario,
+                            GETDATE() AS ahora
                             FROM dbo.notificaciones_usuario nu
                             INNER JOIN dbo.notificaciones n ON n.id_notificacion = nu.id_notificacion
                             INNER JOIN dbo.actividades a ON a.id_actividad = n.id_actividad
@@ -316,32 +320,60 @@ namespace Modelo
                                 ON u.id_usuario = COALESCE(a.id_usuario_afectado, a.id_usuario)
                             WHERE nu.id_usuario = @Admin AND n.id_notificacion = @Notificacion
                               AND admin.id_rol = 1 AND admin.id_estado_usuario = 1
-                              AND ta.tipo_accion = 'Cuenta bloqueada temporalmente';";
-                        int objetivo; string nombre; DateTime? hasta;
+                              AND ta.categoria = 'Seguridad'
+                              AND ta.tipo_accion IN ('Cuenta bloqueada temporalmente',
+                                                    'Cuenta bloqueada permanentemente');";
+                        int objetivo;
+                        int estadoCuenta;
+                        string nombre;
+                        DateTime? hasta;
+                        DateTime ahora;
                         using (SqlCommand cmd = new SqlCommand(sql, cn, tx))
                         {
                             cmd.Parameters.Add("@Admin", SqlDbType.Int).Value = idAdministrador;
                             cmd.Parameters.Add("@Notificacion", SqlDbType.Int).Value = idNotificacion;
                             using (SqlDataReader r = cmd.ExecuteReader())
                             {
-                                if (!r.Read()) { r.Close(); tx.Rollback(); return -1; }
+                                if (!r.Read())
+                                {
+                                    tx.Rollback();
+                                    return -1;
+                                }
                                 objetivo = Convert.ToInt32(r["id_usuario"]);
                                 nombre = Convert.ToString(r["nombre_usuario"]) ?? "";
-                                if (Convert.ToInt32(r["id_estado_usuario"]) != 1)
-                                { r.Close(); tx.Rollback(); return -1; }
+                                estadoCuenta = Convert.ToInt32(r["id_estado_usuario"]);
                                 hasta = r["bloqueado_hasta"] == DBNull.Value
                                     ? (DateTime?)null : Convert.ToDateTime(r["bloqueado_hasta"]);
+                                ahora = Convert.ToDateTime(r["ahora"]);
                             }
                         }
-                        if (!hasta.HasValue || hasta.Value <= DateTime.Now)
-                        { tx.Rollback(); return 0; }
-                        using (SqlCommand cmd = new SqlCommand(@"UPDATE dbo.usuarios
-                            SET intentos_fallidos = 0, bloqueado_hasta = NULL
-                            WHERE id_usuario = @Objetivo AND id_estado_usuario = 1
-                              AND bloqueado_hasta > GETDATE();", cn, tx))
+
+                        bool permanente = estadoCuenta == 3;
+                        bool temporalVigente = estadoCuenta == 1 &&
+                            hasta.HasValue && hasta.Value > ahora;
+                        if (!permanente && !temporalVigente)
+                        {
+                            tx.Rollback();
+                            return 0;
+                        }
+
+                        const string actualizar = @"UPDATE dbo.usuarios
+                            SET intentos_fallidos = 0,
+                                bloqueos_temporales = 0,
+                                bloqueado_hasta = NULL,
+                                id_estado_usuario = CASE WHEN id_estado_usuario = 3
+                                    THEN 1 ELSE id_estado_usuario END
+                            WHERE id_usuario = @Objetivo
+                              AND (id_estado_usuario = 3 OR
+                                   (id_estado_usuario = 1 AND bloqueado_hasta > GETDATE()));";
+                        using (SqlCommand cmd = new SqlCommand(actualizar, cn, tx))
                         {
                             cmd.Parameters.Add("@Objetivo", SqlDbType.Int).Value = objetivo;
-                            if (cmd.ExecuteNonQuery() != 1) { tx.Rollback(); return 0; }
+                            if (cmd.ExecuteNonQuery() != 1)
+                            {
+                                tx.Rollback();
+                                return 0;
+                            }
                         }
                         RegistrarActividadSeguridad(cn, tx, idAdministrador,
                             "Cuenta desbloqueada por administrador",
@@ -350,10 +382,13 @@ namespace Modelo
                         tx.Commit();
                         return 1;
                     }
-                    catch { tx.Rollback(); throw; }
+                    catch
+                    {
+                        try { tx.Rollback(); } catch { }
+                        throw;
+                    }
                 }
             }
         }
-
     }
 }
