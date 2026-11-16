@@ -25,7 +25,12 @@ namespace Staffly
 
         private readonly List<dynamic> listaFormaciones = new();
         private readonly List<dynamic> listaExperiencias = new();
-        private readonly List<string> listaHabilidades = new();
+        private readonly List<HabilidadAdjunta> listaHabilidades = new();
+        private byte[] diplomaPendiente;
+        private string diplomaNombrePendiente, diplomaMimePendiente;
+        private byte[] certificadoPendiente;
+        private string certificadoNombrePendiente, certificadoMimePendiente;
+        private sealed class HabilidadAdjunta { public string Nombre { get; set; } public string Tipo { get; set; } public string Archivo { get; set; } public string Mime { get; set; } public byte[] Contenido { get; set; } }
         private readonly List<dynamic> listaCompetencias = new();
         private readonly List<dynamic> listaReferencias = new();
 
@@ -45,6 +50,7 @@ namespace Staffly
         public FrmRegistrarColaborador(FrmColaboradores padre)
         {
             InitializeComponent();
+            ShowInTaskbar = true;
             formularioPadre = padre;
             InicializarFormulario();
         }
@@ -53,6 +59,13 @@ namespace Staffly
         public FrmRegistrarColaborador(FrmColaboradores padre, int modo, int idColaborador)
         {
             InitializeComponent();
+            ShowInTaskbar = true;
+            // Diagnóstico persistente: consultar en %TEMP%\Staffly_VisorDiploma.log
+            FormClosing += (sender, args) => RegistrarDiagnosticoVisor("FormClosing: " + args.CloseReason);
+            FormClosed += (sender, args) => RegistrarDiagnosticoVisor("FormClosed: " + args.CloseReason);
+            VisibleChanged += (sender, args) => RegistrarDiagnosticoVisor("VisibleChanged: " + Visible);
+            Deactivate += (sender, args) => RegistrarDiagnosticoVisor("Deactivate");
+            Activated += (sender, args) => RegistrarDiagnosticoVisor("Activated");
             formularioPadre = padre;
             modoEdicion = modo;
             idColaboradorActual = idColaborador;
@@ -62,9 +75,337 @@ namespace Staffly
                 CargarDatosColaborador(idColaborador);
         }
 
+        private Button btnTipoBlanda;
+        private Button btnTipoTecnica;
+
+        private void ConfigurarControlesStaffly15()
+        {
+            // Reorganizar las fechas inmediatamente después del correo, sin tocar
+            // el orden ni los nombres de los demás controles del formulario.
+            tlpContacto.SuspendLayout();
+            try
+            {
+                int filaCorreo = tlpContacto.GetRow(pnlCampoEmail);
+                int insertar = filaCorreo + 1;
+                foreach (Control control in tlpContacto.Controls.Cast<Control>().ToArray())
+                    if (tlpContacto.GetRow(control) >= insertar)
+                        tlpContacto.SetRow(control, tlpContacto.GetRow(control) + 4);
+
+                tlpContacto.RowStyles.Insert(insertar, new RowStyle(SizeType.Absolute, 22F));
+                tlpContacto.RowStyles.Insert(insertar + 1, new RowStyle(SizeType.Absolute, 50F));
+                tlpContacto.RowStyles.Insert(insertar + 2, new RowStyle(SizeType.Absolute, 22F));
+                tlpContacto.RowStyles.Insert(insertar + 3, new RowStyle(SizeType.Absolute, 50F));
+                tlpContacto.RowCount += 4;
+
+                AgregarFechaStaffly(insertar, "Fecha de nacimiento *",
+                    out dtpFechaNacimiento, "dtpFechaNacimiento");
+                AgregarFechaStaffly(insertar + 2, "Inicio laboral *",
+                    out dtpFechaInicioLaboral, "dtpFechaInicioLaboral");
+                ConfigurarLimitesFechas();
+
+                // La tarjeta debe crecer para que las fechas no reduzcan el objetivo.
+                tlpCuerpo.MinimumSize = new Size(tlpCuerpo.MinimumSize.Width, 1180);
+                pnlScrollCuerpo.AutoScrollMinSize = new Size(1040, 1180);
+            }
+            finally { tlpContacto.ResumeLayout(true); }
+
+            // Se conserva el ComboBox como estado interno para no cambiar el
+            // guardado/edición existente, pero el usuario ve botones segmentados.
+            cboTipoHabilidad = new ComboBox
+            {
+                Name = "cboTipoHabilidad",
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Visible = false
+            };
+            cboTipoHabilidad.Items.AddRange(new object[] { "Blanda", "Tecnica" });
+            cboTipoHabilidad.SelectedIndex = 0;
+
+            var opciones = new TableLayoutPanel
+            {
+                Name = "tlpTipoHabilidad",
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                Margin = new Padding(0, 3, 0, 3),
+                BackColor = Color.FromArgb(238, 234, 224)
+            };
+            opciones.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            opciones.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            btnTipoBlanda = CrearBotonTipoHabilidad("Blanda", "Blanda");
+            btnTipoTecnica = CrearBotonTipoHabilidad("Técnica", "Tecnica");
+            opciones.Controls.Add(btnTipoBlanda, 0, 0);
+            opciones.Controls.Add(btnTipoTecnica, 1, 0);
+            cboTipoHabilidad.SelectedIndexChanged += (s, e) => ActualizarBotonesTipoHabilidad();
+            ActualizarBotonesTipoHabilidad();
+
+            btnAdjuntarCertificado = new Button
+            {
+                Name = "btnAdjuntarCertificado",
+                Text = "Adjuntar certificado (opcional)",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 3, 0, 3),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(245, 242, 234),
+                ForeColor = Color.FromArgb(75, 75, 75),
+                Cursor = Cursors.Hand,
+                Font = new Font("Segoe UI", 9F)
+            };
+            btnAdjuntarCertificado.FlatAppearance.BorderSize = 0;
+            btnAdjuntarCertificado.Click += (sender, e) => SeleccionarDocumento(false);
+
+            tlpHabilidades.SuspendLayout();
+            try
+            {
+                tlpHabilidades.RowStyles.Clear();
+                tlpHabilidades.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
+                tlpHabilidades.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
+                tlpHabilidades.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
+                tlpHabilidades.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
+                tlpHabilidades.RowStyles.Add(new RowStyle(SizeType.Absolute, 38F));
+                tlpHabilidades.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+                tlpHabilidades.RowCount = 6;
+                tlpHabilidades.SetRow(flpHabilidades, 5);
+                var etiqueta = new Label
+                {
+                    Text = "Tipo de habilidad",
+                    Dock = DockStyle.Fill,
+                    TextAlign = ContentAlignment.BottomLeft,
+                    ForeColor = Color.FromArgb(110, 110, 110),
+                    Font = new Font("Segoe UI", 8.5F),
+                    Margin = new Padding(0)
+                };
+                tlpHabilidades.Controls.Add(etiqueta, 0, 2);
+                tlpHabilidades.Controls.Add(opciones, 0, 3);
+                tlpHabilidades.Controls.Add(btnAdjuntarCertificado, 0, 4);
+            }
+            finally { tlpHabilidades.ResumeLayout(true); }
+
+            btnAdjuntarDiploma = new Button
+            {
+                Name = "btnAdjuntarDiploma",
+                Text = "Adjuntar diploma / certificado",
+                Dock = DockStyle.Fill,
+                AutoSize = true
+            };
+            btnAdjuntarDiploma.Click += (sender, e) => SeleccionarDocumento(true);
+            // Reconstruir filas para evitar que el botón amarillo se superponga
+            // al selector de documentos en pantallas con escalado DPI.
+            tlpFormacion.SuspendLayout();
+            tlpFormacion.RowStyles.Clear();
+            tlpFormacion.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
+            tlpFormacion.RowStyles.Add(new RowStyle(SizeType.Absolute, 72F));
+            tlpFormacion.RowStyles.Add(new RowStyle(SizeType.Absolute, 72F));
+            tlpFormacion.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
+            tlpFormacion.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
+            tlpFormacion.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpFormacion.RowCount = 6;
+            var barraDiploma = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                Margin = new Padding(0, 0, 0, 6)
+            };
+            barraDiploma.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 72F));
+            barraDiploma.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28F));
+            var btnVerDiploma = new Button
+            {
+                Name = "btnVerDiploma",
+                Text = "Ver diploma",
+                DialogResult = DialogResult.None,
+                CausesValidation = false,
+                Dock = DockStyle.Fill,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(255, 245, 210),
+                ForeColor = Color.FromArgb(60, 50, 35),
+                Margin = new Padding(5, 0, 0, 0)
+            };
+            // Abre el documento sin cambiar el estado del formulario.
+            btnVerDiploma.Click += (sender, e) => VerDiplomaSeleccionado();
+            barraDiploma.Controls.Add(btnAdjuntarDiploma, 0, 0);
+            barraDiploma.Controls.Add(btnVerDiploma, 1, 0);
+            tlpFormacion.Controls.Add(barraDiploma, 0, 3);
+            tlpFormacion.SetRow(btnAgregarFormacion, 4);
+            tlpFormacion.SetRow(pnlListaFormacion, 5);
+            btnAgregarFormacion.Margin = new Padding(0, 0, 0, 6);
+            btnAdjuntarDiploma.AutoSize = false;
+            btnAdjuntarDiploma.FlatStyle = FlatStyle.Flat;
+            btnAdjuntarDiploma.FlatAppearance.BorderColor = Color.FromArgb(222, 214, 196);
+            btnAdjuntarDiploma.BackColor = Color.FromArgb(245, 242, 234);
+            btnAdjuntarDiploma.Font = new Font("Segoe UI", 9F);
+            btnAdjuntarDiploma.Margin = new Padding(0, 0, 5, 0);
+            tlpFormacion.ResumeLayout(true);
+        }
+
+        private void ConfigurarLimitesFechas()
+        {
+            // Restricciones del calendario, además de la validación al guardar.
+            DateTime hoy = DateTime.Today;
+            dtpFechaNacimiento.MinDate = new DateTime(1900, 1, 1);
+            dtpFechaNacimiento.MaxDate = hoy.AddYears(-18);
+            dtpFechaNacimiento.Value = dtpFechaNacimiento.MaxDate;
+            dtpFechaNacimiento.Checked = false;
+
+            dtpFechaInicioLaboral.MinDate = new DateTime(1900, 1, 1);
+            dtpFechaInicioLaboral.MaxDate = hoy;
+            dtpFechaInicioLaboral.Value = hoy;
+            dtpFechaInicioLaboral.Checked = false;
+
+            void ActualizarMinimoLaboral()
+            {
+                DateTime minimo = dtpFechaNacimiento.Checked
+                    ? dtpFechaNacimiento.Value.Date.AddYears(18)
+                    : new DateTime(1900, 1, 1);
+                if (minimo > DateTime.Today) minimo = DateTime.Today;
+                // Primero ajustar el valor para no provocar excepciones al
+                // aumentar MinDate sobre la fecha actualmente seleccionada.
+                if (dtpFechaInicioLaboral.Value.Date < minimo)
+                    dtpFechaInicioLaboral.Value = minimo;
+                dtpFechaInicioLaboral.MinDate = minimo;
+            }
+            dtpFechaNacimiento.ValueChanged += (s, e) => ActualizarMinimoLaboral();
+            ActualizarMinimoLaboral();
+        }
+
+        private void AgregarFechaStaffly(int fila, string titulo,
+            out DateTimePicker selector, string nombre)
+        {
+            var etiqueta = new Label
+            {
+                Text = titulo,
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0),
+                TextAlign = ContentAlignment.BottomLeft,
+                Font = new Font("Segoe UI", 8.5F),
+                ForeColor = Color.FromArgb(110, 110, 110)
+            };
+            selector = new DateTimePicker
+            {
+                Name = nombre,
+                Format = DateTimePickerFormat.Short,
+                ShowCheckBox = true,
+                Checked = false,
+                Dock = DockStyle.Fill,
+                Font = new Font("Segoe UI", 10.5F),
+                CalendarMonthBackground = Color.FromArgb(245, 242, 234)
+            };
+            var panel = new Panel
+            {
+                BackColor = Color.FromArgb(245, 242, 234),
+                Dock = DockStyle.Fill,
+                Padding = new Padding(10, 6, 10, 7),
+                Margin = new Padding(0, 0, 0, 12),
+                Tag = "campo"
+            };
+            selector.CalendarForeColor = Color.FromArgb(34, 34, 34);
+            panel.Controls.Add(selector);
+            tlpContacto.Controls.Add(etiqueta, 0, fila);
+            tlpContacto.Controls.Add(panel, 0, fila + 1);
+        }
+
+        private Button CrearBotonTipoHabilidad(string texto, string valor)
+        {
+            var boton = new Button
+            {
+                Text = texto,
+                Tag = valor,
+                Dock = DockStyle.Fill,
+                FlatStyle = FlatStyle.Flat,
+                Margin = new Padding(0),
+                Cursor = Cursors.Hand,
+                Font = new Font("Segoe UI", 9F)
+            };
+            boton.FlatAppearance.BorderSize = 0;
+            boton.Click += (s, e) => cboTipoHabilidad.SelectedItem = valor;
+            return boton;
+        }
+
+        private void ActualizarBotonesTipoHabilidad()
+        {
+            string actual = cboTipoHabilidad.SelectedItem?.ToString() ?? "Blanda";
+            foreach (Button boton in new[] { btnTipoBlanda, btnTipoTecnica })
+            {
+                bool activo = (string)boton.Tag == actual;
+                boton.BackColor = activo ? Color.FromArgb(32, 32, 32) : Color.FromArgb(238, 234, 224);
+                boton.ForeColor = activo ? Color.White : Color.FromArgb(100, 100, 100);
+            }
+        }
+
+        private static void RegistrarDiagnosticoVisor(string evento)
+        {
+            try
+            {
+                File.AppendAllText(
+                    Path.Combine(Path.GetTempPath(), "Staffly_VisorDiploma.log"),
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " | " + evento + Environment.NewLine);
+            }
+            catch (Exception) { /* El diagnóstico no debe interferir con Staffly. */ }
+        }
+
+        // Abre el documento almacenado en memoria (también al editar un registro
+        // recuperado de SQL Server). Para PDF se utiliza el visor predeterminado.
+        private void VerDiplomaSeleccionado()
+        {
+            byte[] contenido = diplomaPendiente;
+            string nombre = diplomaNombrePendiente;
+            if (contenido == null && editFormacion >= 0 && editFormacion < listaFormaciones.Count)
+            {
+                dynamic formacion = listaFormaciones[editFormacion];
+                contenido = (byte[])formacion.Contenido;
+                nombre = (string)formacion.Archivo;
+            }
+            if (contenido == null || contenido.Length == 0)
+            {
+                MessageBox.Show(this, "Seleccione una formación existente con diploma (clic en su tarjeta), o adjunte uno antes de verlo.",
+                    "Sin documento", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            try
+            {
+                string extension = Path.GetExtension(nombre ?? "").ToLowerInvariant();
+                if (extension != ".pdf" && extension != ".png" && extension != ".jpg" && extension != ".jpeg")
+                {
+                    MessageBox.Show(this, "Tipo de documento no admitido.");
+                    return;
+                }
+                string ruta = Path.Combine(Path.GetTempPath(), "Staffly_" + Guid.NewGuid().ToString("N") + extension);
+                File.WriteAllBytes(ruta, contenido);
+                RegistrarDiagnosticoVisor("Antes de Process.Start: " + extension);
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ruta)
+                {
+                    UseShellExecute = true
+                });
+                RegistrarDiagnosticoVisor("Después de Process.Start | Visible=" + Visible + " | IsDisposed=" + IsDisposed);
+                if (!IsDisposed && !Disposing)
+                    ShowInTaskbar = true;
+                // El visor externo puede tomar el foco; no se fuerza el cierre ni se modifica el estado del formulario.
+                // El archivo temporal permanece disponible mientras el visor externo esté abierto.
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "No se pudo abrir el documento: " + ex.Message,
+                    "Visor de diplomas", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void SeleccionarDocumento(bool formacion)
+        {
+            using (var dialogo = new OpenFileDialog { Filter = "Documentos PDF e imágenes|*.pdf;*.png;*.jpg;*.jpeg", Title = "Seleccionar diploma o certificado" })
+            {
+                if (dialogo.ShowDialog(this) != DialogResult.OK) return;
+                var info = new FileInfo(dialogo.FileName);
+                if (info.Length > 5 * 1024 * 1024) { MessageBox.Show("El archivo no puede superar 5 MB."); return; }
+                byte[] contenido = File.ReadAllBytes(dialogo.FileName);
+                string mime = Path.GetExtension(dialogo.FileName).ToLowerInvariant() switch { ".pdf" => "application/pdf", ".png" => "image/png", _ => "image/jpeg" };
+                if (formacion) { diplomaPendiente = contenido; diplomaNombrePendiente = info.Name; diplomaMimePendiente = mime; btnAdjuntarDiploma.Text = "Diploma: " + info.Name; }
+                else { certificadoPendiente = contenido; certificadoNombrePendiente = info.Name; certificadoMimePendiente = mime; btnAdjuntarCertificado.Text = "Certificado: " + info.Name; }
+            }
+        }
+
         private void InicializarFormulario()
         {
             CargarCatalogos();
+            ConfigurarControlesStaffly15();
             ConfigurarBuscadores();
             // Al mostrarse el formulario, evitar que el autocompletado deje
             // seleccionado en azul el texto inicial de los ComboBox editables.
@@ -459,6 +800,8 @@ namespace Staffly
             if (row.Table.Columns.Contains("fecha_ingreso") && row["fecha_ingreso"] != DBNull.Value)
                 anioIngresoActual = Convert.ToDateTime(row["fecha_ingreso"]).Year;
 
+            if (row.Table.Columns.Contains("fecha_nacimiento") && row["fecha_nacimiento"] != DBNull.Value) { dtpFechaNacimiento.Value = Convert.ToDateTime(row["fecha_nacimiento"]); dtpFechaNacimiento.Checked = true; }
+            if (row.Table.Columns.Contains("fecha_inicio_laboral") && row["fecha_inicio_laboral"] != DBNull.Value) { dtpFechaInicioLaboral.Value = Convert.ToDateTime(row["fecha_inicio_laboral"]); dtpFechaInicioLaboral.Checked = true; }
             CargarListasExistentes(id);
 
             // Recuperar la referencia de la experiencia generada al registrar.
@@ -623,7 +966,10 @@ namespace Staffly
                         Titulo = r["titulo"].ToString(),
                         AnioInicio = Convert.ToInt32(r["anio_inicio"]),
                         AnioFin = r["anio_fin"] == DBNull.Value ? Convert.ToInt32(r["anio_inicio"]) : Convert.ToInt32(r["anio_fin"]),
-                        IdDepto = idDepto
+                        IdDepto = idDepto,
+                        Archivo = r.Table.Columns.Contains("nombre_archivo") && r["nombre_archivo"] != DBNull.Value ? r["nombre_archivo"].ToString() : null,
+                        Mime = r.Table.Columns.Contains("tipo_mime") && r["tipo_mime"] != DBNull.Value ? r["tipo_mime"].ToString() : null,
+                        Contenido = r.Table.Columns.Contains("contenido") && r["contenido"] != DBNull.Value ? (byte[])r["contenido"] : null
                     });
                 }
 
@@ -663,7 +1009,7 @@ namespace Staffly
             if (dtHab != null)
             {
                 foreach (DataRow r in dtHab.Rows)
-                    listaHabilidades.Add(r["habilidad"].ToString());
+                    listaHabilidades.Add(new HabilidadAdjunta { Nombre = r["habilidad"].ToString(), Tipo = r.Table.Columns.Contains("tipo_habilidad") && r["tipo_habilidad"] != DBNull.Value ? r["tipo_habilidad"].ToString() : "Blanda", Archivo = r.Table.Columns.Contains("nombre_archivo") && r["nombre_archivo"] != DBNull.Value ? r["nombre_archivo"].ToString() : null, Mime = r.Table.Columns.Contains("tipo_mime") && r["tipo_mime"] != DBNull.Value ? r["tipo_mime"].ToString() : null, Contenido = r.Table.Columns.Contains("contenido") && r["contenido"] != DBNull.Value ? (byte[])r["contenido"] : null });
 
                 RenderizarChips(
                     flpHabilidades,
@@ -799,9 +1145,9 @@ namespace Staffly
                     (fin.HasValue && (fin.Value < e.AnioInicio || fin.Value > actual)))
                     return ErrorCampo(txtCargo, "Hay una experiencia laboral con datos o años inválidos.");
             }
-            foreach (string habilidad in listaHabilidades)
+            foreach (HabilidadAdjunta item in listaHabilidades)
             {
-                if (!TextoDescriptivoValido(habilidad, 2, 100))
+                if (!TextoDescriptivoValido(item.Nombre, 2, 100))
                     return ErrorCampo(txtHabilidad, "Hay una habilidad inválida en la lista.");
             }
             foreach (dynamic competencia in listaCompetencias)
@@ -984,11 +1330,15 @@ namespace Staffly
                 Titulo = titulo,
                 AnioInicio = inicio,
                 AnioFin = fin,
-                IdDepto = idDepto
+                IdDepto = idDepto,
+                Archivo = diplomaPendiente != null ? diplomaNombrePendiente : editFormacion >= 0 ? (string)listaFormaciones[editFormacion].Archivo : null,
+                Mime = diplomaPendiente != null ? diplomaMimePendiente : editFormacion >= 0 ? (string)listaFormaciones[editFormacion].Mime : null,
+                Contenido = diplomaPendiente != null ? diplomaPendiente : editFormacion >= 0 ? (byte[])listaFormaciones[editFormacion].Contenido : null
             };
             if (editFormacion >= 0) listaFormaciones[editFormacion] = formacion;
             else listaFormaciones.Add(formacion);
             editFormacion = -1;
+            diplomaPendiente = null; diplomaNombrePendiente = null; diplomaMimePendiente = null; btnAdjuntarDiploma.Text = "Adjuntar diploma / certificado";
             RenderizarLista(tlpItemsFormacion, GetDescripcionesFormaciones());
             LimpiarCamposFormacion();
         }
@@ -1046,11 +1396,19 @@ namespace Staffly
             if (!TextoDescriptivoValido(hab, 2, 100))
             { ErrorCampo(txtHabilidad, "La habilidad debe tener entre 2 y 100 caracteres."); return; }
             if (!ConfirmarNuevoCatalogo(txtHabilidad, "habilidades", out hab)) return;
-            if (listaHabilidades.Where((h, i) => i != editHabilidad).Any(h => CoincideCatalogo(h, hab)))
+            if (listaHabilidades.Where((h, i) => i != editHabilidad).Any(h => CoincideCatalogo(h.Nombre, hab)))
             { ErrorCampo(txtHabilidad, "Esta habilidad ya fue agregada."); return; }
 
-            if (editHabilidad >= 0) listaHabilidades[editHabilidad] = hab;
-            else listaHabilidades.Add(hab);
+            var habilidadNueva = new HabilidadAdjunta
+            {
+                Nombre = hab,
+                Tipo = cboTipoHabilidad.SelectedItem?.ToString() ?? "Blanda",
+                Archivo = certificadoPendiente != null ? certificadoNombrePendiente : editHabilidad >= 0 ? listaHabilidades[editHabilidad].Archivo : null,
+                Mime = certificadoPendiente != null ? certificadoMimePendiente : editHabilidad >= 0 ? listaHabilidades[editHabilidad].Mime : null,
+                Contenido = certificadoPendiente != null ? certificadoPendiente : editHabilidad >= 0 ? listaHabilidades[editHabilidad].Contenido : null
+            };
+            if (editHabilidad >= 0) listaHabilidades[editHabilidad] = habilidadNueva;
+            else listaHabilidades.Add(habilidadNueva);
             editHabilidad = -1;
             RenderizarChips(flpHabilidades, GetDescripcionesHabilidades());
             if (!catalogoHabilidades.Any(x => CoincideCatalogo(x, hab)))
@@ -1059,6 +1417,7 @@ namespace Staffly
                 AgregarSugerencia(txtHabilidad.AutoCompleteCustomSource, hab);
             }
             txtHabilidad.Clear();
+            certificadoPendiente = null; certificadoNombrePendiente = null; certificadoMimePendiente = null; btnAdjuntarCertificado.Text = "Adjuntar certificado";
         }
 
 
@@ -1135,7 +1494,7 @@ namespace Staffly
 
         private List<string> GetDescripcionesHabilidades()
         {
-            return new List<string>(listaHabilidades);
+            return listaHabilidades.Select(h => h.Nombre + " (" + h.Tipo + ")" + (h.Contenido != null ? " [Adjunto]" : "")).ToList();
         }
 
         private List<string> GetDescripcionesCompetencias()
@@ -1247,11 +1606,16 @@ namespace Staffly
             {
                 dynamic f = listaFormaciones[idx];
                 editFormacion = idx;
+                // Evitar que un diploma pendiente de otra formación sustituya al seleccionado.
+                diplomaPendiente = null;
+                diplomaNombrePendiente = null;
+                diplomaMimePendiente = null;
                 txtInstitucion.Text = f.Institucion;
                 txtTituloAcademico.Text = f.Titulo;
                 txtAnioInicioFormacion.Text = f.AnioInicio.ToString();
                 txtAnioFinFormacion.Text = f.AnioFin.ToString();
                 if (f.IdDepto != null) cboDeptoFormacion.SelectedValue = (int)f.IdDepto;
+                btnAdjuntarDiploma.Text = (string)f.Archivo ?? "Adjuntar diploma / certificado";
                 txtInstitucion.Focus();
             }
             else if (p == tlpItemsExperiencia)
@@ -1278,7 +1642,9 @@ namespace Staffly
             else if (p == flpHabilidades)
             {
                 editHabilidad = idx;
-                txtHabilidad.Text = listaHabilidades[idx];
+                txtHabilidad.Text = listaHabilidades[idx].Nombre;
+                cboTipoHabilidad.SelectedItem = listaHabilidades[idx].Tipo;
+                btnAdjuntarCertificado.Text = listaHabilidades[idx].Archivo ?? "Adjuntar certificado";
                 txtHabilidad.Focus();
             }
             else if (p == tlpItemsCompetencias)
@@ -1575,6 +1941,11 @@ namespace Staffly
 
         private void LimpiarCamposFormacion()
         {
+            // Al limpiar la edición, desvincular también el documento pendiente.
+            diplomaPendiente = null;
+            diplomaNombrePendiente = null;
+            diplomaMimePendiente = null;
+            btnAdjuntarDiploma.Text = "Adjuntar diploma / certificado";
             txtInstitucion.Clear();
             txtTituloAcademico.Clear();
             txtAnioInicioFormacion.Clear();
@@ -1640,6 +2011,22 @@ namespace Staffly
                 return;
             }
 
+            if (!dtpFechaNacimiento.Checked)
+            { MessageBox.Show(this, "La fecha de nacimiento es obligatoria.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning); dtpFechaNacimiento.Focus(); return; }
+            if (!dtpFechaInicioLaboral.Checked)
+            { MessageBox.Show(this, "La fecha de inicio laboral es obligatoria.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning); dtpFechaInicioLaboral.Focus(); return; }
+
+            DateTime nacimiento = dtpFechaNacimiento.Value.Date;
+            DateTime inicioLaboral = dtpFechaInicioLaboral.Value.Date;
+            DateTime hoy = DateTime.Today;
+            if (nacimiento > hoy)
+            { MessageBox.Show(this, "La fecha de nacimiento no puede ser futura."); dtpFechaNacimiento.Focus(); return; }
+            if (nacimiento > hoy.AddYears(-18))
+            { MessageBox.Show(this, "El colaborador debe tener al menos 18 años cumplidos.", "Edad mínima", MessageBoxButtons.OK, MessageBoxIcon.Warning); dtpFechaNacimiento.Focus(); return; }
+            if (inicioLaboral > hoy)
+            { MessageBox.Show(this, "La fecha de inicio laboral no puede ser posterior a hoy."); dtpFechaInicioLaboral.Focus(); return; }
+            if (inicioLaboral < nacimiento.AddYears(18))
+            { MessageBox.Show(this, "El colaborador debe haber cumplido 18 años al iniciar labores."); dtpFechaInicioLaboral.Focus(); return; }
             try
             {
                 var formaciones = new DataTable();
@@ -1648,9 +2035,10 @@ namespace Staffly
                 formaciones.Columns.Add("Inicio", typeof(int));
                 formaciones.Columns.Add("Fin", typeof(int));
                 formaciones.Columns.Add("Departamento", typeof(int));
+                formaciones.Columns.Add("Archivo", typeof(string)); formaciones.Columns.Add("Mime", typeof(string)); formaciones.Columns.Add("Contenido", typeof(byte[]));
                 foreach (dynamic f in listaFormaciones)
                     formaciones.Rows.Add(f.Institucion, f.Titulo, f.AnioInicio,
-                        f.AnioFin, f.IdDepto == null ? (object)DBNull.Value : (object)f.IdDepto);
+                        f.AnioFin, f.IdDepto == null ? (object)DBNull.Value : (object)f.IdDepto, (object)f.Archivo ?? DBNull.Value, (object)f.Mime ?? DBNull.Value, (object)f.Contenido ?? DBNull.Value);
 
                 var experiencias = new DataTable();
                 experiencias.Columns.Add("Cargo", typeof(string));
@@ -1663,8 +2051,10 @@ namespace Staffly
 
                 var habilidades = new DataTable();
                 habilidades.Columns.Add("Nombre", typeof(string));
-                foreach (string h in listaHabilidades)
-                    habilidades.Rows.Add(h);
+                habilidades.Columns.Add("Tipo", typeof(string)); habilidades.Columns.Add("Archivo", typeof(string));
+                habilidades.Columns.Add("Mime", typeof(string)); habilidades.Columns.Add("Contenido", typeof(byte[]));
+                foreach (var h in listaHabilidades)
+                    habilidades.Rows.Add(h.Nombre, h.Tipo, (object)h.Archivo ?? DBNull.Value, (object)h.Mime ?? DBNull.Value, (object)h.Contenido ?? DBNull.Value);
 
                 var competencias = new DataTable();
                 competencias.Columns.Add("Nombre", typeof(string));
@@ -1714,7 +2104,9 @@ namespace Staffly
                     idUsuario,
                     formaciones, experiencias, habilidades, competencias, referencias,
                     modoEdicion == 1 ? estadoSeleccionado : 0,
-                    idAdministrador, claveAutorizacion);
+                    idAdministrador, claveAutorizacion,
+                    dtpFechaNacimiento.Checked ? (DateTime?)dtpFechaNacimiento.Value.Date : null,
+                    dtpFechaInicioLaboral.Checked ? (DateTime?)dtpFechaInicioLaboral.Value.Date : null);
 
                 if (idGuardado <= 0)
                     throw new InvalidOperationException("No se pudo guardar el expediente.");

@@ -1,4 +1,5 @@
 ﻿using Modelo;
+using System;
 using System.Collections.Generic;
 using System.Data;
 
@@ -38,11 +39,11 @@ namespace Controlador
             string telefono, string correo, string dui, int cargo, string objetivo, byte[] foto,
             int departamento, int idUsuarioRegistro, DataTable formaciones, DataTable experiencias,
             DataTable habilidades, DataTable competencias, DataTable referencias,
-            int estadoSolicitado = 0, int idAdministrador = 0, string claveAdministrador = null)
+            int estadoSolicitado = 0, int idAdministrador = 0, string claveAdministrador = null, DateTime? fechaNacimiento = null, DateTime? fechaInicioLaboral = null)
             => ModelColaboradores.GuardarExpediente(editar, idColaborador, nombre, telefono,
                 correo, dui, cargo, objetivo, foto, departamento, idUsuarioRegistro,
                 formaciones, experiencias, habilidades, competencias, referencias,
-                estadoSolicitado, idAdministrador, claveAdministrador);
+                estadoSolicitado, idAdministrador, claveAdministrador, fechaNacimiento, fechaInicioLaboral);
         public static int ObtenerEstadoColaborador(int id) => ModelColaboradores.ObtenerEstadoColaborador(id);
         public static bool DarDeBajaColaborador(int id, int admin, string clave)
             => ModelColaboradores.DarDeBajaColaborador(id, admin, clave);

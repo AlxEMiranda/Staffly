@@ -248,7 +248,7 @@ namespace Staffly
             // pnlScrollCuerpo
             // 
             pnlScrollCuerpo.AutoScroll = true;
-            pnlScrollCuerpo.AutoScrollMinSize = new Size(1040, 840);
+            pnlScrollCuerpo.AutoScrollMinSize = new Size(1040, 1020);
             pnlScrollCuerpo.BackColor = Color.White;
             pnlScrollCuerpo.Controls.Add(tlpCuerpo);
             pnlScrollCuerpo.Dock = DockStyle.Fill;
@@ -268,6 +268,7 @@ namespace Staffly
             tlpCuerpo.Controls.Add(tlpMedio, 1, 0);
             tlpCuerpo.Controls.Add(tlpDerecha, 2, 0);
             tlpCuerpo.Dock = DockStyle.Fill;
+            tlpCuerpo.MinimumSize = new Size(1040, 1020);
             tlpCuerpo.Location = new Point(0, 0);
             tlpCuerpo.Margin = new Padding(0);
             tlpCuerpo.Name = "tlpCuerpo";
@@ -2613,6 +2614,11 @@ namespace Staffly
         private Label lblIconoInfo;
         private Label lblInfoPie;
         private Button btnCancelar;
+        private DateTimePicker dtpFechaNacimiento;
+        private DateTimePicker dtpFechaInicioLaboral;
+        private ComboBox cboTipoHabilidad;
+        private Button btnAdjuntarDiploma;
+        private Button btnAdjuntarCertificado;
         private Button btnGuardar;
     }
 }

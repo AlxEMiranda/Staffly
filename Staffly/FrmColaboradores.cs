@@ -451,7 +451,39 @@ namespace Staffly
             }
         }
 
-        // BOTÓN ACTUALIZAR
+        // Devuelve al frente una ventana existente sin perder los cambios escritos.
+        private static void ActivarFormularioColaborador(FrmRegistrarColaborador formulario)
+        {
+            if (formulario == null || formulario.IsDisposed) return;
+
+            if (!formulario.Visible)
+                formulario.Show();
+
+            if (formulario.WindowState == FormWindowState.Minimized)
+                formulario.WindowState = FormWindowState.Normal;
+
+            formulario.BringToFront();
+            formulario.Activate();
+        }
+
+        // Busca una ventana de registro o edición según su identificador.
+        private static FrmRegistrarColaborador BuscarFormularioColaborador(string identificador)
+        {
+            foreach (Form ventana in Application.OpenForms)
+            {
+                if (ventana is FrmRegistrarColaborador formulario &&
+                    !formulario.IsDisposed &&
+                    string.Equals(formulario.Tag as string, identificador,
+                        StringComparison.Ordinal))
+                {
+                    return formulario;
+                }
+            }
+
+            return null;
+        }
+
+        // BOTÓN ACTUALIZAR: solo una ventana por colaborador.
         private void btnActualizar_Click(object sender, EventArgs e)
         {
             if (!AutorizarAccion("Actualizar colaboradores")) return;
@@ -461,16 +493,21 @@ namespace Staffly
                 MessageBox.Show(
                     "Seleccione un colaborador de la tabla para actualizar.",
                     "Advertencia");
-
                 return;
             }
 
-            FrmRegistrarColaborador frmEditar =
-                new FrmRegistrarColaborador(
-                    this,
-                    1,
-                    idColaboradorSeleccionado);
+            string identificador = "ACTUALIZAR_COLABORADOR_" + idColaboradorSeleccionado;
+            FrmRegistrarColaborador existente = BuscarFormularioColaborador(identificador);
 
+            if (existente != null)
+            {
+                ActivarFormularioColaborador(existente);
+                return;
+            }
+
+            FrmRegistrarColaborador frmEditar = new FrmRegistrarColaborador(
+                this, 1, idColaboradorSeleccionado);
+            frmEditar.Tag = identificador;
             frmEditar.Show();
         }
 
@@ -575,14 +612,22 @@ namespace Staffly
             }
         }
 
-        // BOTÓN AGREGAR
+        // BOTÓN AGREGAR: reutilizar la ventana abierta.
         private void roundedButton2_Click(object sender, EventArgs e)
         {
             if (!AutorizarAccion("Registrar colaboradores")) return;
 
-            FrmRegistrarColaborador frmNuevo =
-                new FrmRegistrarColaborador(this);
+            const string identificador = "AGREGAR_COLABORADOR";
+            FrmRegistrarColaborador existente = BuscarFormularioColaborador(identificador);
 
+            if (existente != null)
+            {
+                ActivarFormularioColaborador(existente);
+                return;
+            }
+
+            FrmRegistrarColaborador frmNuevo = new FrmRegistrarColaborador(this);
+            frmNuevo.Tag = identificador;
             frmNuevo.Show();
         }
 

@@ -72,8 +72,8 @@ namespace Modelo
             {
                 string query = @"SELECT c.id_colaborador, c.nombre, c.telefono, c.correo, c.dui, 
                                 c.id_cargo, c.objetivo, c.foto, c.fecha_ingreso, c.id_departamento, 
-                                c.id_estado_colaborador
-                         FROM colaboradores c WHERE c.id_colaborador = @Id";
+                                c.id_estado_colaborador, c.fecha_nacimiento, c.fecha_inicio_laboral
+                          FROM colaboradores c WHERE c.id_colaborador = @Id";
 
                 using (var conexion = DbConnectionHelper.GetConexion())
                 {
@@ -212,14 +212,34 @@ namespace Modelo
         // Consultas para listas existentes (para edición)
         public static DataTable ObtenerFormacionesPorColaborador(int id)
         {
-            string q = "SELECT institucion, titulo, anio_inicio, anio_fin, id_departamento FROM formaciones WHERE id_colaborador=@Id";
+            const string q = @"
+                SELECT f.id_formacion, f.institucion, f.titulo,
+                       f.anio_inicio, f.anio_fin, f.id_departamento,
+                       doc.id_documento, doc.nombre_archivo,
+                       doc.tipo_mime, doc.contenido, doc.fecha_carga
+                FROM dbo.formaciones AS f
+                OUTER APPLY
+                (
+                    SELECT TOP (1) d.id_documento, d.nombre_archivo,
+                           d.tipo_mime, d.contenido, d.fecha_carga
+                    FROM dbo.documentos_formacion AS d
+                    WHERE d.id_formacion = f.id_formacion
+                    ORDER BY d.id_documento DESC
+                ) AS doc
+                WHERE f.id_colaborador = @Id
+                ORDER BY f.id_formacion;";
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) return null;
                 using (var cmd = new SqlCommand(q, conexion))
                 {
-                    cmd.Parameters.AddWithValue("@Id", id);
-                    using (var da = new SqlDataAdapter(cmd)) { var dt = new DataTable(); da.Fill(dt); return dt; }
+                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                    using (var da = new SqlDataAdapter(cmd))
+                    {
+                        var dt = new DataTable();
+                        da.Fill(dt);
+                        return dt;
+                    }
                 }
             }
         }
@@ -269,14 +289,36 @@ namespace Modelo
 
         public static DataTable ObtenerHabilidadesPorColaborador(int id)
         {
-            string q = "SELECT h.habilidad FROM habilidades_colaborador hc JOIN habilidades h ON hc.id_habilidad=h.id_habilidad WHERE hc.id_colaborador=@Id";
+            const string q = @"
+                SELECT hc.id_habilidad_colaborador, h.habilidad,
+                       hc.tipo_habilidad, doc.id_documento,
+                       doc.nombre_archivo, doc.tipo_mime,
+                       doc.contenido, doc.fecha_carga
+                FROM dbo.habilidades_colaborador AS hc
+                INNER JOIN dbo.habilidades AS h
+                    ON hc.id_habilidad = h.id_habilidad
+                OUTER APPLY
+                (
+                    SELECT TOP (1) d.id_documento, d.nombre_archivo,
+                           d.tipo_mime, d.contenido, d.fecha_carga
+                    FROM dbo.documentos_habilidad AS d
+                    WHERE d.id_habilidad_colaborador = hc.id_habilidad_colaborador
+                    ORDER BY d.id_documento DESC
+                ) AS doc
+                WHERE hc.id_colaborador = @Id
+                ORDER BY hc.id_habilidad_colaborador;";
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) return null;
                 using (var cmd = new SqlCommand(q, conexion))
                 {
-                    cmd.Parameters.AddWithValue("@Id", id);
-                    using (var da = new SqlDataAdapter(cmd)) { var dt = new DataTable(); da.Fill(dt); return dt; }
+                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                    using (var da = new SqlDataAdapter(cmd))
+                    {
+                        var dt = new DataTable();
+                        da.Fill(dt);
+                        return dt;
+                    }
                 }
             }
         }
@@ -305,6 +347,35 @@ namespace Modelo
                 {
                     cmd.Parameters.AddWithValue("@Id", id);
                     using (var da = new SqlDataAdapter(cmd)) { var dt = new DataTable(); da.Fill(dt); return dt; }
+                }
+            }
+        }
+
+        public static DataTable ObtenerDocumentosFormacion(int idFormacion)
+        {
+            return ObtenerDocumentos("documentos_formacion", "id_formacion", idFormacion);
+        }
+
+        public static DataTable ObtenerDocumentosHabilidad(int idHabilidadColaborador)
+        {
+            return ObtenerDocumentos("documentos_habilidad", "id_habilidad_colaborador", idHabilidadColaborador);
+        }
+
+        private static DataTable ObtenerDocumentos(string tabla, string campo, int id)
+        {
+            if (id <= 0) throw new ArgumentOutOfRangeException(nameof(id));
+            using (var conexion = DbConnectionHelper.GetConexion())
+            {
+                if (conexion == null) throw new InvalidOperationException("No se pudo conectar a SQL Server.");
+                using (var cmd = new SqlCommand("SELECT id_documento,nombre_archivo,tipo_mime,contenido,fecha_carga FROM dbo." + tabla + " WHERE " + campo + "=@Id ORDER BY id_documento", conexion))
+                {
+                    cmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                    using (var da = new SqlDataAdapter(cmd))
+                    {
+                        var dt = new DataTable();
+                        da.Fill(dt);
+                        return dt;
+                    }
                 }
             }
         }
@@ -402,11 +473,13 @@ namespace Modelo
         private static List<string> ObtenerCambiosPrincipales(
             SqlConnection conexion, SqlTransaction tx, int idColaborador,
             string nombre, string telefono, string correo, string dui,
-            int cargo, string objetivo, byte[] foto, int departamento)
+            int cargo, string objetivo, byte[] foto, int departamento,
+            DateTime? fechaNacimiento, DateTime? fechaInicioTrabajo)
         {
             var cambios = new List<string>();
             const string sql = @"SELECT c.nombre, c.telefono, c.correo, c.dui,
                     c.objetivo, c.foto, c.id_cargo, c.id_departamento,
+                    c.fecha_nacimiento, c.fecha_inicio_laboral,
                     ca.cargo AS nombre_cargo, d.departamento AS nombre_departamento
                 FROM dbo.colaboradores c WITH (UPDLOCK, HOLDLOCK)
                 LEFT JOIN dbo.cargos ca ON ca.id_cargo = c.id_cargo
@@ -426,6 +499,10 @@ namespace Modelo
                     CompararCampo(cambios, "Correo", Valor(r["correo"]), correo);
                     CompararCampo(cambios, "DUI", Valor(r["dui"]), dui);
                     CompararCampo(cambios, "Objetivo", Valor(r["objetivo"]), objetivo);
+                    if (fechaNacimiento.HasValue)
+                        CompararCampo(cambios, "Fecha de nacimiento", FechaTexto(r["fecha_nacimiento"]), FechaTexto(fechaNacimiento));
+                    if (fechaInicioTrabajo.HasValue)
+                        CompararCampo(cambios, "Inicio laboral", FechaTexto(r["fecha_inicio_laboral"]), FechaTexto(fechaInicioTrabajo));
 
                     int cargoAnterior = r["id_cargo"] == DBNull.Value ? 0 : Convert.ToInt32(r["id_cargo"]);
                     if (cargoAnterior != cargo)
@@ -453,6 +530,12 @@ namespace Modelo
                         ObtenerNombreCatalogo(conexion, tx, "departamentos", "id_departamento", "departamento", departamento));
             }
             return cambios;
+        }
+
+        private static string FechaTexto(object valor)
+        {
+            if (valor == null || valor == DBNull.Value) return "";
+            return Convert.ToDateTime(valor).ToString("yyyy-MM-dd");
         }
 
         private static string Valor(object valor)
@@ -810,26 +893,78 @@ namespace Modelo
                                 return false;
                             }
                         }
-                        // Las actividades conservan referencias al colaborador: no destruir auditoría.
-                        using (var cmd = new SqlCommand(
-                            "SELECT COUNT(*) FROM dbo.actividades WHERE id_colaborador=@Id", conexion, tx))
+                        // Solo impide borrar si una cuenta del colaborador realizó acciones.
+                        // id_colaborador en actividades representa al AFECTADO, no al actor.
+                        using (var cmd = new SqlCommand(@"
+                            SELECT COUNT(1)
+                            FROM dbo.actividades a WITH (HOLDLOCK)
+                            INNER JOIN dbo.usuarios u ON u.id_usuario = a.id_usuario
+                            WHERE u.id_colaborador = @Id", conexion, tx))
                         {
                             cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
                             if (Convert.ToInt32(cmd.ExecuteScalar()) > 0)
                                 throw new InvalidOperationException(
-                                    "No se puede eliminar definitivamente: el colaborador tiene actividades históricas. " +
-                                    "Conserve su registro como dado de baja para proteger la auditoría.");
+                                    "No se puede eliminar: este colaborador realizó acciones " +
+                                    "en Staffly que deben permanecer vinculadas a su identidad.");
                         }
-                        AuditarCambio(conexion, tx, idAdministrador, idColaborador, "Eliminación definitiva autorizada", false);
-                        // La cuenta se conserva para proteger sesiones, permisos y auditoría.
+
+                        // Se conserva la auditoría de acciones SOBRE el colaborador.
+                        // El campo debe aceptar NULL para desvincular al afectado sin borrar eventos.
                         using (var cmd = new SqlCommand(@"
-                            UPDATE dbo.usuarios
-                            SET id_estado_usuario=2, id_colaborador=NULL
-                            WHERE id_colaborador=@Id", conexion, tx))
+                            SELECT c.is_nullable
+                            FROM sys.columns c
+                            WHERE c.object_id = OBJECT_ID(N'dbo.actividades')
+                              AND c.name = N'id_colaborador'", conexion, tx))
+                        {
+                            object permiteNull = cmd.ExecuteScalar();
+                            if (permiteNull == null || !Convert.ToBoolean(permiteNull))
+                                throw new InvalidOperationException(
+                                    "La columna actividades.id_colaborador debe admitir NULL " +
+                                    "para conservar el historial sin conservar el expediente. " +
+                                    "No se eliminó ningún dato.");
+                        }
+
+                        // Registrar quién autorizó la eliminación antes de borrar el expediente.
+                        // AuditarCambio(false) no vincula el evento nuevo al expediente eliminado.
+                        AuditarCambio(conexion, tx, idAdministrador, idColaborador,
+                            "Eliminación definitiva autorizada", false);
+
+                        using (var cmd = new SqlCommand(@"
+                            UPDATE dbo.actividades
+                            SET id_colaborador = NULL
+                            WHERE id_colaborador = @Id", conexion, tx))
                         {
                             cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
                             cmd.ExecuteNonQuery();
                         }
+
+                        // Desactivar y desvincular cuentas sin destruir sesiones ni auditoría.
+                        using (var cmd = new SqlCommand(@"
+                            UPDATE dbo.usuarios
+                            SET id_estado_usuario = 2, id_colaborador = NULL
+                            WHERE id_colaborador = @Id", conexion, tx))
+                        {
+                            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        // Eliminar documentos antes de sus registros padre.
+                        using (var cmd = new SqlCommand(@"
+                            DELETE df
+                            FROM dbo.documentos_formacion df
+                            INNER JOIN dbo.formaciones f ON f.id_formacion = df.id_formacion
+                            WHERE f.id_colaborador = @Id;
+
+                            DELETE dh
+                            FROM dbo.documentos_habilidad dh
+                            INNER JOIN dbo.habilidades_colaborador hc
+                                ON hc.id_habilidad_colaborador = dh.id_habilidad_colaborador
+                            WHERE hc.id_colaborador = @Id;", conexion, tx))
+                        {
+                            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                            cmd.ExecuteNonQuery();
+                        }
+
                         string[] tablas = {
                             "habilidades_colaborador", "competencias_colaborador", "referencias",
                             "experiencias", "formaciones"
@@ -873,7 +1008,7 @@ namespace Modelo
                     WHERE f.id_colaborador=@Id" },
                 { "Experiencia", @"SELECT e.cargo, e.institucion, e.anio_inicio, e.anio_fin
                     FROM dbo.experiencias e WHERE e.id_colaborador=@Id" },
-                { "Habilidad", @"SELECT h.habilidad FROM dbo.habilidades_colaborador hc
+                { "Habilidad", @"SELECT h.habilidad, hc.tipo_habilidad FROM dbo.habilidades_colaborador hc
                     INNER JOIN dbo.habilidades h ON h.id_habilidad=hc.id_habilidad
                     WHERE hc.id_colaborador=@Id" },
                 { "Competencia", @"SELECT c.competencia, cc.id_dominio
@@ -1017,6 +1152,9 @@ namespace Modelo
                     CompararCampoLista(cambios, "Teléfono de referencia", anterior, nuevo, "telefono");
                     CompararCampoLista(cambios, "Tipo de referencia", anterior, nuevo, "nombre_tipo_referencia");
                     break;
+                case "Habilidad":
+                    CompararCampoLista(cambios, "Tipo de habilidad", anterior, nuevo, "tipo_habilidad");
+                    break;
                 case "Competencia":
                     CompararCampoLista(cambios, "Nivel de dominio", anterior, nuevo, "nombre_dominio");
                     break;
@@ -1124,8 +1262,14 @@ namespace Modelo
             string telefono, string correo, string dui, int cargo, string objetivo, byte[] foto,
             int departamento, int idUsuarioRegistro, DataTable formaciones, DataTable experiencias,
             DataTable habilidades, DataTable competencias, DataTable referencias,
-            int estadoSolicitado = 0, int idAdministrador = 0, string claveAdministrador = null)
+            int estadoSolicitado = 0, int idAdministrador = 0, string claveAdministrador = null,
+            DateTime? fechaNacimiento = null, DateTime? fechaInicioTrabajo = null)
         {
+            if (fechaNacimiento.HasValue && fechaNacimiento.Value.Date > DateTime.Today)
+                throw new ArgumentException("La fecha de nacimiento no puede ser futura.");
+            if (fechaInicioTrabajo.HasValue && fechaNacimiento.HasValue &&
+                fechaInicioTrabajo.Value.Date < fechaNacimiento.Value.Date)
+                throw new ArgumentException("El inicio laboral no puede ser anterior al nacimiento.");
             bool autorizacionValidada = false;
             int estadoValidado = 0;
             if (editar && estadoSolicitado != 0)
@@ -1219,17 +1363,20 @@ namespace Modelo
 
                         List<string> cambios = editar
                             ? ObtenerCambiosPrincipales(conexion, tx, idColaborador, nombre,
-                                telefono, correo, dui, cargo, objetivo, foto, departamento)
+                                telefono, correo, dui, cargo, objetivo, foto, departamento,
+                                fechaNacimiento, fechaInicioTrabajo)
                             : new List<string>();
 
                         using (var cmd = new SqlCommand(editar ? @"UPDATE dbo.colaboradores SET
                             nombre=@N, telefono=@T, correo=@C, dui=@DUI, id_cargo=@Cargo,
                             objetivo=@O, id_departamento=@D,
+                            fecha_nacimiento=COALESCE(@FN,fecha_nacimiento),
+                            fecha_inicio_laboral=COALESCE(@FIT,fecha_inicio_laboral),
                             foto=COALESCE(@F,foto)
                             WHERE id_colaborador=@Id" : @"INSERT INTO dbo.colaboradores
                             (nombre,telefono,correo,dui,id_cargo,objetivo,foto,id_departamento,
-                            id_estado_colaborador,id_usuario_registro)
-                            VALUES(@N,@T,@C,@DUI,@Cargo,@O,@F,@D,1,@U);
+                            id_estado_colaborador,id_usuario_registro,fecha_nacimiento,fecha_inicio_laboral)
+                            VALUES(@N,@T,@C,@DUI,@Cargo,@O,@F,@D,1,@U,@FN,@FIT);
                             SELECT CAST(SCOPE_IDENTITY() AS int)", conexion, tx))
                         {
                             cmd.Parameters.AddWithValue("@N", nombre);
@@ -1240,6 +1387,8 @@ namespace Modelo
                             cmd.Parameters.AddWithValue("@O", (object)objetivo ?? DBNull.Value);
                             cmd.Parameters.Add("@F", SqlDbType.VarBinary, -1).Value = (object)foto ?? DBNull.Value;
                             cmd.Parameters.AddWithValue("@D", departamento);
+                            cmd.Parameters.Add("@FN", SqlDbType.Date).Value = (object)fechaNacimiento?.Date ?? DBNull.Value;
+                            cmd.Parameters.Add("@FIT", SqlDbType.Date).Value = (object)fechaInicioTrabajo?.Date ?? DBNull.Value;
                             cmd.Parameters.AddWithValue("@U", idUsuarioRegistro);
                             cmd.Parameters.AddWithValue("@Id", idColaborador);
                             if (editar)
@@ -1248,6 +1397,11 @@ namespace Modelo
                             }
                             else idColaborador = Convert.ToInt32(cmd.ExecuteScalar());
                         }
+                        // Recupera los diplomas anteriores antes de reemplazar las listas.
+                        // La clave corresponde al contenido lógico de cada formación/habilidad.
+                        var diplomasAnteriores = editar
+                            ? CargarDocumentosAnteriores(conexion, tx, idColaborador)
+                            : new Dictionary<string, List<DocumentoAdjunto>>();
                         if (editar)
                         {
                             foreach (string tabla in new[]{"habilidades_colaborador","competencias_colaborador",
@@ -1256,12 +1410,17 @@ namespace Modelo
                                     new SqlParameter("@Id", idColaborador));
                         }
                         foreach (DataRow r in formaciones.Rows)
-                            EjecutarSql(conexion, tx, @"INSERT INTO dbo.formaciones
+                        {
+                            int idFormacion = EjecutarInsertId(conexion, tx, @"INSERT INTO dbo.formaciones
                                 (institucion,titulo,anio_inicio,anio_fin,id_departamento,id_colaborador)
+                                OUTPUT INSERTED.id_formacion
                                 VALUES(@I,@T,@AI,@AF,@D,@Id)",
                                 new SqlParameter("@I", r["Institucion"]), new SqlParameter("@T", r["Titulo"]),
                                 new SqlParameter("@AI", r["Inicio"]), new SqlParameter("@AF", r["Fin"]),
                                 new SqlParameter("@D", r["Departamento"]), new SqlParameter("@Id", idColaborador));
+                            GuardarDocumentosFila(conexion, tx, "documentos_formacion", "id_formacion",
+                                idFormacion, r, ClaveFormacion(r), diplomasAnteriores);
+                        }
                         foreach (DataRow r in experiencias.Rows)
                             EjecutarSql(conexion, tx, @"INSERT INTO dbo.experiencias
                                 (cargo,institucion,anio_inicio,anio_fin,id_colaborador)
@@ -1271,8 +1430,20 @@ namespace Modelo
                         foreach (DataRow r in habilidades.Rows)
                         {
                             int id = ObtenerOCrearCatalogo(conexion, tx, "habilidades", "id_habilidad", "habilidad", Convert.ToString(r["Nombre"]));
-                            EjecutarSql(conexion, tx, @"INSERT INTO dbo.habilidades_colaborador(id_colaborador,id_habilidad)
-                                VALUES(@Id,@V)", new SqlParameter("@Id", idColaborador), new SqlParameter("@V", id));
+                            string tipo = LeerTextoOpcional(r, "TipoHabilidad", "Tipo", "tipo_habilidad");
+                            if (string.IsNullOrWhiteSpace(tipo)) tipo = null;
+                            else if (string.Equals(tipo, "Técnica", StringComparison.OrdinalIgnoreCase) ||
+                                     string.Equals(tipo, "Tecnica", StringComparison.OrdinalIgnoreCase)) tipo = "Tecnica";
+                            else if (string.Equals(tipo, "Blanda", StringComparison.OrdinalIgnoreCase)) tipo = "Blanda";
+                            else throw new ArgumentException("Tipo de habilidad inválido: " + tipo);
+                            int idHabilidadColaborador = EjecutarInsertId(conexion, tx,
+                                @"INSERT INTO dbo.habilidades_colaborador(id_colaborador,id_habilidad,tipo_habilidad)
+                                  OUTPUT INSERTED.id_habilidad_colaborador
+                                  VALUES(@Id,@V,@Tipo)",
+                                new SqlParameter("@Id", idColaborador), new SqlParameter("@V", id),
+                                new SqlParameter("@Tipo", SqlDbType.VarChar, 10) { Value = (object)tipo ?? DBNull.Value });
+                            GuardarDocumentosFila(conexion, tx, "documentos_habilidad", "id_habilidad_colaborador",
+                                idHabilidadColaborador, r, "H|" + Convert.ToString(r["Nombre"]), diplomasAnteriores);
                         }
                         foreach (DataRow r in competencias.Rows)
                         {
@@ -1374,6 +1545,120 @@ namespace Modelo
                 }
             }
         }
+        private sealed class DocumentoAdjunto
+        {
+            public string Nombre;
+            public string Mime;
+            public byte[] Contenido;
+        }
+
+        private static string LeerTextoOpcional(DataRow fila, params string[] nombres)
+        {
+            foreach (string nombre in nombres)
+                if (fila.Table.Columns.Contains(nombre) && fila[nombre] != DBNull.Value)
+                    return Convert.ToString(fila[nombre]) ?? "";
+            return "";
+        }
+
+        private static object LeerOpcional(DataRow fila, params string[] nombres)
+        {
+            foreach (string nombre in nombres)
+                if (fila.Table.Columns.Contains(nombre)) return fila[nombre];
+            return DBNull.Value;
+        }
+
+        private static string ClaveFormacion(DataRow fila)
+        {
+            string institucion = LeerTextoOpcional(fila, "Institucion", "institucion");
+            string titulo = LeerTextoOpcional(fila, "Titulo", "titulo");
+            return "F|" + institucion + "|" + titulo;
+        }
+
+        private static Dictionary<string, List<DocumentoAdjunto>> CargarDocumentosAnteriores(
+            SqlConnection conexion, SqlTransaction tx, int idColaborador)
+        {
+            var resultado = new Dictionary<string, List<DocumentoAdjunto>>(StringComparer.OrdinalIgnoreCase);
+            const string sql = @"SELECT 'F|' + f.institucion + '|' + f.titulo AS clave,
+                       d.nombre_archivo, d.tipo_mime, d.contenido
+                       FROM dbo.documentos_formacion d
+                       INNER JOIN dbo.formaciones f ON f.id_formacion=d.id_formacion
+                       WHERE f.id_colaborador=@Id
+                       UNION ALL
+                       SELECT 'H|' + h.habilidad AS clave,
+                       d.nombre_archivo, d.tipo_mime, d.contenido
+                       FROM dbo.documentos_habilidad d
+                       INNER JOIN dbo.habilidades_colaborador hc
+                           ON hc.id_habilidad_colaborador=d.id_habilidad_colaborador
+                       INNER JOIN dbo.habilidades h ON h.id_habilidad=hc.id_habilidad
+                       WHERE hc.id_colaborador=@Id";
+            using (var cmd = new SqlCommand(sql, conexion, tx))
+            {
+                cmd.Parameters.Add("@Id", SqlDbType.Int).Value = idColaborador;
+                using (var lector = cmd.ExecuteReader())
+                    while (lector.Read())
+                    {
+                        string clave = lector.GetString(0);
+                        if (!resultado.TryGetValue(clave, out var lista))
+                        {
+                            lista = new List<DocumentoAdjunto>();
+                            resultado.Add(clave, lista);
+                        }
+                        lista.Add(new DocumentoAdjunto
+                        {
+                            Nombre = lector.GetString(1),
+                            Mime = lector.GetString(2),
+                            Contenido = (byte[])lector[3]
+                        });
+                    }
+            }
+            return resultado;
+        }
+
+        // Columnas opcionales del DataTable: DiplomaNombre, DiplomaMime, DiplomaContenido.
+        // También acepta DocumentoNombre, DocumentoMime, DocumentoContenido.
+        // Si no se envía un documento nuevo, conserva los existentes al editar.
+        private static void GuardarDocumentosFila(SqlConnection conexion, SqlTransaction tx,
+            string tabla, string columnaId, int idRegistro, DataRow fila, string clave,
+            Dictionary<string, List<DocumentoAdjunto>> anteriores)
+        {
+            object bytes = LeerOpcional(fila, "Contenido", "DiplomaContenido", "DocumentoContenido", "contenido_documento");
+            var documentos = new List<DocumentoAdjunto>();
+            if (bytes != DBNull.Value && bytes != null)
+            {
+                if (!(bytes is byte[] contenido) || contenido.Length == 0)
+                    throw new ArgumentException("El contenido del diploma debe ser un archivo binario no vacío.");
+                string nombre = LeerTextoOpcional(fila, "Archivo", "DiplomaNombre", "DocumentoNombre", "nombre_archivo");
+                string mime = LeerTextoOpcional(fila, "Mime", "DiplomaMime", "DocumentoMime", "tipo_mime");
+                if (string.IsNullOrWhiteSpace(nombre)) throw new ArgumentException("Falta el nombre del diploma.");
+                if (string.IsNullOrWhiteSpace(mime)) mime = "application/octet-stream";
+                documentos.Add(new DocumentoAdjunto { Nombre = nombre, Mime = mime, Contenido = contenido });
+            }
+            else if (anteriores.TryGetValue(clave, out var guardados))
+            {
+                documentos.AddRange(guardados);
+                anteriores.Remove(clave);
+            }
+            foreach (var documento in documentos)
+            {
+                EjecutarSql(conexion, tx, "INSERT INTO dbo." + tabla +
+                    " (" + columnaId + ",nombre_archivo,tipo_mime,contenido) VALUES(@Id,@Nombre,@Mime,@Contenido)",
+                    new SqlParameter("@Id", SqlDbType.Int) { Value = idRegistro },
+                    new SqlParameter("@Nombre", SqlDbType.NVarChar, 255) { Value = documento.Nombre },
+                    new SqlParameter("@Mime", SqlDbType.VarChar, 100) { Value = documento.Mime },
+                    new SqlParameter("@Contenido", SqlDbType.VarBinary, -1) { Value = documento.Contenido });
+            }
+        }
+
+        private static int EjecutarInsertId(SqlConnection conexion, SqlTransaction tx,
+            string sql, params SqlParameter[] parametros)
+        {
+            using (var cmd = new SqlCommand(sql, conexion, tx))
+            {
+                cmd.Parameters.AddRange(parametros);
+                return Convert.ToInt32(cmd.ExecuteScalar());
+            }
+        }
+
         private static void EjecutarSql(SqlConnection conexion, SqlTransaction tx, string sql, params SqlParameter[] parametros)
         {
             using (var cmd = new SqlCommand(sql, conexion, tx))
