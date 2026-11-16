@@ -34,6 +34,7 @@ namespace Staffly
         private FrmColaboradores frmColaboradores = null;
         private FrmUsuarios frmUsuarios = null;
         private FrmHistorial frmHistorial = null;
+        private FrmCatalogos frmCatalogos = null;
 
         // ==========================================
         // TEMPORIZADORES
@@ -203,6 +204,8 @@ namespace Staffly
             customHeaderBar1.BellClick +=
                 CustomHeaderBar1_BellClick;
 
+            customHeaderBar1.SettingsClick += (s, e) => AbrirCatalogos();
+
             // Redimensionamiento del contenido.
             panelContenido.Resize +=
                 PanelContenido_Resize;
@@ -288,8 +291,73 @@ namespace Staffly
             // Actualizar las opciones visibles.
             customHeaderBar1.Items = opciones.ToArray();
 
-            // El módulo Configuración no forma parte de Staffly.
-            customHeaderBar1.ShowSettingsButton = false;
+            // Catálogos disponibles únicamente para administradores.
+            customHeaderBar1.ShowSettingsButton = ControllerLogin.IdRol == 1;
+        }
+
+        private void CerrarCatalogosAnterior()
+        {
+            if (frmCatalogos == null)
+                return;
+
+            // Detener la animación antes de retirar un formulario activo.
+            if (timerTransicion != null)
+                timerTransicion.Stop();
+
+            if (ReferenceEquals(formActual, frmCatalogos))
+                formActual = null;
+
+            if (!frmCatalogos.IsDisposed)
+            {
+                if (panelContenido.Controls.Contains(frmCatalogos))
+                    panelContenido.Controls.Remove(frmCatalogos);
+
+                frmCatalogos.Close();
+                if (!frmCatalogos.IsDisposed)
+                    frmCatalogos.Dispose();
+            }
+
+            frmCatalogos = null;
+        }
+
+        private void AbrirCatalogos()
+        {
+            if (_cerrandoSesion || ControllerLogin.IdRol != 1)
+                return;
+
+            try
+            {
+                if (!ControllerPermisos.TengoPermiso("Gestionar usuarios"))
+                {
+                    MessageBox.Show(this, "No tiene permiso para administrar catálogos.");
+                    return;
+                }
+
+                // Cada pulsación abre una instancia nueva; no acumular formularios.
+                CerrarCatalogosAnterior();
+                frmCatalogos = new FrmCatalogos();
+                PrepararFormulario(frmCatalogos);
+                MostrarFormulario(frmCatalogos);
+
+                // Configuración no pertenece a las pestañas del menú central.
+                // Quitar la selección para permitir regresar incluso a la
+                // pestaña que estaba activa antes de abrir Catálogos.
+                _revirtiendoSeleccion = true;
+                try
+                {
+                    customHeaderBar1.SelectedIndex = -1;
+                    customHeaderBar1.SettingsSelected = true;
+                }
+                finally
+                {
+                    _revirtiendoSeleccion = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Catálogos",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         // ==========================================
@@ -644,7 +712,9 @@ namespace Staffly
             // Evitar volver a cargar la misma sección.
             if (seccion == _ultimaSeccion &&
                 formActual != null &&
-                formActual.Visible)
+                formActual.Visible &&
+                !(formActual is FrmCatalogos) &&
+                !customHeaderBar1.SettingsSelected)
             {
                 return;
             }
@@ -760,6 +830,14 @@ namespace Staffly
 
                         RevertirSeleccion();
                         return;
+                }
+
+                // Al salir de Configuración, cerrar y liberar Catálogos.
+                // Los demás módulos siguen conservando sus instancias.
+                if (frmCatalogos != null &&
+                    !ReferenceEquals(siguiente, frmCatalogos))
+                {
+                    CerrarCatalogosAnterior();
                 }
 
                 // Mostrar el módulo seleccionado.
@@ -1158,6 +1236,7 @@ namespace Staffly
             frmColaboradores = null;
             frmUsuarios = null;
             frmHistorial = null;
+            frmCatalogos = null;
 
             base.OnFormClosed(e);
 

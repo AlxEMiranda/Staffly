@@ -64,6 +64,7 @@ namespace Staffly.Componentes
         private string[] items = { "Inicio", "Colaboradores", "Usuarios", "Historial" };
         private string[] userMenuItems = new string[0];
         private int selectedIndex = 0;
+        private bool settingsSelected = false;
 
         private bool responsive = true;
         private bool showSettingsButton = true;
@@ -198,8 +199,22 @@ namespace Staffly.Componentes
             set
             {
                 items = value ?? new string[0];
-                if (selectedIndex >= items.Length) selectedIndex = Math.Max(0, items.Length - 1);
+                if (selectedIndex >= items.Length) selectedIndex = items.Length > 0 ? items.Length - 1 : -1;
                 Relayout();
+            }
+        }
+
+        [Category("Behavior Custom")]
+        [Description("Indica si Configuración es la sección activa.")]
+        [DefaultValue(false)]
+        public bool SettingsSelected
+        {
+            get => settingsSelected;
+            set
+            {
+                if (settingsSelected == value) return;
+                settingsSelected = value;
+                Invalidate();
             }
         }
 
@@ -211,8 +226,9 @@ namespace Staffly.Componentes
             get => selectedIndex;
             set
             {
-                if (value < 0 || value >= items.Length || value == selectedIndex) return;
+                if (value < -1 || value >= items.Length || value == selectedIndex) return;
                 selectedIndex = value;
+                if (value >= 0) settingsSelected = false;
                 Invalidate();
                 SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
             }
@@ -857,21 +873,25 @@ namespace Staffly.Componentes
 
             if (showSettingsButton)
             {
-                DrawShape(g, settingsRect, hover == Part.Settings ? hoverColor : pillFillColor,
-                    pillBorderColor, ElementRadius(settingsRect.Height));
+                Color settingsFill = settingsSelected ? selectedFillColor
+                    : (hover == Part.Settings ? hoverColor : pillFillColor);
+                Color settingsForeground = settingsSelected ? selectedTextColor : textColor;
+                DrawShape(g, settingsRect, settingsFill,
+                    settingsSelected ? selectedFillColor : pillBorderColor,
+                    ElementRadius(settingsRect.Height));
 
                 if (settingsIconOnly)
                 {
-                    DrawText(g, GearGlyph, fontIcon, textColor, settingsRect, center, false);
+                    DrawText(g, GearGlyph, fontIcon, settingsForeground, settingsRect, center, false);
                 }
                 else
                 {
                     var gear = new Rectangle(settingsRect.X + 16, settingsRect.Y, 16, settingsRect.Height);
-                    DrawText(g, GearGlyph, fontIcon, textColor, gear, center, false);
+                    DrawText(g, GearGlyph, fontIcon, settingsForeground, gear, center, false);
 
                     var text = new Rectangle(gear.Right + 8, settingsRect.Y,
                         Math.Max(0, settingsRect.Right - 12 - (gear.Right + 8)), settingsRect.Height);
-                    DrawText(g, settingsText, fontButton, textColor, text, left, true);
+                    DrawText(g, settingsText, fontButton, settingsForeground, text, left, true);
                 }
             }
 

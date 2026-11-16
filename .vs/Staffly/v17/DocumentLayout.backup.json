@@ -3,24 +3,32 @@
   "WorkspaceRootPath": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{4BDA6157-4962-4C06-A058-B453D7FC7006}|Modelo\\Modelo.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\modelo\\modelcolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{4BDA6157-4962-4C06-A058-B453D7FC7006}|Modelo\\Modelo.csproj|solutionrelative:modelo\\modelcolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmcatalogos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmcatalogos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmcolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmcolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmcontenedor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmcontenedor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmregistrarcolaborador.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmregistrarcolaborador.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\componentes\\customheaderbar.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\componentes\\customheaderbar.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{80A73F36-95D0-4374-AB1B-08C0A84F50A6}|Controlador\\Controlador.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\controlador\\controllercolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{80A73F36-95D0-4374-AB1B-08C0A84F50A6}|Controlador\\Controlador.csproj|solutionrelative:controlador\\controllercolaboradores.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmcatalogos.designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmcatalogos.designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmregistrarcolaborador.designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmregistrarcolaborador.designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\staffly\\frmcatalogos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "RelativeMoniker": "D:0:0:{094EFAC0-1D01-47DE-97C9-9DA6956B1A1B}|Staffly\\Vista.csproj|solutionrelative:staffly\\frmcatalogos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{80A73F36-95D0-4374-AB1B-08C0A84F50A6}|Controlador\\Controlador.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\controlador\\controllercatalogos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{80A73F36-95D0-4374-AB1B-08C0A84F50A6}|Controlador\\Controlador.csproj|solutionrelative:controlador\\controllercatalogos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{4BDA6157-4962-4C06-A058-B453D7FC7006}|Modelo\\Modelo.csproj|c:\\users\\em736\\documents\\visual studio 2022\\proyectos\\staffly\\modelo\\modelcatalogos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{4BDA6157-4962-4C06-A058-B453D7FC7006}|Modelo\\Modelo.csproj|solutionrelative:modelo\\modelcatalogos.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -35,56 +43,69 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "ModelColaboradores.cs",
-              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Modelo\\ModelColaboradores.cs",
-              "RelativeDocumentMoniker": "Modelo\\ModelColaboradores.cs",
-              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Modelo\\ModelColaboradores.cs",
-              "RelativeToolTip": "Modelo\\ModelColaboradores.cs",
-              "ViewState": "AgIAAI8GAAAAAAAAAAAswJoGAAAAAAAAAAAAAA==",
+              "Title": "FrmCatalogos.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmCatalogos.cs",
+              "RelativeDocumentMoniker": "Staffly\\FrmCatalogos.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmCatalogos.cs",
+              "RelativeToolTip": "Staffly\\FrmCatalogos.cs",
+              "ViewState": "AgIAAGIBAAAAAAAAAAAYwIABAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-15T22:43:07.264Z",
-              "IsPinned": true,
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "ControllerColaboradores.cs",
-              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Controlador\\ControllerColaboradores.cs",
-              "RelativeDocumentMoniker": "Controlador\\ControllerColaboradores.cs",
-              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Controlador\\ControllerColaboradores.cs",
-              "RelativeToolTip": "Controlador\\ControllerColaboradores.cs",
-              "ViewState": "AgIAACkAAAAAAAAAAAAgwD4AAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-15T22:43:44.189Z",
+              "WhenOpened": "2026-11-16T01:45:39.153Z",
               "IsPinned": true,
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 4,
-              "Title": "FrmRegistrarColaborador.Designer.cs",
-              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmRegistrarColaborador.Designer.cs",
-              "RelativeDocumentMoniker": "Staffly\\FrmRegistrarColaborador.Designer.cs",
-              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmRegistrarColaborador.Designer.cs",
-              "RelativeToolTip": "Staffly\\FrmRegistrarColaborador.Designer.cs",
-              "ViewState": "AgIAADQKAAAAAAAAAAAcwD8KAAABAAAAAAAAAA==",
+              "Title": "FrmCatalogos.cs [Dise\u00F1o]",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmCatalogos.cs",
+              "RelativeDocumentMoniker": "Staffly\\FrmCatalogos.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmCatalogos.cs [Dise\u00F1o]",
+              "RelativeToolTip": "Staffly\\FrmCatalogos.cs [Dise\u00F1o]",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-15T23:07:36.545Z",
+              "WhenOpened": "2026-11-16T01:45:36.938Z",
+              "IsPinned": true,
+              "EditorCaption": " [Dise\u00F1o]"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "FrmCatalogos.Designer.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmCatalogos.Designer.cs",
+              "RelativeDocumentMoniker": "Staffly\\FrmCatalogos.Designer.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmCatalogos.Designer.cs",
+              "RelativeToolTip": "Staffly\\FrmCatalogos.Designer.cs",
+              "ViewState": "AgIAADMDAAAAAAAAAAAYwKQDAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-16T01:45:18.828Z",
               "IsPinned": true,
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "FrmRegistrarColaborador.cs",
-              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmRegistrarColaborador.cs",
-              "RelativeDocumentMoniker": "Staffly\\FrmRegistrarColaborador.cs",
-              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmRegistrarColaborador.cs",
-              "RelativeToolTip": "Staffly\\FrmRegistrarColaborador.cs",
-              "ViewState": "AgIAAKkGAAAAAAAAAAAAAGQIAAAAAAAAAAAAAA==",
+              "DocumentIndex": 6,
+              "Title": "ModelCatalogos.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Modelo\\ModelCatalogos.cs",
+              "RelativeDocumentMoniker": "Modelo\\ModelCatalogos.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Modelo\\ModelCatalogos.cs",
+              "RelativeToolTip": "Modelo\\ModelCatalogos.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAJUAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-15T22:44:59.082Z",
+              "WhenOpened": "2026-11-16T01:46:38.036Z",
+              "IsPinned": true,
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "ControllerCatalogos.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Controlador\\ControllerCatalogos.cs",
+              "RelativeDocumentMoniker": "Controlador\\ControllerCatalogos.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Controlador\\ControllerCatalogos.cs",
+              "RelativeToolTip": "Controlador\\ControllerCatalogos.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAABFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-16T01:46:19.062Z",
               "IsPinned": true,
               "EditorCaption": ""
             },
@@ -95,14 +116,27 @@
             {
               "$type": "Document",
               "DocumentIndex": 1,
-              "Title": "FrmColaboradores.cs",
-              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmColaboradores.cs",
-              "RelativeDocumentMoniker": "Staffly\\FrmColaboradores.cs",
-              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmColaboradores.cs",
-              "RelativeToolTip": "Staffly\\FrmColaboradores.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAANgCAAAAAAAAAAAAAA==",
+              "Title": "FrmContenedor.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmContenedor.cs",
+              "RelativeDocumentMoniker": "Staffly\\FrmContenedor.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmContenedor.cs",
+              "RelativeToolTip": "Staffly\\FrmContenedor.cs",
+              "ViewState": "AgIAANwEAAAAAAAAAAAIwOYEAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-16T00:45:07.423Z",
+              "WhenOpened": "2026-11-16T01:50:35.898Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "CustomHeaderBar.cs",
+              "DocumentMoniker": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\Componentes\\CustomHeaderBar.cs",
+              "RelativeDocumentMoniker": "Staffly\\Componentes\\CustomHeaderBar.cs",
+              "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\Componentes\\CustomHeaderBar.cs",
+              "RelativeToolTip": "Staffly\\Componentes\\CustomHeaderBar.cs",
+              "ViewState": "AgIAAOIDAAAAAAAAAAAYwP8DAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-16T02:06:59.693Z",
               "EditorCaption": ""
             }
           ]

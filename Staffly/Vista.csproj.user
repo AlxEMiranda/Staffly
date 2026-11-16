@@ -86,6 +86,9 @@
     <Compile Update="FrmCambiarContrasenaUsuario.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="FrmCatalogos.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="FrmColaboradores.cs">
       <SubType>Form</SubType>
     </Compile>

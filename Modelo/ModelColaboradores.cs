@@ -614,10 +614,15 @@ namespace Modelo
             int idAdmin, int? idColaborador, string nombre, string accion, int? idUsuarioAfectado)
         {
             const string sql = @"DECLARE @Tipo INT;
-                SELECT @Tipo=MIN(id_tipo_accion) FROM dbo.tipos_accion
-                WHERE tipo_accion='Cambio de estado' AND categoria='Colaboradores';
+                SELECT @Tipo = MIN(id_tipo_accion)
+                FROM dbo.tipos_accion
+                WHERE tipo_accion = CASE
+                    WHEN @EsEliminacion = 1 THEN 'Eliminación'
+                    ELSE 'Cambio de estado'
+                END
+                AND categoria = 'Colaboradores';
                 IF @Tipo IS NULL
-                    THROW 51023, 'Falta el tipo de acción Cambio de estado / Colaboradores.', 1;
+                    THROW 51023, 'Falta el tipo de acción requerido en Colaboradores.', 1;
                 INSERT INTO dbo.actividades
                     (detalle,id_usuario,id_tipo_accion,id_colaborador,id_usuario_afectado)
                 VALUES (@Detalle,@Admin,@Tipo,@Colaborador,@Usuario);
@@ -625,6 +630,8 @@ namespace Modelo
             using (var cmd = new SqlCommand(sql, conexion, tx))
             {
                 string detalle = accion + " - " + nombre;
+                cmd.Parameters.Add("@EsEliminacion", SqlDbType.Bit).Value =
+                    accion.StartsWith("Eliminación definitiva", StringComparison.OrdinalIgnoreCase);
                 cmd.Parameters.Add("@Detalle", SqlDbType.VarChar, 300).Value =
                     detalle.Length > 300 ? detalle.Substring(0, 300) : detalle;
                 cmd.Parameters.Add("@Admin", SqlDbType.Int).Value = idAdmin;
@@ -1002,14 +1009,29 @@ namespace Modelo
             var consultas = new Dictionary<string, string>
             {
                 { "Formación", @"SELECT f.institucion, f.titulo, f.anio_inicio, f.anio_fin,
-                    f.id_departamento, d.departamento AS nombre_departamento
+                    f.id_departamento, d.departamento AS nombre_departamento,
+                    doc.nombre_archivo AS nombre_diploma,
+                    doc.huella AS huella_diploma
                     FROM dbo.formaciones f
                     LEFT JOIN dbo.departamentos d ON d.id_departamento = f.id_departamento
+                    OUTER APPLY (SELECT TOP (1) df.nombre_archivo,
+                        CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', df.contenido), 2) AS huella
+                        FROM dbo.documentos_formacion df
+                        WHERE df.id_formacion=f.id_formacion
+                        ORDER BY df.id_documento DESC) doc
                     WHERE f.id_colaborador=@Id" },
                 { "Experiencia", @"SELECT e.cargo, e.institucion, e.anio_inicio, e.anio_fin
                     FROM dbo.experiencias e WHERE e.id_colaborador=@Id" },
-                { "Habilidad", @"SELECT h.habilidad, hc.tipo_habilidad FROM dbo.habilidades_colaborador hc
+                { "Habilidad", @"SELECT h.habilidad, hc.tipo_habilidad,
+                    doc.nombre_archivo AS nombre_diploma,
+                    doc.huella AS huella_diploma
+                    FROM dbo.habilidades_colaborador hc
                     INNER JOIN dbo.habilidades h ON h.id_habilidad=hc.id_habilidad
+                    OUTER APPLY (SELECT TOP (1) dh.nombre_archivo,
+                        CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', dh.contenido), 2) AS huella
+                        FROM dbo.documentos_habilidad dh
+                        WHERE dh.id_habilidad_colaborador=hc.id_habilidad_colaborador
+                        ORDER BY dh.id_documento DESC) doc
                     WHERE hc.id_colaborador=@Id" },
                 { "Competencia", @"SELECT c.competencia, cc.id_dominio
                     FROM dbo.competencias_colaborador cc
@@ -1153,21 +1175,74 @@ namespace Modelo
                     CompararCampoLista(cambios, "Tipo de referencia", anterior, nuevo, "nombre_tipo_referencia");
                     break;
                 case "Habilidad":
+                    CompararCampoLista(cambios, "Nombre de habilidad", anterior, nuevo, "habilidad");
                     CompararCampoLista(cambios, "Tipo de habilidad", anterior, nuevo, "tipo_habilidad");
+                    CompararDocumento(cambios, "habilidad", anterior, nuevo);
                     break;
                 case "Competencia":
                     CompararCampoLista(cambios, "Nivel de dominio", anterior, nuevo, "nombre_dominio");
                     break;
                 case "Formación":
+                    CompararCampoLista(cambios, "Institución de formación", anterior, nuevo, "institucion");
+                    CompararCampoLista(cambios, "Título de formación", anterior, nuevo, "titulo");
+                    CompararDocumento(cambios, "formación", anterior, nuevo);
                     CompararCampoLista(cambios, "Año de inicio de formación", anterior, nuevo, "anio_inicio");
                     CompararCampoLista(cambios, "Año de fin de formación", anterior, nuevo, "anio_fin");
                     CompararCampoLista(cambios, "Departamento de formación", anterior, nuevo, "nombre_departamento");
                     break;
                 case "Experiencia":
+                    CompararCampoLista(cambios, "Cargo de experiencia", anterior, nuevo, "cargo");
+                    CompararCampoLista(cambios, "Entidad de experiencia", anterior, nuevo, "institucion");
                     CompararCampoLista(cambios, "Año de inicio de experiencia", anterior, nuevo, "anio_inicio");
                     CompararCampoLista(cambios, "Año de fin de experiencia", anterior, nuevo, "anio_fin");
                     break;
             }
+        }
+
+        // Registrar tanto el nombre anterior como el nuevo del diploma.
+        // Si el nombre no cambia pero se reemplaza el archivo, registrar el reemplazo.
+        private static void CompararDocumento(List<string> cambios, string tipo,
+            DataRow anterior, DataRow nuevo)
+        {
+            string a = Campo(anterior, "nombre_diploma");
+            string n = Campo(nuevo, "nombre_diploma");
+            if (!string.Equals(a, n, StringComparison.Ordinal))
+                cambios.Add("Diploma de " + tipo + ": " +
+                    (a.Length == 0 ? "(sin diploma)" : a) + " → " +
+                    (n.Length == 0 ? "(sin diploma)" : n));
+            else if (a.Length > 0 && !string.Equals(
+                Campo(anterior, "huella_diploma"), Campo(nuevo, "huella_diploma"),
+                StringComparison.Ordinal))
+                cambios.Add("Archivo de diploma de " + tipo + ": " + a +
+                    " → " + n + " (contenido reemplazado)");
+        }
+
+        // Una clave editable no debe convertir automáticamente una modificación
+        // en una eliminación y un alta. Solo se empareja si no hay ambigüedad.
+        private static int BuscarParejaUnica(string tipo, DataRow anterior,
+            List<DataRow> anteriores, List<DataRow> nuevos)
+        {
+            string[] columnas = tipo == "Formación"
+                ? new[] { "institucion", "titulo" }
+                : tipo == "Experiencia"
+                    ? new[] { "institucion", "cargo" }
+                    : tipo == "Referencia"
+                        ? new[] { "telefono" }
+                        : tipo == "Habilidad"
+                            ? new[] { "tipo_habilidad" }
+                            : new[] { "id_dominio" };
+            foreach (string columna in columnas)
+            {
+                string valor = Campo(anterior, columna);
+                if (string.IsNullOrWhiteSpace(valor)) continue;
+                int cantidadViejos = anteriores.FindAll(r => Campo(r, columna) == valor).Count;
+                int indice = nuevos.FindIndex(r => Campo(r, columna) == valor);
+                int cantidadNuevos = nuevos.FindAll(r => Campo(r, columna) == valor).Count;
+                if (cantidadViejos == 1 && cantidadNuevos == 1) return indice;
+            }
+            // Un único elemento en ambos lados es una modificación inequívoca
+            // dentro de esa categoría, incluso si cambian todos sus campos.
+            return anteriores.Count == 1 && nuevos.Count == 1 ? 0 : -1;
         }
 
         private static string FirmaLista(DataRow fila)
@@ -1206,6 +1281,18 @@ namespace Modelo
                 for (int i = viejos.Count - 1; i >= 0; i--)
                 {
                     int j = nuevos.FindIndex(r => ClaveLista(tipo, r) == ClaveLista(tipo, viejos[i]));
+                    if (j >= 0)
+                    {
+                        RegistrarModificacionesLista(cambios, tipo, viejos[i], nuevos[j]);
+                        viejos.RemoveAt(i);
+                        nuevos.RemoveAt(j);
+                    }
+                }
+                // Segundo intento: emparejar registros cuyas claves editables cambiaron.
+                // No emparejar por orden cuando hay múltiples candidatos ambiguos.
+                for (int i = viejos.Count - 1; i >= 0; i--)
+                {
+                    int j = BuscarParejaUnica(tipo, viejos[i], viejos, nuevos);
                     if (j >= 0)
                     {
                         RegistrarModificacionesLista(cambios, tipo, viejos[i], nuevos[j]);
