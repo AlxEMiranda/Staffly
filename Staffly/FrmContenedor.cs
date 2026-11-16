@@ -35,6 +35,7 @@ namespace Staffly
         private FrmUsuarios frmUsuarios = null;
         private FrmHistorial frmHistorial = null;
         private FrmCatalogos frmCatalogos = null;
+        private FrmPerfil frmMiPerfil = null;
 
         // ==========================================
         // TEMPORIZADORES
@@ -335,6 +336,7 @@ namespace Staffly
 
                 // Cada pulsación abre una instancia nueva; no acumular formularios.
                 CerrarCatalogosAnterior();
+                CerrarPerfilAnterior();
                 frmCatalogos = new FrmCatalogos();
                 PrepararFormulario(frmCatalogos);
                 MostrarFormulario(frmCatalogos);
@@ -357,6 +359,68 @@ namespace Staffly
             {
                 MessageBox.Show(this, ex.Message, "Catálogos",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void CerrarPerfilAnterior()
+        {
+            // Conservar la referencia: FormClosed puede poner frmMiPerfil en null.
+            FrmPerfil perfil = frmMiPerfil;
+            if (perfil == null) return;
+
+            timerTransicion?.Stop();
+            if (ReferenceEquals(formActual, perfil)) formActual = null;
+            frmMiPerfil = null;
+
+            try
+            {
+                if (perfil.IsDisposed) return;
+
+                if (panelContenido != null && !panelContenido.IsDisposed &&
+                    panelContenido.Controls.Contains(perfil))
+                    panelContenido.Controls.Remove(perfil);
+
+                perfil.Close();
+                if (!perfil.IsDisposed)
+                    perfil.Dispose();
+            }
+            finally
+            {
+                if (ReferenceEquals(formActual, perfil))
+                    formActual = null;
+            }
+        }
+
+        private void AbrirMiPerfil()
+        {
+            if (_cerrandoSesion || ControllerLogin.IdUsuario <= 0) return;
+            try
+            {
+                // Construir primero: si el Designer falla, no se pierde la vista actual.
+                FrmPerfil nuevoPerfil = new FrmPerfil();
+                CerrarCatalogosAnterior();
+                CerrarPerfilAnterior();
+                frmMiPerfil = nuevoPerfil;
+                frmMiPerfil.FormClosed += (s, e) =>
+                {
+                    if (ReferenceEquals(frmMiPerfil, s))
+                        frmMiPerfil = null;
+                };
+                PrepararFormulario(frmMiPerfil);
+                MostrarFormulario(frmMiPerfil);
+                _revirtiendoSeleccion = true;
+                try
+                {
+                    customHeaderBar1.SelectedIndex = -1;
+                    customHeaderBar1.SettingsSelected = false;
+                }
+                finally { _revirtiendoSeleccion = false; }
+                _ultimaSeccion = "Mi perfil";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Staffly - Mi perfil",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
@@ -714,6 +778,7 @@ namespace Staffly
                 formActual != null &&
                 formActual.Visible &&
                 !(formActual is FrmCatalogos) &&
+                !(formActual is FrmPerfil) &&
                 !customHeaderBar1.SettingsSelected)
             {
                 return;
@@ -839,6 +904,14 @@ namespace Staffly
                 {
                     CerrarCatalogosAnterior();
                 }
+
+                if (frmMiPerfil != null && !ReferenceEquals(siguiente, frmMiPerfil))
+                    CerrarPerfilAnterior();
+
+                // La selección del menú es la fuente de verdad para la navegación.
+                // Evita que Configuración quede marcada al entrar a otro módulo.
+                if (customHeaderBar1.SettingsSelected)
+                    customHeaderBar1.SettingsSelected = false;
 
                 // Mostrar el módulo seleccionado.
                 MostrarFormulario(siguiente);
@@ -1074,16 +1147,7 @@ namespace Staffly
                     break;
 
                 case "Mi perfil":
-
-                    // Pendiente de integrar el formulario
-                    // de perfil del usuario.
-                    MessageBox.Show(
-                        "El módulo Mi perfil estará " +
-                        "disponible próximamente.",
-                        "Staffly - Mi perfil",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information
-                    );
+                    AbrirMiPerfil();
                     break;
             }
         }
@@ -1237,6 +1301,7 @@ namespace Staffly
             frmUsuarios = null;
             frmHistorial = null;
             frmCatalogos = null;
+            frmMiPerfil = null;
 
             base.OnFormClosed(e);
 

@@ -39,7 +39,8 @@ namespace Controlador
             string telefono, string correo, string dui, int cargo, string objetivo, byte[] foto,
             int departamento, int idUsuarioRegistro, DataTable formaciones, DataTable experiencias,
             DataTable habilidades, DataTable competencias, DataTable referencias,
-            int estadoSolicitado = 0, int idAdministrador = 0, string claveAdministrador = null, DateTime? fechaNacimiento = null, DateTime? fechaInicioLaboral = null)
+            int estadoSolicitado = 0, int idAdministrador = 0, string claveAdministrador = null,
+            DateTime? fechaNacimiento = null, DateTime? fechaInicioLaboral = null)
             => ModelColaboradores.GuardarExpediente(editar, idColaborador, nombre, telefono,
                 correo, dui, cargo, objetivo, foto, departamento, idUsuarioRegistro,
                 formaciones, experiencias, habilidades, competencias, referencias,

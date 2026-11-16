@@ -53,6 +53,7 @@ namespace Staffly
             ShowInTaskbar = true;
             formularioPadre = padre;
             InicializarFormulario();
+            ConfigurarMascarasAnio();
         }
 
         // Formulario para editar un colaborador existente.
@@ -70,6 +71,7 @@ namespace Staffly
             modoEdicion = modo;
             idColaboradorActual = idColaborador;
             InicializarFormulario();
+            ConfigurarMascarasAnio();
 
             if (modoEdicion == 1)
                 CargarDatosColaborador(idColaborador);
@@ -234,7 +236,58 @@ namespace Staffly
             btnAdjuntarDiploma.BackColor = Color.FromArgb(245, 242, 234);
             btnAdjuntarDiploma.Font = new Font("Segoe UI", 9F);
             btnAdjuntarDiploma.Margin = new Padding(0, 0, 5, 0);
+            tlpExperiencia.SuspendLayout();
+            tlpExperiencia.RowStyles.Clear();
+            tlpExperiencia.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
+            tlpExperiencia.RowStyles.Add(new RowStyle(SizeType.Absolute, 72F));
+            tlpExperiencia.RowStyles.Add(new RowStyle(SizeType.Absolute, 72F));
+            tlpExperiencia.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
+            tlpExperiencia.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));
+            tlpExperiencia.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
+            tlpExperiencia.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpExperiencia.RowCount = 7;
+            tlpExperiencia.Controls.Add(lblDescripcionExperiencia, 0, 3);
+            tlpExperiencia.Controls.Add(pnlDescripcionExperiencia, 0, 4);
+            tlpExperiencia.SetRow(btnAgregarExperiencia, 5);
+            tlpExperiencia.SetRow(pnlListaExperiencia, 6);
+            tlpExperiencia.ResumeLayout(true);
             tlpFormacion.ResumeLayout(true);
+        }
+
+        // Máscara de entrada AAAA (4 dígitos) sin alterar el tipo de los controles.
+        // Se conserva "Actualidad" en experiencia para no romper el guardado de NULL.
+        private void ConfigurarMascarasAnio()
+        {
+            foreach (TextBox campo in new[]
+            {
+                txtAnioInicioFormacion, txtAnioFinFormacion,
+                txtAnioInicioExp, txtAnioFinExp
+            })
+            {
+                campo.MaxLength = campo == txtAnioFinExp ? 10 : 4;
+                campo.ShortcutsEnabled = true;
+                campo.KeyPress += (sender, e) =>
+                {
+                    if (char.IsControl(e.KeyChar)) return;
+                    // La palabra Actualidad se asigna desde la lógica del formulario.
+                    if (!char.IsDigit(e.KeyChar) || e.KeyChar > '9' || e.KeyChar < '0')
+                        e.Handled = true;
+                    else if (campo.Text.Length >= 4 && campo.SelectionLength == 0)
+                        e.Handled = true;
+                };
+                campo.TextChanged += (sender, e) =>
+                {
+                    string original = campo.Text;
+                    if (campo == txtAnioFinExp &&
+                        string.Equals(original.Trim(), "Actualidad", StringComparison.OrdinalIgnoreCase))
+                        return;
+                    string limpio = new string(original.Where(c => c >= '0' && c <= '9').Take(4).ToArray());
+                    if (original == limpio) return;
+                    int posicion = campo.SelectionStart;
+                    campo.Text = limpio;
+                    campo.SelectionStart = Math.Min(posicion, campo.TextLength);
+                };
+            }
         }
 
         private void ConfigurarLimitesFechas()
@@ -416,7 +469,7 @@ namespace Staffly
                     if (IsDisposed) return;
                     LimpiarSeleccionInicialCombo(cboDepartamento);
                     LimpiarSeleccionInicialCombo(cboCargo);
-                    LimpiarSeleccionInicialCombo(cboDeptoFormacion);
+
                     // El foco inicial debe estar en un campo de entrada,
                     // no en un ComboBox con autocompletado.
                     if (modoEdicion == 0 && txtNombre.CanFocus)
@@ -470,12 +523,6 @@ namespace Staffly
                 cboDepartamento.DataSource = departamentos;
                 cboDepartamento.SelectedValue = 0;
 
-                // Se usa otra tabla para que ambos combos tengan selección independiente.
-                DataTable deptosFormacion = departamentos.Copy();
-                cboDeptoFormacion.DisplayMember = "departamento";
-                cboDeptoFormacion.ValueMember = "id_departamento";
-                cboDeptoFormacion.DataSource = deptosFormacion;
-                cboDeptoFormacion.SelectedValue = 0;
             }
 
             DataTable dtCargos = ControllerColaboradores.ObtenerCargos();
@@ -494,12 +541,13 @@ namespace Staffly
             }
         }
 
+
         // Búsqueda nativa: no requiere controles externos ni modifica el Designer.
         private void ConfigurarBuscadores()
         {
             ConfigurarComboBuscable(cboDepartamento, "Seleccione un departamento...");
             ConfigurarComboBuscable(cboCargo, "Seleccione un cargo...");
-            ConfigurarComboBuscable(cboDeptoFormacion, "Seleccione un departamento...");
+
 
             ConfigurarSugerencias(txtHabilidad,
                 ControllerColaboradores.ObtenerCatalogoHabilidades(), "habilidad");
@@ -567,7 +615,7 @@ namespace Staffly
         private string NombreCampoCombo(ComboBox combo)
         {
             if (combo == cboCargo) return "el catálogo de cargos";
-            if (combo == cboDeptoFormacion) return "los departamentos de formación académica";
+
             return "el catálogo de departamentos";
         }
 
@@ -862,6 +910,7 @@ namespace Staffly
                     Entidad = empresa.Trim(),
                     AnioInicio = DateTime.Now.Year,
                     AnioFin = (int?)null,
+                    Descripcion = "",
                     EsActual = true
                 };
                 listaExperiencias.Add(nueva);
@@ -937,6 +986,7 @@ namespace Staffly
                 Entidad = entidad,
                 AnioInicio = inicio,
                 AnioFin = (int?)null,
+                Descripcion = "",
                 EsActual = true
             };
 
@@ -956,17 +1006,12 @@ namespace Staffly
             {
                 foreach (DataRow r in dtForm.Rows)
                 {
-                    int? idDepto = r["id_departamento"] != DBNull.Value
-                        ? Convert.ToInt32(r["id_departamento"])
-                        : (int?)null;
-
                     listaFormaciones.Add(new
                     {
                         Institucion = r["institucion"].ToString(),
                         Titulo = r["titulo"].ToString(),
                         AnioInicio = Convert.ToInt32(r["anio_inicio"]),
                         AnioFin = r["anio_fin"] == DBNull.Value ? Convert.ToInt32(r["anio_inicio"]) : Convert.ToInt32(r["anio_fin"]),
-                        IdDepto = idDepto,
                         Archivo = r.Table.Columns.Contains("nombre_archivo") && r["nombre_archivo"] != DBNull.Value ? r["nombre_archivo"].ToString() : null,
                         Mime = r.Table.Columns.Contains("tipo_mime") && r["tipo_mime"] != DBNull.Value ? r["tipo_mime"].ToString() : null,
                         Contenido = r.Table.Columns.Contains("contenido") && r["contenido"] != DBNull.Value ? (byte[])r["contenido"] : null
@@ -994,7 +1039,9 @@ namespace Staffly
                         Entidad = r["institucion"].ToString(),
                         AnioInicio = Convert.ToInt32(r["anio_inicio"]),
                         AnioFin = anioFinGuardado,
-                        EsActual = !anioFinGuardado.HasValue
+                        EsActual = !anioFinGuardado.HasValue,
+                        Descripcion = r.Table.Columns.Contains("descripcion") && r["descripcion"] != DBNull.Value
+                            ? Convert.ToString(r["descripcion"]) : ""
                     });
                 }
 
@@ -1120,21 +1167,30 @@ namespace Staffly
                    !Regex.IsMatch(texto, @"[\p{Cc}<>]");
         }
 
+        // Evita registrar estudios o trabajos en años anteriores al nacimiento.
+        // Se valida al agregar y nuevamente al guardar el expediente.
+        private bool ValidarAnioPosteriorNacimiento(int anio, Control campo, string contexto)
+        {
+            if (!dtpFechaNacimiento.Checked)
+                return ErrorCampo(dtpFechaNacimiento, "Seleccione primero la fecha de nacimiento del colaborador.");
+            int anioNacimiento = dtpFechaNacimiento.Value.Year;
+            if (anio < anioNacimiento)
+                return ErrorCampo(campo, $"El año de {contexto} ({anio}) no puede ser anterior al nacimiento ({anioNacimiento}).");
+            return true;
+        }
+
         private bool ValidarListas()
         {
             int actual = DateTime.Now.Year;
             foreach (dynamic f in listaFormaciones)
             {
-                int? departamentoFormacion = (int?)f.IdDepto;
-                if (!departamentoFormacion.HasValue || departamentoFormacion.Value <= 0)
-                    return ErrorCampo(cboDeptoFormacion,
-                        "Todas las formaciones académicas deben tener un departamento seleccionado.");
-
                 if (string.IsNullOrWhiteSpace((string)f.Institucion) ||
                     string.IsNullOrWhiteSpace((string)f.Titulo) ||
                     f.AnioInicio < 1950 || f.AnioInicio > actual ||
                     f.AnioFin < f.AnioInicio || f.AnioFin > actual)
                     return ErrorCampo(txtInstitucion, "Hay una formación académica con datos o años inválidos.");
+                if (!ValidarAnioPosteriorNacimiento((int)f.AnioInicio, txtAnioInicioFormacion, "inicio de formación"))
+                    return false;
             }
             foreach (dynamic e in listaExperiencias)
             {
@@ -1144,6 +1200,8 @@ namespace Staffly
                     e.AnioInicio < 1950 || e.AnioInicio > actual ||
                     (fin.HasValue && (fin.Value < e.AnioInicio || fin.Value > actual)))
                     return ErrorCampo(txtCargo, "Hay una experiencia laboral con datos o años inválidos.");
+                if (!ValidarAnioPosteriorNacimiento((int)e.AnioInicio, txtAnioInicioExp, "inicio de experiencia"))
+                    return false;
             }
             foreach (HabilidadAdjunta item in listaHabilidades)
             {
@@ -1310,27 +1368,18 @@ namespace Staffly
             { ErrorCampo(txtAnioInicioFormacion, $"Ingrese un año de inicio entre 1950 y {actual}."); return; }
             if (!int.TryParse(txtAnioFinFormacion.Text.Trim(), out int fin) || fin < inicio || fin > actual)
             { ErrorCampo(txtAnioFinFormacion, $"El año de finalización debe estar entre {inicio} y {actual}."); return; }
+            if (!ValidarAnioPosteriorNacimiento(inicio, txtAnioInicioFormacion, "inicio de formación")) return;
             if (listaFormaciones.Where((f, i) => i != editFormacion).Any(f =>
                 string.Equals((string)f.Institucion, institucion, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals((string)f.Titulo, titulo, StringComparison.OrdinalIgnoreCase) &&
                 (int)f.AnioInicio == inicio && (int)f.AnioFin == fin))
             { ErrorCampo(txtTituloAcademico, "Esta formación académica ya está agregada."); return; }
-            // El departamento de formación es obligatorio, también al editar.
-            SincronizarCombo(cboDeptoFormacion);
-            if (!ComboTieneSeleccionValida(cboDeptoFormacion))
-            {
-                ErrorCampo(cboDeptoFormacion,
-                    "Debe seleccionar un departamento para agregar la formación académica.");
-                return;
-            }
-            int? idDepto = Convert.ToInt32(cboDeptoFormacion.SelectedValue);
             var formacion = new
             {
                 Institucion = institucion,
                 Titulo = titulo,
                 AnioInicio = inicio,
                 AnioFin = fin,
-                IdDepto = idDepto,
                 Archivo = diplomaPendiente != null ? diplomaNombrePendiente : editFormacion >= 0 ? (string)listaFormaciones[editFormacion].Archivo : null,
                 Mime = diplomaPendiente != null ? diplomaMimePendiente : editFormacion >= 0 ? (string)listaFormaciones[editFormacion].Mime : null,
                 Contenido = diplomaPendiente != null ? diplomaPendiente : editFormacion >= 0 ? (byte[])listaFormaciones[editFormacion].Contenido : null
@@ -1360,14 +1409,22 @@ namespace Staffly
             int fin = 0;
             if (!esActual && (!int.TryParse(textoFin, out fin) || fin < inicio || fin > actual))
             { ErrorCampo(txtAnioFinExp, $"Escriba 'Actualidad' o un año entre {inicio} y {actual}."); return; }
+            if (!ValidarAnioPosteriorNacimiento(inicio, txtAnioInicioExp, "inicio de experiencia")) return;
             int? anioFin = esActual ? (int?)null : fin;
             if (listaExperiencias.Where((e, i) => i != editExperiencia).Any(e =>
                 string.Equals((string)e.Cargo, cargo, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals((string)e.Entidad, empresa, StringComparison.OrdinalIgnoreCase) &&
                 (int)e.AnioInicio == inicio && (int?)e.AnioFin == anioFin))
             { ErrorCampo(txtCargo, "Esta experiencia laboral ya está agregada."); return; }
+            string descripcionExperiencia = txtDescripcionExperiencia.Text.Trim();
+            if (descripcionExperiencia.Length > 500)
+            {
+                ErrorCampo(txtDescripcionExperiencia, "La descripción no puede superar 500 caracteres.");
+                return;
+            }
             var experiencia = new
             {
+                Descripcion = descripcionExperiencia,
                 Cargo = cargo,
                 Entidad = empresa,
                 AnioInicio = inicio,
@@ -1614,7 +1671,6 @@ namespace Staffly
                 txtTituloAcademico.Text = f.Titulo;
                 txtAnioInicioFormacion.Text = f.AnioInicio.ToString();
                 txtAnioFinFormacion.Text = f.AnioFin.ToString();
-                if (f.IdDepto != null) cboDeptoFormacion.SelectedValue = (int)f.IdDepto;
                 btnAdjuntarDiploma.Text = (string)f.Archivo ?? "Adjuntar diploma / certificado";
                 txtInstitucion.Focus();
             }
@@ -1637,6 +1693,7 @@ namespace Staffly
                 txtEntidad.Text = ex.Entidad;
                 txtAnioInicioExp.Text = ex.AnioInicio.ToString();
                 txtAnioFinExp.Text = (bool)ex.EsActual ? "Actualidad" : ex.AnioFin.ToString();
+                txtDescripcionExperiencia.Text = ex.Descripcion ?? "";
                 txtCargo.Focus();
             }
             else if (p == flpHabilidades)
@@ -1951,13 +2008,12 @@ namespace Staffly
             txtAnioInicioFormacion.Clear();
             txtAnioFinFormacion.Clear();
 
-            // Reiniciar el departamento al valor "Seleccione..."
-            if (cboDeptoFormacion.Items.Count > 0)
-                cboDeptoFormacion.SelectedIndex = 0;
+
         }
 
         private void LimpiarCamposExperiencia()
         {
+            txtDescripcionExperiencia.Clear();
             txtCargo.Clear();
             txtEntidad.Clear();
             txtAnioInicioExp.Clear();
@@ -2034,20 +2090,21 @@ namespace Staffly
                 formaciones.Columns.Add("Titulo", typeof(string));
                 formaciones.Columns.Add("Inicio", typeof(int));
                 formaciones.Columns.Add("Fin", typeof(int));
-                formaciones.Columns.Add("Departamento", typeof(int));
                 formaciones.Columns.Add("Archivo", typeof(string)); formaciones.Columns.Add("Mime", typeof(string)); formaciones.Columns.Add("Contenido", typeof(byte[]));
                 foreach (dynamic f in listaFormaciones)
                     formaciones.Rows.Add(f.Institucion, f.Titulo, f.AnioInicio,
-                        f.AnioFin, f.IdDepto == null ? (object)DBNull.Value : (object)f.IdDepto, (object)f.Archivo ?? DBNull.Value, (object)f.Mime ?? DBNull.Value, (object)f.Contenido ?? DBNull.Value);
+                        f.AnioFin, (object)f.Archivo ?? DBNull.Value, (object)f.Mime ?? DBNull.Value, (object)f.Contenido ?? DBNull.Value);
 
                 var experiencias = new DataTable();
                 experiencias.Columns.Add("Cargo", typeof(string));
                 experiencias.Columns.Add("Entidad", typeof(string));
                 experiencias.Columns.Add("Inicio", typeof(int));
                 experiencias.Columns.Add("Fin", typeof(int));
+                experiencias.Columns.Add("Descripcion", typeof(string));
                 foreach (dynamic x in listaExperiencias)
                     experiencias.Rows.Add(x.Cargo, x.Entidad, x.AnioInicio,
-                        x.AnioFin == null ? (object)DBNull.Value : (object)x.AnioFin);
+                        x.AnioFin == null ? (object)DBNull.Value : (object)x.AnioFin,
+                        (object)x.Descripcion ?? DBNull.Value);
 
                 var habilidades = new DataTable();
                 habilidades.Columns.Add("Nombre", typeof(string));

@@ -73,11 +73,8 @@ namespace Staffly
             pnlCampoTituloAcademico = new Panel();
             txtTituloAcademico = new TextBox();
             tlpFilaFormacionB = new TableLayoutPanel();
-            lblDeptoFormacion = new Label();
             lblAnioInicioFormacion = new Label();
             lblAnioFinFormacion = new Label();
-            pnlCampoDeptoFormacion = new Panel();
-            cboDeptoFormacion = new ComboBox();
             pnlCampoAnioInicioFormacion = new Panel();
             txtAnioInicioFormacion = new TextBox();
             pnlCampoAnioFinFormacion = new Panel();
@@ -165,6 +162,9 @@ namespace Staffly
             btnCancelar = new Button();
             btnGuardar = new Button();
             pnlLineaPie = new Panel();
+            lblDescripcionExperiencia = new Label();
+            pnlDescripcionExperiencia = new Panel();
+            txtDescripcionExperiencia = new TextBox();
             tlpRaiz.SuspendLayout();
             pnlScrollCuerpo.SuspendLayout();
             tlpCuerpo.SuspendLayout();
@@ -189,7 +189,6 @@ namespace Staffly
             pnlCampoInstitucion.SuspendLayout();
             pnlCampoTituloAcademico.SuspendLayout();
             tlpFilaFormacionB.SuspendLayout();
-            pnlCampoDeptoFormacion.SuspendLayout();
             pnlCampoAnioInicioFormacion.SuspendLayout();
             pnlCampoAnioFinFormacion.SuspendLayout();
             pnlListaFormacion.SuspendLayout();
@@ -226,6 +225,7 @@ namespace Staffly
             pnlListaReferencias.SuspendLayout();
             pnlPie.SuspendLayout();
             tlpPie.SuspendLayout();
+            pnlDescripcionExperiencia.SuspendLayout();
             SuspendLayout();
             // 
             // tlpRaiz
@@ -268,14 +268,14 @@ namespace Staffly
             tlpCuerpo.Controls.Add(tlpMedio, 1, 0);
             tlpCuerpo.Controls.Add(tlpDerecha, 2, 0);
             tlpCuerpo.Dock = DockStyle.Fill;
-            tlpCuerpo.MinimumSize = new Size(1040, 1020);
             tlpCuerpo.Location = new Point(0, 0);
             tlpCuerpo.Margin = new Padding(0);
+            tlpCuerpo.MinimumSize = new Size(1040, 1020);
             tlpCuerpo.Name = "tlpCuerpo";
             tlpCuerpo.Padding = new Padding(28, 12, 28, 12);
             tlpCuerpo.RowCount = 1;
             tlpCuerpo.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpCuerpo.Size = new Size(1267, 840);
+            tlpCuerpo.Size = new Size(1267, 1020);
             tlpCuerpo.TabIndex = 1;
             // 
             // pnlTarjetaContacto
@@ -287,7 +287,7 @@ namespace Staffly
             pnlTarjetaContacto.Margin = new Padding(0, 0, 8, 0);
             pnlTarjetaContacto.Name = "pnlTarjetaContacto";
             pnlTarjetaContacto.Padding = new Padding(1);
-            pnlTarjetaContacto.Size = new Size(355, 816);
+            pnlTarjetaContacto.Size = new Size(355, 996);
             pnlTarjetaContacto.TabIndex = 0;
             // 
             // tlpContacto
@@ -332,7 +332,7 @@ namespace Staffly
             tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
             tlpContacto.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tlpContacto.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
-            tlpContacto.Size = new Size(353, 814);
+            tlpContacto.Size = new Size(353, 994);
             tlpContacto.TabIndex = 0;
             // 
             // tlpEncContacto
@@ -765,7 +765,7 @@ namespace Staffly
             pnlCampoObjetivo.Margin = new Padding(0);
             pnlCampoObjetivo.Name = "pnlCampoObjetivo";
             pnlCampoObjetivo.Padding = new Padding(12, 10, 12, 8);
-            pnlCampoObjetivo.Size = new Size(317, 180);
+            pnlCampoObjetivo.Size = new Size(317, 360);
             pnlCampoObjetivo.TabIndex = 14;
             pnlCampoObjetivo.Tag = "campo";
             // 
@@ -781,7 +781,7 @@ namespace Staffly
             txtObjetivo.Name = "txtObjetivo";
             txtObjetivo.PlaceholderText = "Describe el objetivo profesional";
             txtObjetivo.ScrollBars = ScrollBars.Vertical;
-            txtObjetivo.Size = new Size(293, 162);
+            txtObjetivo.Size = new Size(293, 342);
             txtObjetivo.TabIndex = 6;
             // 
             // lblContador
@@ -789,7 +789,7 @@ namespace Staffly
             lblContador.Dock = DockStyle.Fill;
             lblContador.Font = new Font("Segoe UI", 8F);
             lblContador.ForeColor = Color.FromArgb(110, 110, 110);
-            lblContador.Location = new Point(18, 786);
+            lblContador.Location = new Point(18, 966);
             lblContador.Margin = new Padding(0);
             lblContador.Name = "lblContador";
             lblContador.Size = new Size(317, 20);
@@ -810,7 +810,7 @@ namespace Staffly
             tlpMedio.RowCount = 2;
             tlpMedio.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
             tlpMedio.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
-            tlpMedio.Size = new Size(383, 816);
+            tlpMedio.Size = new Size(383, 996);
             tlpMedio.TabIndex = 1;
             // 
             // pnlTarjetaFormacion
@@ -822,7 +822,7 @@ namespace Staffly
             pnlTarjetaFormacion.Margin = new Padding(0, 0, 0, 8);
             pnlTarjetaFormacion.Name = "pnlTarjetaFormacion";
             pnlTarjetaFormacion.Padding = new Padding(1);
-            pnlTarjetaFormacion.Size = new Size(383, 400);
+            pnlTarjetaFormacion.Size = new Size(383, 490);
             pnlTarjetaFormacion.TabIndex = 0;
             // 
             // tlpFormacion
@@ -845,7 +845,7 @@ namespace Staffly
             tlpFormacion.RowStyles.Add(new RowStyle(SizeType.Absolute, 72F));
             tlpFormacion.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
             tlpFormacion.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpFormacion.Size = new Size(381, 398);
+            tlpFormacion.Size = new Size(381, 488);
             tlpFormacion.TabIndex = 0;
             // 
             // tlpEncFormacion
@@ -1002,16 +1002,13 @@ namespace Staffly
             // 
             // tlpFilaFormacionB
             // 
-            tlpFilaFormacionB.ColumnCount = 3;
+            tlpFilaFormacionB.ColumnCount = 2;
             tlpFilaFormacionB.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-            tlpFilaFormacionB.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            tlpFilaFormacionB.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
-            tlpFilaFormacionB.Controls.Add(lblDeptoFormacion, 0, 0);
-            tlpFilaFormacionB.Controls.Add(lblAnioInicioFormacion, 1, 0);
-            tlpFilaFormacionB.Controls.Add(lblAnioFinFormacion, 2, 0);
-            tlpFilaFormacionB.Controls.Add(pnlCampoDeptoFormacion, 0, 1);
-            tlpFilaFormacionB.Controls.Add(pnlCampoAnioInicioFormacion, 1, 1);
-            tlpFilaFormacionB.Controls.Add(pnlCampoAnioFinFormacion, 2, 1);
+            tlpFilaFormacionB.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tlpFilaFormacionB.Controls.Add(lblAnioInicioFormacion, 0, 0);
+            tlpFilaFormacionB.Controls.Add(lblAnioFinFormacion, 1, 0);
+            tlpFilaFormacionB.Controls.Add(pnlCampoAnioInicioFormacion, 0, 1);
+            tlpFilaFormacionB.Controls.Add(pnlCampoAnioFinFormacion, 1, 1);
             tlpFilaFormacionB.Dock = DockStyle.Fill;
             tlpFilaFormacionB.Location = new Point(18, 124);
             tlpFilaFormacionB.Margin = new Padding(0);
@@ -1022,28 +1019,15 @@ namespace Staffly
             tlpFilaFormacionB.Size = new Size(345, 72);
             tlpFilaFormacionB.TabIndex = 2;
             // 
-            // lblDeptoFormacion
-            // 
-            lblDeptoFormacion.Dock = DockStyle.Fill;
-            lblDeptoFormacion.Font = new Font("Segoe UI", 8.5F);
-            lblDeptoFormacion.ForeColor = Color.FromArgb(110, 110, 110);
-            lblDeptoFormacion.Location = new Point(0, 0);
-            lblDeptoFormacion.Margin = new Padding(0);
-            lblDeptoFormacion.Name = "lblDeptoFormacion";
-            lblDeptoFormacion.Size = new Size(172, 22);
-            lblDeptoFormacion.TabIndex = 2;
-            lblDeptoFormacion.Text = "Departamento";
-            lblDeptoFormacion.TextAlign = ContentAlignment.BottomLeft;
-            // 
             // lblAnioInicioFormacion
             // 
             lblAnioInicioFormacion.Dock = DockStyle.Fill;
             lblAnioInicioFormacion.Font = new Font("Segoe UI", 8.5F);
             lblAnioInicioFormacion.ForeColor = Color.FromArgb(110, 110, 110);
-            lblAnioInicioFormacion.Location = new Point(180, 0);
-            lblAnioInicioFormacion.Margin = new Padding(8, 0, 0, 0);
+            lblAnioInicioFormacion.Location = new Point(0, 0);
+            lblAnioInicioFormacion.Margin = new Padding(0);
             lblAnioInicioFormacion.Name = "lblAnioInicioFormacion";
-            lblAnioInicioFormacion.Size = new Size(78, 22);
+            lblAnioInicioFormacion.Size = new Size(172, 22);
             lblAnioInicioFormacion.TabIndex = 0;
             lblAnioInicioFormacion.Text = "Año inicio";
             lblAnioInicioFormacion.TextAlign = ContentAlignment.BottomLeft;
@@ -1053,50 +1037,24 @@ namespace Staffly
             lblAnioFinFormacion.Dock = DockStyle.Fill;
             lblAnioFinFormacion.Font = new Font("Segoe UI", 8.5F);
             lblAnioFinFormacion.ForeColor = Color.FromArgb(110, 110, 110);
-            lblAnioFinFormacion.Location = new Point(266, 0);
+            lblAnioFinFormacion.Location = new Point(180, 0);
             lblAnioFinFormacion.Margin = new Padding(8, 0, 0, 0);
             lblAnioFinFormacion.Name = "lblAnioFinFormacion";
-            lblAnioFinFormacion.Size = new Size(79, 22);
+            lblAnioFinFormacion.Size = new Size(165, 22);
             lblAnioFinFormacion.TabIndex = 1;
             lblAnioFinFormacion.Text = "Año fin";
             lblAnioFinFormacion.TextAlign = ContentAlignment.BottomLeft;
-            // 
-            // pnlCampoDeptoFormacion
-            // 
-            pnlCampoDeptoFormacion.BackColor = Color.FromArgb(245, 242, 234);
-            pnlCampoDeptoFormacion.Controls.Add(cboDeptoFormacion);
-            pnlCampoDeptoFormacion.Dock = DockStyle.Fill;
-            pnlCampoDeptoFormacion.Location = new Point(0, 22);
-            pnlCampoDeptoFormacion.Margin = new Padding(0, 0, 8, 12);
-            pnlCampoDeptoFormacion.Name = "pnlCampoDeptoFormacion";
-            pnlCampoDeptoFormacion.Padding = new Padding(8, 6, 6, 0);
-            pnlCampoDeptoFormacion.Size = new Size(164, 38);
-            pnlCampoDeptoFormacion.TabIndex = 3;
-            pnlCampoDeptoFormacion.Tag = "campo";
-            // 
-            // cboDeptoFormacion
-            // 
-            cboDeptoFormacion.BackColor = Color.FromArgb(245, 242, 234);
-            cboDeptoFormacion.Dock = DockStyle.Fill;
-            cboDeptoFormacion.DropDownStyle = ComboBoxStyle.DropDownList;
-            cboDeptoFormacion.FlatStyle = FlatStyle.Flat;
-            cboDeptoFormacion.Font = new Font("Segoe UI", 10.5F);
-            cboDeptoFormacion.Items.AddRange(new object[] { "Tecnología", "Recursos Humanos", "Finanzas", "Operaciones", "Ventas" });
-            cboDeptoFormacion.Location = new Point(8, 6);
-            cboDeptoFormacion.Name = "cboDeptoFormacion";
-            cboDeptoFormacion.Size = new Size(150, 27);
-            cboDeptoFormacion.TabIndex = 4;
             // 
             // pnlCampoAnioInicioFormacion
             // 
             pnlCampoAnioInicioFormacion.BackColor = Color.FromArgb(245, 242, 234);
             pnlCampoAnioInicioFormacion.Controls.Add(txtAnioInicioFormacion);
             pnlCampoAnioInicioFormacion.Dock = DockStyle.Fill;
-            pnlCampoAnioInicioFormacion.Location = new Point(180, 22);
-            pnlCampoAnioInicioFormacion.Margin = new Padding(8, 0, 8, 12);
+            pnlCampoAnioInicioFormacion.Location = new Point(0, 22);
+            pnlCampoAnioInicioFormacion.Margin = new Padding(0, 0, 8, 12);
             pnlCampoAnioInicioFormacion.Name = "pnlCampoAnioInicioFormacion";
             pnlCampoAnioInicioFormacion.Padding = new Padding(12, 10, 12, 0);
-            pnlCampoAnioInicioFormacion.Size = new Size(70, 38);
+            pnlCampoAnioInicioFormacion.Size = new Size(164, 38);
             pnlCampoAnioInicioFormacion.TabIndex = 4;
             pnlCampoAnioInicioFormacion.Tag = "campo";
             // 
@@ -1110,7 +1068,7 @@ namespace Staffly
             txtAnioInicioFormacion.MaxLength = 4;
             txtAnioInicioFormacion.Name = "txtAnioInicioFormacion";
             txtAnioInicioFormacion.PlaceholderText = "2020";
-            txtAnioInicioFormacion.Size = new Size(46, 19);
+            txtAnioInicioFormacion.Size = new Size(140, 19);
             txtAnioInicioFormacion.TabIndex = 2;
             // 
             // pnlCampoAnioFinFormacion
@@ -1118,11 +1076,11 @@ namespace Staffly
             pnlCampoAnioFinFormacion.BackColor = Color.FromArgb(245, 242, 234);
             pnlCampoAnioFinFormacion.Controls.Add(txtAnioFinFormacion);
             pnlCampoAnioFinFormacion.Dock = DockStyle.Fill;
-            pnlCampoAnioFinFormacion.Location = new Point(266, 22);
+            pnlCampoAnioFinFormacion.Location = new Point(180, 22);
             pnlCampoAnioFinFormacion.Margin = new Padding(8, 0, 0, 12);
             pnlCampoAnioFinFormacion.Name = "pnlCampoAnioFinFormacion";
             pnlCampoAnioFinFormacion.Padding = new Padding(12, 10, 12, 0);
-            pnlCampoAnioFinFormacion.Size = new Size(79, 38);
+            pnlCampoAnioFinFormacion.Size = new Size(165, 38);
             pnlCampoAnioFinFormacion.TabIndex = 5;
             pnlCampoAnioFinFormacion.Tag = "campo";
             // 
@@ -1136,7 +1094,7 @@ namespace Staffly
             txtAnioFinFormacion.MaxLength = 4;
             txtAnioFinFormacion.Name = "txtAnioFinFormacion";
             txtAnioFinFormacion.PlaceholderText = "2024";
-            txtAnioFinFormacion.Size = new Size(55, 19);
+            txtAnioFinFormacion.Size = new Size(141, 19);
             txtAnioFinFormacion.TabIndex = 3;
             // 
             // btnAgregarFormacion
@@ -1165,7 +1123,7 @@ namespace Staffly
             pnlListaFormacion.Location = new Point(18, 246);
             pnlListaFormacion.Margin = new Padding(0, 6, 0, 0);
             pnlListaFormacion.Name = "pnlListaFormacion";
-            pnlListaFormacion.Size = new Size(345, 144);
+            pnlListaFormacion.Size = new Size(345, 234);
             pnlListaFormacion.TabIndex = 4;
             // 
             // tlpItemsFormacion
@@ -1185,11 +1143,11 @@ namespace Staffly
             pnlTarjetaExperiencia.BackColor = Color.FromArgb(233, 228, 216);
             pnlTarjetaExperiencia.Controls.Add(tlpExperiencia);
             pnlTarjetaExperiencia.Dock = DockStyle.Fill;
-            pnlTarjetaExperiencia.Location = new Point(0, 416);
+            pnlTarjetaExperiencia.Location = new Point(0, 506);
             pnlTarjetaExperiencia.Margin = new Padding(0, 8, 0, 0);
             pnlTarjetaExperiencia.Name = "pnlTarjetaExperiencia";
             pnlTarjetaExperiencia.Padding = new Padding(1);
-            pnlTarjetaExperiencia.Size = new Size(383, 400);
+            pnlTarjetaExperiencia.Size = new Size(383, 490);
             pnlTarjetaExperiencia.TabIndex = 1;
             // 
             // tlpExperiencia
@@ -1212,7 +1170,7 @@ namespace Staffly
             tlpExperiencia.RowStyles.Add(new RowStyle(SizeType.Absolute, 72F));
             tlpExperiencia.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
             tlpExperiencia.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpExperiencia.Size = new Size(381, 398);
+            tlpExperiencia.Size = new Size(381, 488);
             tlpExperiencia.TabIndex = 0;
             // 
             // tlpEncExperiencia
@@ -1490,7 +1448,7 @@ namespace Staffly
             pnlListaExperiencia.Location = new Point(18, 246);
             pnlListaExperiencia.Margin = new Padding(0, 6, 0, 0);
             pnlListaExperiencia.Name = "pnlListaExperiencia";
-            pnlListaExperiencia.Size = new Size(345, 144);
+            pnlListaExperiencia.Size = new Size(345, 234);
             pnlListaExperiencia.TabIndex = 4;
             // 
             // tlpItemsExperiencia
@@ -1520,7 +1478,7 @@ namespace Staffly
             tlpDerecha.RowStyles.Add(new RowStyle(SizeType.Percent, 22.85F));
             tlpDerecha.RowStyles.Add(new RowStyle(SizeType.Percent, 39.07F));
             tlpDerecha.RowStyles.Add(new RowStyle(SizeType.Percent, 38.08F));
-            tlpDerecha.Size = new Size(441, 816);
+            tlpDerecha.Size = new Size(441, 996);
             tlpDerecha.TabIndex = 2;
             // 
             // pnlTarjetaHabilidades
@@ -1532,7 +1490,7 @@ namespace Staffly
             pnlTarjetaHabilidades.Margin = new Padding(0, 0, 0, 8);
             pnlTarjetaHabilidades.Name = "pnlTarjetaHabilidades";
             pnlTarjetaHabilidades.Padding = new Padding(1);
-            pnlTarjetaHabilidades.Size = new Size(441, 178);
+            pnlTarjetaHabilidades.Size = new Size(441, 219);
             pnlTarjetaHabilidades.TabIndex = 0;
             // 
             // tlpHabilidades
@@ -1551,7 +1509,7 @@ namespace Staffly
             tlpHabilidades.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             tlpHabilidades.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
             tlpHabilidades.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpHabilidades.Size = new Size(439, 176);
+            tlpHabilidades.Size = new Size(439, 217);
             tlpHabilidades.TabIndex = 0;
             // 
             // tlpEncHabilidades
@@ -1677,7 +1635,7 @@ namespace Staffly
             flpHabilidades.Location = new Point(18, 100);
             flpHabilidades.Margin = new Padding(0, 4, 0, 0);
             flpHabilidades.Name = "flpHabilidades";
-            flpHabilidades.Size = new Size(403, 68);
+            flpHabilidades.Size = new Size(403, 109);
             flpHabilidades.TabIndex = 2;
             // 
             // pnlTarjetaCompetencias
@@ -1685,11 +1643,11 @@ namespace Staffly
             pnlTarjetaCompetencias.BackColor = Color.FromArgb(233, 228, 216);
             pnlTarjetaCompetencias.Controls.Add(tlpCompetencias);
             pnlTarjetaCompetencias.Dock = DockStyle.Fill;
-            pnlTarjetaCompetencias.Location = new Point(0, 194);
+            pnlTarjetaCompetencias.Location = new Point(0, 235);
             pnlTarjetaCompetencias.Margin = new Padding(0, 8, 0, 8);
             pnlTarjetaCompetencias.Name = "pnlTarjetaCompetencias";
             pnlTarjetaCompetencias.Padding = new Padding(1);
-            pnlTarjetaCompetencias.Size = new Size(441, 302);
+            pnlTarjetaCompetencias.Size = new Size(441, 373);
             pnlTarjetaCompetencias.TabIndex = 1;
             // 
             // tlpCompetencias
@@ -1708,7 +1666,7 @@ namespace Staffly
             tlpCompetencias.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             tlpCompetencias.RowStyles.Add(new RowStyle(SizeType.Absolute, 140F));
             tlpCompetencias.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpCompetencias.Size = new Size(439, 300);
+            tlpCompetencias.Size = new Size(439, 371);
             tlpCompetencias.TabIndex = 0;
             // 
             // tlpEncCompetencias
@@ -1942,7 +1900,7 @@ namespace Staffly
             pnlListaCompetencias.Location = new Point(18, 198);
             pnlListaCompetencias.Margin = new Padding(0, 6, 0, 0);
             pnlListaCompetencias.Name = "pnlListaCompetencias";
-            pnlListaCompetencias.Size = new Size(403, 94);
+            pnlListaCompetencias.Size = new Size(403, 165);
             pnlListaCompetencias.TabIndex = 2;
             // 
             // tlpItemsCompetencias
@@ -1962,11 +1920,11 @@ namespace Staffly
             pnlTarjetaReferencias.BackColor = Color.FromArgb(233, 228, 216);
             pnlTarjetaReferencias.Controls.Add(tlpReferencias);
             pnlTarjetaReferencias.Dock = DockStyle.Fill;
-            pnlTarjetaReferencias.Location = new Point(0, 512);
+            pnlTarjetaReferencias.Location = new Point(0, 624);
             pnlTarjetaReferencias.Margin = new Padding(0, 8, 0, 0);
             pnlTarjetaReferencias.Name = "pnlTarjetaReferencias";
             pnlTarjetaReferencias.Padding = new Padding(1);
-            pnlTarjetaReferencias.Size = new Size(441, 304);
+            pnlTarjetaReferencias.Size = new Size(441, 372);
             pnlTarjetaReferencias.TabIndex = 2;
             // 
             // tlpReferencias
@@ -1985,7 +1943,7 @@ namespace Staffly
             tlpReferencias.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             tlpReferencias.RowStyles.Add(new RowStyle(SizeType.Absolute, 140F));
             tlpReferencias.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tlpReferencias.Size = new Size(439, 302);
+            tlpReferencias.Size = new Size(439, 370);
             tlpReferencias.TabIndex = 0;
             // 
             // tlpEncReferencias
@@ -2243,7 +2201,7 @@ namespace Staffly
             pnlListaReferencias.Location = new Point(18, 198);
             pnlListaReferencias.Margin = new Padding(0, 6, 0, 0);
             pnlListaReferencias.Name = "pnlListaReferencias";
-            pnlListaReferencias.Size = new Size(403, 96);
+            pnlListaReferencias.Size = new Size(403, 164);
             pnlListaReferencias.TabIndex = 2;
             // 
             // tlpItemsReferencias
@@ -2362,6 +2320,46 @@ namespace Staffly
             pnlLineaPie.Size = new Size(1284, 1);
             pnlLineaPie.TabIndex = 1;
             // 
+            // lblDescripcionExperiencia
+            // 
+            lblDescripcionExperiencia.Dock = DockStyle.Fill;
+            lblDescripcionExperiencia.Font = new Font("Segoe UI", 8.5F);
+            lblDescripcionExperiencia.ForeColor = Color.FromArgb(110, 110, 110);
+            lblDescripcionExperiencia.Location = new Point(0, 0);
+            lblDescripcionExperiencia.Margin = new Padding(0);
+            lblDescripcionExperiencia.Name = "lblDescripcionExperiencia";
+            lblDescripcionExperiencia.Size = new Size(100, 23);
+            lblDescripcionExperiencia.TabIndex = 0;
+            lblDescripcionExperiencia.Text = "Descripción de responsabilidades";
+            lblDescripcionExperiencia.TextAlign = ContentAlignment.BottomLeft;
+            // 
+            // pnlDescripcionExperiencia
+            // 
+            pnlDescripcionExperiencia.BackColor = Color.FromArgb(245, 242, 234);
+            pnlDescripcionExperiencia.Controls.Add(txtDescripcionExperiencia);
+            pnlDescripcionExperiencia.Dock = DockStyle.Fill;
+            pnlDescripcionExperiencia.Location = new Point(0, 0);
+            pnlDescripcionExperiencia.Margin = new Padding(0, 0, 0, 5);
+            pnlDescripcionExperiencia.Name = "pnlDescripcionExperiencia";
+            pnlDescripcionExperiencia.Padding = new Padding(10, 5, 10, 5);
+            pnlDescripcionExperiencia.Size = new Size(200, 100);
+            pnlDescripcionExperiencia.TabIndex = 0;
+            // 
+            // txtDescripcionExperiencia
+            // 
+            txtDescripcionExperiencia.BackColor = Color.FromArgb(245, 242, 234);
+            txtDescripcionExperiencia.BorderStyle = BorderStyle.None;
+            txtDescripcionExperiencia.Dock = DockStyle.Fill;
+            txtDescripcionExperiencia.Font = new Font("Segoe UI", 9.5F);
+            txtDescripcionExperiencia.Location = new Point(10, 5);
+            txtDescripcionExperiencia.MaxLength = 500;
+            txtDescripcionExperiencia.Multiline = true;
+            txtDescripcionExperiencia.Name = "txtDescripcionExperiencia";
+            txtDescripcionExperiencia.PlaceholderText = "Describe las responsabilidades y funciones...";
+            txtDescripcionExperiencia.ScrollBars = ScrollBars.Vertical;
+            txtDescripcionExperiencia.Size = new Size(180, 90);
+            txtDescripcionExperiencia.TabIndex = 0;
+            // 
             // FrmRegistrarColaborador
             // 
             AutoScaleDimensions = new SizeF(96F, 96F);
@@ -2410,7 +2408,6 @@ namespace Staffly
             pnlCampoTituloAcademico.ResumeLayout(false);
             pnlCampoTituloAcademico.PerformLayout();
             tlpFilaFormacionB.ResumeLayout(false);
-            pnlCampoDeptoFormacion.ResumeLayout(false);
             pnlCampoAnioInicioFormacion.ResumeLayout(false);
             pnlCampoAnioInicioFormacion.PerformLayout();
             pnlCampoAnioFinFormacion.ResumeLayout(false);
@@ -2465,6 +2462,8 @@ namespace Staffly
             pnlListaReferencias.PerformLayout();
             pnlPie.ResumeLayout(false);
             tlpPie.ResumeLayout(false);
+            pnlDescripcionExperiencia.ResumeLayout(false);
+            pnlDescripcionExperiencia.PerformLayout();
             ResumeLayout(false);
         }
 
@@ -2510,6 +2509,9 @@ namespace Staffly
         private Label lblContador;
         private TableLayoutPanel tlpMedio;
         private Panel pnlTarjetaFormacion;
+        private Label lblDescripcionExperiencia;
+        private Panel pnlDescripcionExperiencia;
+        private TextBox txtDescripcionExperiencia;
         private TableLayoutPanel tlpFormacion;
         private TableLayoutPanel tlpEncFormacion;
         private Label lblIconoFormacion;
@@ -2529,9 +2531,6 @@ namespace Staffly
         private Label lblAnioFinFormacion;
         private Panel pnlCampoAnioFinFormacion;
         private TextBox txtAnioFinFormacion;
-        private Label lblDeptoFormacion;
-        private Panel pnlCampoDeptoFormacion;
-        private ComboBox cboDeptoFormacion;
         private Button btnAgregarFormacion;
         private Panel pnlListaFormacion;
         private TableLayoutPanel tlpItemsFormacion;

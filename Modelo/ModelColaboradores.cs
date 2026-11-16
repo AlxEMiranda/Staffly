@@ -214,7 +214,7 @@ namespace Modelo
         {
             const string q = @"
                 SELECT f.id_formacion, f.institucion, f.titulo,
-                       f.anio_inicio, f.anio_fin, f.id_departamento,
+                       f.anio_inicio, f.anio_fin,
                        doc.id_documento, doc.nombre_archivo,
                        doc.tipo_mime, doc.contenido, doc.fecha_carga
                 FROM dbo.formaciones AS f
@@ -1009,11 +1009,9 @@ namespace Modelo
             var consultas = new Dictionary<string, string>
             {
                 { "Formación", @"SELECT f.institucion, f.titulo, f.anio_inicio, f.anio_fin,
-                    f.id_departamento, d.departamento AS nombre_departamento,
-                    doc.nombre_archivo AS nombre_diploma,
+                                        doc.nombre_archivo AS nombre_diploma,
                     doc.huella AS huella_diploma
                     FROM dbo.formaciones f
-                    LEFT JOIN dbo.departamentos d ON d.id_departamento = f.id_departamento
                     OUTER APPLY (SELECT TOP (1) df.nombre_archivo,
                         CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', df.contenido), 2) AS huella
                         FROM dbo.documentos_formacion df
@@ -1188,7 +1186,6 @@ namespace Modelo
                     CompararDocumento(cambios, "formación", anterior, nuevo);
                     CompararCampoLista(cambios, "Año de inicio de formación", anterior, nuevo, "anio_inicio");
                     CompararCampoLista(cambios, "Año de fin de formación", anterior, nuevo, "anio_fin");
-                    CompararCampoLista(cambios, "Departamento de formación", anterior, nuevo, "nombre_departamento");
                     break;
                 case "Experiencia":
                     CompararCampoLista(cambios, "Cargo de experiencia", anterior, nuevo, "cargo");
@@ -1499,12 +1496,12 @@ namespace Modelo
                         foreach (DataRow r in formaciones.Rows)
                         {
                             int idFormacion = EjecutarInsertId(conexion, tx, @"INSERT INTO dbo.formaciones
-                                (institucion,titulo,anio_inicio,anio_fin,id_departamento,id_colaborador)
+                                (institucion,titulo,anio_inicio,anio_fin,id_colaborador)
                                 OUTPUT INSERTED.id_formacion
-                                VALUES(@I,@T,@AI,@AF,@D,@Id)",
+                                VALUES(@I,@T,@AI,@AF,@Id)",
                                 new SqlParameter("@I", r["Institucion"]), new SqlParameter("@T", r["Titulo"]),
                                 new SqlParameter("@AI", r["Inicio"]), new SqlParameter("@AF", r["Fin"]),
-                                new SqlParameter("@D", r["Departamento"]), new SqlParameter("@Id", idColaborador));
+                                new SqlParameter("@Id", idColaborador));
                             GuardarDocumentosFila(conexion, tx, "documentos_formacion", "id_formacion",
                                 idFormacion, r, ClaveFormacion(r), diplomasAnteriores);
                         }

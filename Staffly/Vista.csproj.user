@@ -113,7 +113,13 @@
     <Compile Update="FrmLogin.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Update="FrmMiPerfil.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Update="FrmNotificaciones.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="FrmPerfil.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Update="FrmPin.cs">
