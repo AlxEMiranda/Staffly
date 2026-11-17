@@ -2270,7 +2270,7 @@
             lblInfoPie.Name = "lblInfoPie";
             lblInfoPie.Size = new System.Drawing.Size(820, 47);
             lblInfoPie.TabIndex = 1;
-            lblInfoPie.Text = "Al guardar se registra el colaborador, se anota en el historial y se muestra la notificación de ingreso.";
+            lblInfoPie.Text = "Los cambios de Mi Perfil se guardan únicamente al confirmar y quedan registrados en el historial.";
             lblInfoPie.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // btnCancelar

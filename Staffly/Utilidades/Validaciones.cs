@@ -44,7 +44,7 @@ namespace Staffly.Utilidades
             !EsVacioOBlanco(contrasena) && string.Equals(contrasena, confirmar, StringComparison.Ordinal);
 
         public static bool EsIdValido(int id) => id > 0;
-        public static bool EsRolUsuarioValido(int idRol) => idRol == 1 || idRol == 2;
+        public static bool EsRolUsuarioValido(int idRol) => idRol == 1 || idRol == 2 || idRol == 3;
         public static bool EsEstadoUsuarioValido(int idEstado) => idEstado == 1 || idEstado == 2 || idEstado == 3;
         public static bool PuedeAdministrarOtroUsuario(int idActual, int idObjetivo) =>
             EsIdValido(idActual) && EsIdValido(idObjetivo) && idActual != idObjetivo;

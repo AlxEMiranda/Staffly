@@ -1,4 +1,18 @@
-﻿CREATE DATABASE staffy;
+﻿-- STAFFLY 1.7 - INSTALACION NUEVA UNIFICADA Y LIMPIA
+-- Incluye colaboradores, Mi Perfil sobre colaboradores, historial y documentos.
+-- NO crea perfil_competencias, perfil_experiencias, perfil_formaciones,
+-- perfil_habilidades ni perfiles_usuario.
+-- ATENCION: ejecutar SOLO para una instalacion NUEVA; crea la base staffy.
+-- Para la base existente, usar el script de limpieza separado.
+
+-- STAFFLY - ESQUEMA UNIFICADO PARA INSTALACION NUEVA
+-- Incluye cambios 1.5, documentos y mejoras Mi perfil (sobre colaboradores).
+-- NO crea tablas perfil_*; el perfil utiliza el colaborador vinculado al usuario.
+-- ADVERTENCIA: SOLO PARA INSTALACION NUEVA.
+-- No ejecutar sobre una base existente: contiene CREATE DATABASE y CREATE TABLE.
+-- Configurar correo y clave SMTP desde el asistente de Staffly.
+
+CREATE DATABASE staffy;
 GO
 USE staffy;
 GO
@@ -106,6 +120,8 @@ CREATE TABLE colaboradores (
     foto VARBINARY(MAX) NULL,
     fecha_ingreso DATETIME NOT NULL DEFAULT GETDATE(),
     fecha_baja DATETIME NULL,
+    fecha_nacimiento DATE NULL,
+    fecha_inicio_laboral DATE NULL,
     id_cargo INT NULL,
     id_departamento INT NOT NULL,
     id_estado_colaborador INT NOT NULL DEFAULT 1,
@@ -118,7 +134,6 @@ CREATE TABLE formaciones (
     titulo VARCHAR(120) NOT NULL,
     anio_inicio INT NOT NULL,
     anio_fin INT NOT NULL,
-    id_departamento INT NULL,
     id_colaborador INT NOT NULL
 );
 
@@ -128,6 +143,7 @@ CREATE TABLE experiencias (
     institucion VARCHAR(120) NOT NULL,
     anio_inicio INT NOT NULL,
     anio_fin INT NULL,
+    descripcion NVARCHAR(500) NULL,
     id_colaborador INT NOT NULL
 );
 
@@ -139,7 +155,35 @@ CREATE TABLE habilidades (
 CREATE TABLE habilidades_colaborador (
     id_habilidad_colaborador INT IDENTITY(1,1) PRIMARY KEY NOT NULL,
     id_colaborador INT NOT NULL,
-    id_habilidad INT NOT NULL
+    id_habilidad INT NOT NULL,
+    tipo_habilidad VARCHAR(10) NULL,
+    CONSTRAINT CK_habilidades_colaborador_tipo_habilidad
+        CHECK (tipo_habilidad IN ('Blanda', 'Tecnica'))
+);
+
+-- Documentos adjuntos a formaciones y habilidades.
+CREATE TABLE documentos_formacion (
+    id_documento INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    id_formacion INT NOT NULL,
+    nombre_archivo NVARCHAR(255) NOT NULL,
+    tipo_mime VARCHAR(100) NOT NULL,
+    contenido VARBINARY(MAX) NOT NULL,
+    fecha_carga DATETIME2 NOT NULL
+        CONSTRAINT DF_documentos_formacion_fecha DEFAULT SYSDATETIME(),
+    CONSTRAINT FK_documentos_formacion FOREIGN KEY (id_formacion)
+        REFERENCES dbo.formaciones(id_formacion) ON DELETE CASCADE
+);
+
+CREATE TABLE documentos_habilidad (
+    id_documento INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    id_habilidad_colaborador INT NOT NULL,
+    nombre_archivo NVARCHAR(255) NOT NULL,
+    tipo_mime VARCHAR(100) NOT NULL,
+    contenido VARBINARY(MAX) NOT NULL,
+    fecha_carga DATETIME2 NOT NULL
+        CONSTRAINT DF_documentos_habilidad_fecha DEFAULT SYSDATETIME(),
+    CONSTRAINT FK_documentos_habilidad FOREIGN KEY (id_habilidad_colaborador)
+        REFERENCES dbo.habilidades_colaborador(id_habilidad_colaborador) ON DELETE CASCADE
 );
 
 CREATE TABLE competencias (
@@ -277,7 +321,6 @@ ALTER TABLE colaboradores ADD CONSTRAINT fk_usuarios_colaboradores_reg FOREIGN K
 ALTER TABLE colaboradores ADD CONSTRAINT fk_cargos_colaboradores FOREIGN KEY (id_cargo) REFERENCES cargos(id_cargo);
 
 ALTER TABLE formaciones ADD CONSTRAINT fk_colaboradores_formaciones FOREIGN KEY (id_colaborador) REFERENCES colaboradores(id_colaborador);
-ALTER TABLE formaciones ADD CONSTRAINT fk_departamentos_formaciones FOREIGN KEY (id_departamento) REFERENCES departamentos(id_departamento);
 
 ALTER TABLE experiencias ADD CONSTRAINT fk_colaboradores_experiencias FOREIGN KEY (id_colaborador) REFERENCES colaboradores(id_colaborador);
 
@@ -295,6 +338,12 @@ ALTER TABLE usuarios ADD CONSTRAINT fk_roles_usuarios FOREIGN KEY (id_rol) REFER
 ALTER TABLE usuarios ADD CONSTRAINT fk_estado_usuarios_fk FOREIGN KEY (id_estado_usuario) REFERENCES estado_usuarios(id_estado_usuario);
 ALTER TABLE usuarios ADD CONSTRAINT fk_colaboradores_usuarios FOREIGN KEY (id_colaborador) REFERENCES colaboradores(id_colaborador);
 ALTER TABLE usuarios ADD CONSTRAINT fk_usuarios_creador FOREIGN KEY (id_usuario_creador) REFERENCES usuarios(id_usuario);
+
+-- Cada colaborador puede estar vinculado a una sola cuenta.
+-- Permite usuarios sin colaborador para el primer uso y la vinculación posterior.
+CREATE UNIQUE INDEX UX_usuarios_id_colaborador_vinculado
+    ON dbo.usuarios(id_colaborador)
+    WHERE id_colaborador IS NOT NULL;
 
 ALTER TABLE permisos_usuario ADD CONSTRAINT fk_usuarios_permisos_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario);
 ALTER TABLE permisos_usuario ADD CONSTRAINT fk_permisos_permisos_usuario FOREIGN KEY (id_permiso) REFERENCES permisos(id_permiso);
@@ -372,6 +421,7 @@ INSERT INTO tipos_accion (tipo_accion, categoria) VALUES
 ('Registro de colaborador', 'Colaboradores'),
 ('Actualización de colaborador', 'Colaboradores'),
 ('Cambio de estado', 'Colaboradores'),
+('Eliminación', 'Colaboradores'),
 ('Búsqueda', 'Búsquedas'),
 ('Inicio de sesión', 'Sesiones'),
 ('Gestión de usuarios', 'Usuarios'),
@@ -395,13 +445,16 @@ INSERT INTO tipos_accion (tipo_accion, categoria) VALUES
 ('Contraseña restablecida', 'Seguridad'),
 ('Cambio obligatorio de contraseña', 'Seguridad'),
 ('Cuenta bloqueada permanentemente', 'Seguridad'),
-('Cuenta desbloqueada por administrador', 'Seguridad');
+('Cuenta desbloqueada por administrador', 'Seguridad'),
+('Gestión de catálogos', 'Sistema'),
+('Actualización de perfil', 'Sistema'),
+('Vinculación de colaborador', 'Sistema');
 
 INSERT INTO configuraciones (clave, valor, categoria, descripcion) VALUES 
 ('smtp_servidor', 'smtp.gmail.com', 'Correo', 'Servidor SMTP'),
 ('smtp_puerto', '587', 'Correo', 'Puerto SMTP'),
-('correo_remitente', 'ebthxx@gmail.com', 'Correo', 'Correo que envia los PIN'),
-('clave_aplicacion', 'zrwxresugaizpcom', 'Correo', 'Clave de aplicacion'),
+('correo_remitente', 'CONFIGURAR_CORREO', 'Correo', 'Correo que envia los PIN'),
+('clave_aplicacion', 'CONFIGURAR_CLAVE_SMTP', 'Correo', 'Clave de aplicacion'),
 ('pin_vencimiento_min', '10', 'Correo', 'Minutos de vigencia del PIN'),
 ('pin_intentos_max', '3', 'Correo', 'Intentos permitidos para el PIN'),
 ('pass_longitud_minima', '8', 'Seguridad', 'Longitud minima de la contraseña'),
@@ -425,7 +478,7 @@ INSERT INTO configuraciones (clave, valor, categoria, descripcion) VALUES
 ('primer_uso_completado', '0', 'Sistema', '1 cuando termina el asistente inicial'),
 ('version_app', '1.0.0', 'Sistema', 'Version de Staffly');
 
-PRINT 'Base de datos stafflyy creada con esquema unificado.';
+PRINT 'Base de datos staffy creada con esquema unificado.';
 
 -- ==========================================================
 -- PROCEDIMIENTOS DE ESTADO

@@ -106,6 +106,9 @@ namespace Staffly
 
             ConfigurarTemporizadorNotificaciones();
 
+            // Solo Administrador visualiza la campana.
+            customHeaderBar1.ShowBellButton = ControllerLogin.IdRol == 1;
+
             // Registrar eventos de navegación.
             ConfigurarEventos();
 
@@ -114,6 +117,15 @@ namespace Staffly
 
             // Mostrar únicamente los módulos permitidos.
             AplicarPermisosAlHeader();
+
+            // El colaborador no puede abrir el dashboard de gestión.
+            if (ControllerLogin.IdRol == 3)
+            {
+                _inicializando = false;
+                Shown += (s, e) => AbrirMiPerfil();
+                ActualizarHeader();
+                return;
+            }
 
             // Crear el Dashboard inicial.
             frmDashboard = new FrmDashboard();
@@ -271,7 +283,7 @@ namespace Staffly
 
             // Inicio está disponible para usuarios
             // que hayan iniciado sesión.
-            opciones.Add("Inicio");
+            if (ControllerLogin.IdRol != 3) opciones.Add("Inicio");
 
             if (TienePermiso("Ver colaboradores"))
             {
@@ -293,7 +305,7 @@ namespace Staffly
             customHeaderBar1.Items = opciones.ToArray();
 
             // Catálogos disponibles únicamente para administradores.
-            customHeaderBar1.ShowSettingsButton = ControllerLogin.IdRol == 1;
+            customHeaderBar1.ShowSettingsButton = ControllerLogin.IdRol != 3 && TienePermiso("Ver configuración");
         }
 
         private void CerrarCatalogosAnterior()
@@ -323,14 +335,14 @@ namespace Staffly
 
         private void AbrirCatalogos()
         {
-            if (_cerrandoSesion || ControllerLogin.IdRol != 1)
+            if (_cerrandoSesion || ControllerLogin.IdRol == 3)
                 return;
 
             try
             {
-                if (!ControllerPermisos.TengoPermiso("Gestionar usuarios"))
+                if (!ControllerPermisos.TengoPermiso("Ver configuración"))
                 {
-                    MessageBox.Show(this, "No tiene permiso para administrar catálogos.");
+                    MessageBox.Show(this, "No tiene permiso para acceder a Configuración.");
                     return;
                 }
 
@@ -508,7 +520,7 @@ namespace Staffly
             customHeaderBar1.UserRole =
                 ControllerLogin.IdRol == 1
                     ? "Administrador"
-                    : "Operador";
+                    : ControllerLogin.IdRol == 3 ? "Colaborador" : "Operador";
 
             // Opciones del menú del usuario.
             customHeaderBar1.UserMenuItems =
@@ -795,6 +807,7 @@ namespace Staffly
                     // ==============================
 
                     case "Inicio":
+                        if (ControllerLogin.IdRol == 3) { AbrirMiPerfil(); return; }
 
                         if (frmDashboard == null ||
                             frmDashboard.IsDisposed)
@@ -970,6 +983,8 @@ namespace Staffly
             object sender,
             EventArgs e)
         {
+            if (ControllerLogin.IdRol != 1) return;
+
             // Consultar las notificaciones iniciales.
             await ActualizarIndicadorNotificacionesAsync();
 
@@ -1001,6 +1016,7 @@ namespace Staffly
         private async Task ActualizarIndicadorNotificacionesAsync()
         {
             // Evitar consultas innecesarias o simultáneas.
+            if (ControllerLogin.IdRol != 1) return;
             if (_detenerNotificaciones ||
                 _consultandoNotificaciones ||
                 IsDisposed ||
@@ -1072,7 +1088,8 @@ namespace Staffly
             object sender,
             EventArgs e)
         {
-            if (_abriendoNotificaciones ||
+            if (ControllerLogin.IdRol != 1 ||
+                _abriendoNotificaciones ||
                 _cerrandoSesion ||
                 _detenerNotificaciones)
             {

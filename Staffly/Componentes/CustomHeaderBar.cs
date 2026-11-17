@@ -69,6 +69,7 @@ namespace Staffly.Componentes
         private bool responsive = true;
         private bool showSettingsButton = true;
         private bool showBellBadge = true;
+        private bool showBellButton = true;
         private int sidePadding = 24;
 
         private HeaderShape navShape = HeaderShape.Pill;
@@ -303,6 +304,15 @@ namespace Staffly.Componentes
         {
             get => showBellBadge;
             set { showBellBadge = value; Invalidate(); }
+        }
+
+        [Category("Behavior Custom")]
+        [Description("Muestra u oculta completamente la campana de notificaciones.")]
+        [DefaultValue(true)]
+        public bool ShowBellButton
+        {
+            get => showBellButton;
+            set { showBellButton = value; Relayout(); }
         }
 
         [Category("Appearance Custom")]
@@ -636,8 +646,12 @@ namespace Staffly.Componentes
             userRect = new Rectangle(right - chipWidth, pillTop, chipWidth, PillHeight);
             right = userRect.Left - Gap;
 
-            bellRect = new Rectangle(right - PillHeight, pillTop, PillHeight, PillHeight);
-            right = bellRect.Left - Gap;
+            if (showBellButton)
+            {
+                bellRect = new Rectangle(right - PillHeight, pillTop, PillHeight, PillHeight);
+                right = bellRect.Left - Gap;
+            }
+            else bellRect = Rectangle.Empty;
 
             if (showSettingsButton)
             {
@@ -690,7 +704,7 @@ namespace Staffly.Componentes
             navIndex = -1;
 
             if (showSettingsButton && settingsRect.Contains(point)) return Part.Settings;
-            if (bellRect.Contains(point)) return Part.Bell;
+            if (showBellButton && bellRect.Contains(point)) return Part.Bell;
             if (userRect.Contains(point)) return Part.User;
             if (!overflowRect.IsEmpty && overflowRect.Contains(point)) return Part.Overflow;
 
@@ -895,17 +909,20 @@ namespace Staffly.Componentes
                 }
             }
 
-            Color bellFill = hover == Part.Bell ? hoverColor : pillFillColor;
-            DrawShape(g, bellRect, bellFill, pillBorderColor, ElementRadius(bellRect.Height));
-            DrawText(g, BellGlyph, fontBell, textColor, bellRect, center, false);
-
-            if (showBellBadge)
+            if (showBellButton)
             {
-                var dot = new Rectangle(bellRect.Right - 15, bellRect.Y + 9, 9, 9);
-                using (var ring = new SolidBrush(bellFill))
-                    g.FillEllipse(ring, dot.X - 2, dot.Y - 2, dot.Width + 4, dot.Height + 4);
-                using (var brush = new SolidBrush(badgeColor))
-                    g.FillEllipse(brush, dot);
+                Color bellFill = hover == Part.Bell ? hoverColor : pillFillColor;
+                DrawShape(g, bellRect, bellFill, pillBorderColor, ElementRadius(bellRect.Height));
+                DrawText(g, BellGlyph, fontBell, textColor, bellRect, center, false);
+
+                if (showBellBadge)
+                {
+                    var dot = new Rectangle(bellRect.Right - 15, bellRect.Y + 9, 9, 9);
+                    using (var ring = new SolidBrush(bellFill))
+                        g.FillEllipse(ring, dot.X - 2, dot.Y - 2, dot.Width + 4, dot.Height + 4);
+                    using (var brush = new SolidBrush(badgeColor))
+                        g.FillEllipse(brush, dot);
+                }
             }
 
             DrawShape(g, userRect, hover == Part.User ? hoverColor : pillFillColor,

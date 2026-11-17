@@ -844,6 +844,7 @@ namespace Staffly
         {
             habilidadEnEdicion = 0;
             habilidadCatalogoEnEdicion = 0;
+            nombreHabilidadInicialEdicion = "";
             txtHabilidad.ReadOnly = false;
             txtHabilidad.TabStop = true;
             txtHabilidad.BackColor = Color.FromArgb(245, 242, 234);
@@ -861,7 +862,8 @@ namespace Staffly
             if (habilidadEnEdicion == id) { LimpiarEdicionHabilidad(); return; }
             if (habilidadEnEdicion != 0 &&
                 (certificadoHabilidadPendiente != null ||
-                 !string.Equals(tipoHabilidad, tipoHabilidadInicialEdicion, StringComparison.Ordinal)))
+                 !string.Equals(tipoHabilidad, tipoHabilidadInicialEdicion, StringComparison.Ordinal) ||
+                 !string.Equals(txtHabilidad.Text.Trim(), nombreHabilidadInicialEdicion, StringComparison.Ordinal)))
             {
                 if (MessageBox.Show(this, "Hay cambios de habilidad sin guardar. ¿Descartarlos?",
                     "Cambios pendientes", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
@@ -871,11 +873,11 @@ namespace Staffly
             habilidadEnEdicion = id;
             habilidadCatalogoEnEdicion = Entero(fila, "IdCatalogo");
             txtHabilidad.Text = Valor(fila, "Nombre");
-            // El nombre pertenece al catálogo compartido: se protege para no renombrar
-            // accidentalmente una habilidad utilizada por otros colaboradores.
-            txtHabilidad.ReadOnly = true;
-            txtHabilidad.TabStop = false;
-            txtHabilidad.BackColor = Color.FromArgb(229, 230, 228);
+            // Se permite elegir otra habilidad del catálogo sin renombrar la compartida.
+            txtHabilidad.ReadOnly = false;
+            txtHabilidad.TabStop = true;
+            txtHabilidad.BackColor = Color.FromArgb(245, 242, 234);
+            nombreHabilidadInicialEdicion = txtHabilidad.Text.Trim();
             SeleccionarTipoHabilidad(Valor(fila, "Tipo") == "Tecnica" ? "Tecnica" : "Blanda");
             tipoHabilidadInicialEdicion = tipoHabilidad;
             btnAgregarHabilidad.Text = "✓";
@@ -884,6 +886,7 @@ namespace Staffly
         }
 
         private string tipoHabilidadInicialEdicion = "Blanda";
+        private string nombreHabilidadInicialEdicion = "";
 
         private void MostrarHabilidades()
         {
@@ -1060,18 +1063,14 @@ namespace Staffly
         private void AgregarHabilidad()
         {
             int id;
+            id = BuscarOCrear("Habilidades", txtHabilidad.Text);
+            if (id <= 0) { LimpiarEdicionHabilidad(); return; }
             if (habilidadEnEdicion > 0)
-            {
-                id = habilidadCatalogoEnEdicion;
-                if (id <= 0) throw new InvalidOperationException("No se encontró la habilidad seleccionada.");
-            }
+                ControllerMiPerfil.ActualizarHabilidadPerfil(habilidadEnEdicion, id, tipoHabilidad,
+                    certificadoHabilidadPendiente, nombreCertificadoHabilidadPendiente, mimeCertificadoHabilidadPendiente);
             else
-            {
-                id = BuscarOCrear("Habilidades", txtHabilidad.Text);
-                if (id <= 0) { LimpiarEdicionHabilidad(); return; }
-            }
-            ControllerMiPerfil.GuardarHabilidadConCertificado(id, tipoHabilidad, certificadoHabilidadPendiente,
-                nombreCertificadoHabilidadPendiente, mimeCertificadoHabilidadPendiente);
+                ControllerMiPerfil.GuardarHabilidadConCertificado(id, tipoHabilidad, certificadoHabilidadPendiente,
+                    nombreCertificadoHabilidadPendiente, mimeCertificadoHabilidadPendiente);
             LimpiarEdicionHabilidad();
             ConfigurarSugerencias(txtHabilidad, () => ControllerMiPerfil.ObtenerCatalogoHabilidades());
             RefrescarSeccion("Habilidades");

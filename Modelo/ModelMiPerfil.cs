@@ -843,6 +843,60 @@ CROSS APPLY (VALUES
             }
         }
 
+        // Cambia la habilidad asociada SOLO a este colaborador; no renombra el catálogo global.
+        public static void ActualizarHabilidadPerfil(int usuario, int idRegistro, int nuevaHabilidad,
+            string clasificacion, byte[] certificado, string archivo, string mime)
+        {
+            if (idRegistro <= 0 || nuevaHabilidad <= 0 ||
+                (clasificacion != "Blanda" && clasificacion != "Tecnica"))
+                throw new ArgumentException("Seleccione una habilidad y su tipo.");
+            if (certificado != null && (certificado.Length == 0 || certificado.Length > 5 * 1024 * 1024 ||
+                string.IsNullOrWhiteSpace(archivo) || string.IsNullOrWhiteSpace(mime)))
+                throw new ArgumentException("Certificado inválido o demasiado grande.");
+            using (var cn = Conexion()) using (var tx = cn.BeginTransaction())
+            {
+                try
+                {
+                    int colaborador = Colaborador(cn, tx, usuario);
+                    var antes = CapturarCambios(cn, tx, colaborador);
+                    using (var cmd = new SqlCommand(@"IF EXISTS (
+                            SELECT 1 FROM dbo.habilidades_colaborador
+                            WHERE id_colaborador=@C AND id_habilidad=@H AND id_habilidad_colaborador<>@Registro)
+                            THROW 51001, 'Esta habilidad ya está agregada a su perfil.', 1;
+                        UPDATE dbo.habilidades_colaborador
+                        SET id_habilidad=@H, tipo_habilidad=@Tipo
+                        WHERE id_habilidad_colaborador=@Registro AND id_colaborador=@C;
+                        SELECT @@ROWCOUNT;", cn, tx))
+                    {
+                        cmd.Parameters.Add("@C", SqlDbType.Int).Value = colaborador;
+                        cmd.Parameters.Add("@Registro", SqlDbType.Int).Value = idRegistro;
+                        cmd.Parameters.Add("@H", SqlDbType.Int).Value = nuevaHabilidad;
+                        cmd.Parameters.Add("@Tipo", SqlDbType.VarChar, 10).Value = clasificacion;
+                        if (Convert.ToInt32(cmd.ExecuteScalar()) != 1)
+                            throw new InvalidOperationException("La habilidad no pertenece a este perfil.");
+                    }
+                    if (certificado != null)
+                    {
+                        using (var cmd = new SqlCommand(@"DELETE FROM dbo.documentos_habilidad
+                            WHERE id_habilidad_colaborador=@Registro;
+                            INSERT INTO dbo.documentos_habilidad
+                            (id_habilidad_colaborador,nombre_archivo,tipo_mime,contenido)
+                            VALUES(@Registro,@Archivo,@Mime,@Contenido);", cn, tx))
+                        {
+                            cmd.Parameters.Add("@Registro", SqlDbType.Int).Value = idRegistro;
+                            cmd.Parameters.Add("@Archivo", SqlDbType.NVarChar, 255).Value = Path.GetFileName(archivo);
+                            cmd.Parameters.Add("@Mime", SqlDbType.VarChar, 100).Value = mime;
+                            cmd.Parameters.Add("@Contenido", SqlDbType.VarBinary, -1).Value = certificado;
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                    Auditar(cn, tx, usuario, colaborador, "Habilidad actualizada", antes: antes);
+                    tx.Commit();
+                }
+                catch { tx.Rollback(); throw; }
+            }
+        }
+
         public static byte[] ObtenerCertificadoHabilidad(int usuario, int id, out string nombre)
         {
             using (var cn = Conexion())

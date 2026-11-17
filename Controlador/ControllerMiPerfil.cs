@@ -109,6 +109,11 @@ namespace Controlador
         public static void GuardarHabilidadConCertificado(int id, string tipo, byte[] certificado, string archivo, string mime)
             => ModelMiPerfil.GuardarHabilidadConCertificado(Usuario(), id, tipo, certificado, archivo, mime);
 
+        public static void ActualizarHabilidadPerfil(int idRegistro, int idHabilidad, string tipo,
+            byte[] certificado, string archivo, string mime)
+            => ModelMiPerfil.ActualizarHabilidadPerfil(Usuario(), idRegistro, idHabilidad, tipo,
+                certificado, archivo, mime);
+
         public static byte[] ObtenerCertificadoHabilidad(int id, out string nombre)
             => ModelMiPerfil.ObtenerCertificadoHabilidad(Usuario(), id, out nombre);
 

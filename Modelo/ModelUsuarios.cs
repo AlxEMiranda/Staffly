@@ -336,7 +336,7 @@ namespace Modelo
         public static int GuardarUsuario(int idUsuario, int idColaborador, string nombreUsuario,
             string contrasena, int idRol, int idEstado, IEnumerable<int> permisos, int? idCreador)
         {
-            if (idUsuario < 0 || idColaborador <= 0 || (idRol != 1 && idRol != 2) ||
+            if (idUsuario < 0 || idColaborador <= 0 || (idRol != 1 && idRol != 2 && idRol != 3) ||
                 (idEstado != 1 && idEstado != 2) || string.IsNullOrWhiteSpace(nombreUsuario) ||
                 nombreUsuario.Trim().Length > 40 || nombreUsuario.Trim().Length < 3 ||
                 !Regex.IsMatch(nombreUsuario.Trim(), @"^[a-zA-Z0-9]+(?:[._-][a-zA-Z0-9]+)*$"))
@@ -351,6 +351,9 @@ namespace Modelo
             if (idUsuario == idCreador.Value)
                 throw new InvalidOperationException("No puedes modificar tu propia cuenta.");
             var ids = (permisos ?? Enumerable.Empty<int>()).ToList();
+            // El colaborador jamás puede recibir permisos de gestión mediante permisos_usuario.
+            if (idRol == 3 && ids.Count > 0)
+                throw new UnauthorizedAccessException("El rol Colaborador no admite permisos adicionales.");
             if (ids.Any(x => x <= 0) || ids.Count != ids.Distinct().Count())
                 throw new ArgumentException("Permisos inválidos o repetidos.");
             using (var conexion = DbConnectionHelper.GetConexion())
@@ -406,7 +409,7 @@ namespace Modelo
                         using (var cmd = new SqlCommand("SELECT COUNT(1) FROM roles WHERE id_rol=@rol", conexion, transaccion))
                         {
                             cmd.Parameters.AddWithValue("@rol", idRol);
-                            if (Convert.ToInt32(cmd.ExecuteScalar()) != 1 || (idRol != 1 && idRol != 2))
+                            if (Convert.ToInt32(cmd.ExecuteScalar()) != 1 || (idRol != 1 && idRol != 2 && idRol != 3))
                                 throw new InvalidOperationException("El rol no existe o no está permitido.");
                         }
                         using (var cmd = new SqlCommand(@"SELECT COUNT(1) FROM colaboradores WITH (UPDLOCK, HOLDLOCK)

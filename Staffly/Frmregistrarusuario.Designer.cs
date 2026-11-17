@@ -950,7 +950,7 @@ namespace Staffly
             chkGestionarUsuarios.Location = new Point(36, 68);
             chkGestionarUsuarios.Margin = new Padding(27, 0, 0, 0);
             chkGestionarUsuarios.Name = "chkGestionarUsuarios";
-            chkGestionarUsuarios.Size = new Size(438, 29);
+            chkGestionarUsuarios.Size = new Size(438, 63);
             chkGestionarUsuarios.TabIndex = 2;
             chkGestionarUsuarios.TabStop = false;
             chkGestionarUsuarios.Text = "Gestionar usuarios";

@@ -14,7 +14,9 @@ namespace Staffly
     {
         private readonly int idUsuario;
         private int idColaborador;
-        private int idRol = 2;
+        private int idRol = 3;
+        private Button btnColaborador;
+        private CheckBox chkVerConfiguracion;
         private int idEstado = 1;
         private bool cargando;
 
@@ -63,7 +65,43 @@ namespace Staffly
 
             btnAdministrador.Click += (s, e) => SeleccionarRol(1);
             btnOperador.Click += (s, e) => SeleccionarRol(2);
+            // Tercer rol nativo: no altera el archivo Designer.
+            tlpRoles.ColumnCount = 3;
+            tlpRoles.ColumnStyles.Clear();
+            for (int i = 0; i < 3; i++)
+                tlpRoles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 3F));
+            btnColaborador = new Button
+            {
+                Name = "btnColaborador",
+                Text = "Colaborador",
+                Dock = DockStyle.Fill,
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand,
+                Margin = btnOperador.Margin,
+                BackColor = Color.White
+            };
+            btnColaborador.Click += (s, e) => SeleccionarRol(3);
+            tlpRoles.Controls.Add(btnColaborador, 2, 0);
             btnRestablecer.Click += (s, e) => AplicarPermisosRol();
+
+            // Nuevo permiso integrado en Sistema, sin editar el Designer.
+            chkVerConfiguracion = new CheckBox
+            {
+                Name = "chkVerConfiguracion",
+                Text = "Ver configuración",
+                Dock = DockStyle.Fill,
+                FlatStyle = FlatStyle.Flat,
+                Font = chkGestionarUsuarios.Font,
+                ForeColor = chkGestionarUsuarios.ForeColor,
+                Margin = chkGestionarUsuarios.Margin,
+                AutoEllipsis = true
+            };
+            tlpSistema.RowCount = 4;
+            tlpSistema.RowStyles.Add(new RowStyle(SizeType.Absolute, 29F));
+            tlpSistema.Controls.Add(chkVerConfiguracion, 0, 3);
+            tlpPermisos.RowStyles[4].Height += 29F;
+            tlpSistema.MinimumSize = new Size(0, 150);
+
 
             // Las credenciales se generan automáticamente.
             txtContrasena.UseSystemPasswordChar = true;
@@ -249,7 +287,8 @@ namespace Staffly
                     chkGenerarPdfColaboradores,
                     chkRealizarBúsquedas,
                     chkVerHistorialDeActividades,
-                    chkGestionarUsuarios
+                    chkGestionarUsuarios,
+                    chkVerConfiguracion
                 };
 
                 foreach (DataRow fila in permisosDisponibles.Rows)
@@ -536,15 +575,18 @@ namespace Staffly
             btnOperador.ForeColor =
                 rol == 2 ? Color.White : Color.Black;
 
+            btnColaborador.BackColor = rol == 3 ? Color.FromArgb(29, 29, 29) : Color.White;
+            btnColaborador.ForeColor = rol == 3 ? Color.White : Color.Black;
+
             lblRolInfo.Text =
                 rol == 1
                     ? "El administrador tiene acceso a todos los permisos"
-                    : "El operador ingresa, actualiza y busca hojas de vida";
+                    : rol == 3 ? "El colaborador solo accede a su propio perfil" : "El operador ingresa, actualiza y busca hojas de vida";
 
             foreach (var item in casillasPermisos)
             {
                 bool permitido =
-                    rol == 1 || permisosPorId[item.Key] == 0;
+                    rol != 3 && (rol == 1 || permisosPorId[item.Key] == 0);
 
                 item.Value.Enabled = permitido;
 
@@ -576,7 +618,7 @@ namespace Staffly
                 foreach (var item in casillasPermisos)
                 {
                     item.Value.Checked =
-                        permitidos.Contains(item.Key);
+                        idRol != 3 && permitidos.Contains(item.Key);
                 }
 
                 cargando = false;
@@ -704,10 +746,7 @@ namespace Staffly
 
             cargando = false;
 
-            etiqueta.Text =
-                grupo == "Sistema"
-                    ? "Solo administrador"
-                    : total + " de " + ids.Count;
+            etiqueta.Text = total + " de " + ids.Count;
         }
 
         // Validaciones de campos en la vista; las reglas de seguridad
@@ -736,6 +775,9 @@ namespace Staffly
             if (permisosDisponibles == null || permisosDisponibles.Rows.Count == 0 ||
                 casillasPermisos.Count == 0)
                 return MostrarError("No se pudieron cargar los permisos. Vuelve a abrir el formulario.");
+
+            if (idRol == 3 && casillasPermisos.Any(x => x.Value.Checked))
+                return MostrarError("El colaborador no puede recibir permisos administrativos.");
 
             if (casillasPermisos.Any(x => x.Value.Checked &&
                 (!permisosPorId.ContainsKey(x.Key) ||
