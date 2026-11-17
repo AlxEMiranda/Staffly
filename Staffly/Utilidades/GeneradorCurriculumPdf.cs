@@ -1,386 +1,190 @@
-﻿
-using QuestPDF.Fluent;
+﻿using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
 using System;
+using System.Collections.Generic;
 using System.Data;
+using System.IO;
 using System.Linq;
 
 namespace Staffly.Utilidades
 {
     internal static class GeneradorCurriculumPdf
     {
-        // Colores del currículum
-        private const string Azul = "#365A78";
-        private const string Gris = "#64748B";
-
-        // ============================================================
-        // MÉTODO PRINCIPAL PARA GENERAR EL PDF
-        // RECIBE LOS 6 ARGUMENTOS DE FrmColaboradores
-        // ============================================================
-        public static void Generar(
-            string ruta,
-            DataTable colaborador,
-            DataTable experiencias,
-            DataTable formaciones,
-            DataTable habilidades,
-            DataTable competencias)
+        public static void Generar(string ruta, DataTable colaborador, DataTable experiencias,
+            DataTable formaciones, DataTable habilidades, DataTable competencias,
+            DataTable referencias = null, bool incluirAnexos = false)
         {
-            // Validar los datos del colaborador
             if (colaborador == null || colaborador.Rows.Count == 0)
-            {
-                throw new Exception(
-                    "No se encontraron los datos del colaborador.");
-            }
-
-            if (string.IsNullOrWhiteSpace(ruta))
-            {
-                throw new Exception(
-                    "La ruta del documento PDF no es válida.");
-            }
-
-            DataRow datos = colaborador.Rows[0];
-
-            // Obtener información principal
-            string nombre = Valor(datos, "nombre");
-            string telefono = Valor(datos, "telefono");
-            string correo = Valor(datos, "correo");
-            string objetivo = Valor(datos, "objetivo");
-            string cargo = Valor(datos, "cargo");
-
-            // Buscar el cargo con otro nombre de columna
-            if (string.IsNullOrWhiteSpace(cargo))
-            {
-                cargo = Valor(datos, "nombre_cargo");
-            }
-
-            // Configurar licencia
-            // Community solo si se cumplen sus condiciones.
+                throw new InvalidOperationException("No hay datos del colaborador.");
+            if (string.IsNullOrWhiteSpace(ruta)) throw new ArgumentException("Ruta inválida.");
             QuestPDF.Settings.License = LicenseType.Community;
-
-            // ========================================================
-            // CREAR EL DOCUMENTO PDF
-            // ========================================================
-            Document.Create(documento =>
+            string temp = Path.Combine(Path.GetTempPath(), "StafflyCV_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(temp);
+            try
             {
-                documento.Page(pagina =>
+                string cv = Path.Combine(temp, "cv.pdf");
+                CrearCv(cv, colaborador.Rows[0], experiencias, formaciones, habilidades, competencias, referencias);
+                if (!incluirAnexos) { File.Copy(cv, ruta, true); return; }
+                var anexos = PrepararAnexos(temp, formaciones, habilidades);
+                if (anexos.Count == 0) { File.Copy(cv, ruta, true); return; }
+                using (var final = new PdfDocument())
                 {
-                    // Tamaño A4
-                    pagina.Size(PageSizes.A4);
+                    Importar(final, cv);
+                    foreach (string anexo in anexos) Importar(final, anexo);
+                    final.Save(ruta);
+                }
+            }
+            finally { try { Directory.Delete(temp, true); } catch { } }
+        }
 
-                    // Márgenes
-                    pagina.Margin(42);
-
-                    // Fuente Lato para evitar el error de Arial
-                    pagina.DefaultTextStyle(x =>
-                        x.FontFamily("Lato")
-                         .FontSize(10)
-                         .FontColor(Colors.Grey.Darken3));
-
-                    // Contenido principal
-                    pagina.Content().Column(columna =>
+        private static void CrearCv(string ruta, DataRow persona, DataTable experiencias,
+            DataTable formaciones, DataTable habilidades, DataTable competencias, DataTable referencias)
+        {
+            Document.Create(doc => doc.Page(p =>
+            {
+                p.Size(PageSizes.Letter);
+                p.Margin(42);
+                p.DefaultTextStyle(x => x.FontFamily("Lato").FontSize(10).FontColor("#202020"));
+                p.Content().Column(c =>
+                {
+                    c.Spacing(9);
+                    c.Item().AlignCenter().Text(Valor(persona, "nombre").ToUpperInvariant()).Bold().FontSize(19);
+                    string contacto = string.Join("  |  ", new[] { Valor(persona, "telefono"), Valor(persona, "correo") }
+                        .Where(s => !string.IsNullOrWhiteSpace(s)));
+                    if (contacto.Length > 0) c.Item().AlignCenter().Text(contacto).FontSize(9);
+                    string cargo = Valor(persona, "cargo");
+                    if (cargo.Length == 0) cargo = Valor(persona, "nombre_cargo");
+                    if (cargo.Length > 0) c.Item().AlignCenter().Text(cargo).FontSize(9);
+                    string objetivo = Valor(persona, "objetivo");
+                    if (objetivo.Length > 0) { Seccion(c, "PERFIL PROFESIONAL"); c.Item().Text(objetivo); }
+                    if (Tiene(experiencias))
                     {
-                        columna.Spacing(13);
-
-                        // ============================================
-                        // NOMBRE DEL COLABORADOR
-                        // ============================================
-                        columna.Item()
-                            .Text(nombre.ToUpperInvariant())
-                            .FontSize(22)
-                            .Bold()
-                            .FontColor(Azul);
-
-                        // ============================================
-                        // CARGO ACTUAL
-                        // ============================================
-                        if (!string.IsNullOrWhiteSpace(cargo))
-                        {
-                            columna.Item()
-                                .Text(cargo)
-                                .FontSize(12)
-                                .SemiBold()
-                                .FontColor(Gris);
-                        }
-
-                        // ============================================
-                        // INFORMACIÓN DE CONTACTO
-                        // ============================================
-                        string contacto = string.Join(
-                            "  |  ",
-                            new[] { telefono, correo }
-                                .Where(x =>
-                                    !string.IsNullOrWhiteSpace(x)));
-
-                        if (!string.IsNullOrWhiteSpace(contacto))
-                        {
-                            columna.Item()
-                                .Text(contacto)
-                                .FontSize(9);
-                        }
-
-                        // Línea divisoria
-                        columna.Item()
-                            .LineHorizontal(1)
-                            .LineColor(Azul);
-
-                        // ============================================
-                        // PERFIL PROFESIONAL
-                        // ============================================
-                        if (!string.IsNullOrWhiteSpace(objetivo))
-                        {
-                            Seccion(
-                                columna,
-                                "PERFIL PROFESIONAL");
-
-                            columna.Item()
-                                .Text(objetivo);
-                        }
-
-                        // ============================================
-                        // EXPERIENCIA PROFESIONAL
-                        // ============================================
-                        if (experiencias != null &&
-                            experiencias.Rows.Count > 0)
-                        {
-                            Seccion(
-                                columna,
-                                "EXPERIENCIA PROFESIONAL");
-
-                            foreach (DataRow fila in experiencias.Rows)
+                        Seccion(c, "EXPERIENCIA LABORAL");
+                        foreach (DataRow r in experiencias.Rows)
+                            c.Item().Column(x =>
                             {
-                                string puesto =
-                                    Valor(fila, "cargo");
-
-                                string empresa =
-                                    Valor(fila, "institucion");
-
-                                string periodo =
-                                    Periodo(fila);
-
-                                columna.Item().Column(item =>
-                                {
-                                    item.Spacing(2);
-
-                                    // Cargo desempeñado
-                                    if (!string.IsNullOrWhiteSpace(puesto))
-                                    {
-                                        item.Item()
-                                            .Text(puesto)
-                                            .SemiBold();
-                                    }
-
-                                    // Empresa o institución
-                                    if (!string.IsNullOrWhiteSpace(empresa))
-                                    {
-                                        item.Item()
-                                            .Text(empresa);
-                                    }
-
-                                    // Años de experiencia
-                                    if (!string.IsNullOrWhiteSpace(periodo))
-                                    {
-                                        item.Item()
-                                            .Text(periodo)
-                                            .FontSize(9)
-                                            .FontColor(Gris);
-                                    }
-                                });
-                            }
-                        }
-
-                        // ============================================
-                        // FORMACIÓN ACADÉMICA
-                        // ============================================
-                        if (formaciones != null &&
-                            formaciones.Rows.Count > 0)
-                        {
-                            Seccion(
-                                columna,
-                                "FORMACIÓN ACADÉMICA");
-
-                            foreach (DataRow fila in formaciones.Rows)
+                                x.Spacing(3);
+                                x.Item().Row(f => { f.RelativeItem().Text(Valor(r, "cargo")).Bold(); f.AutoItem().Text(Periodo(r)).FontSize(9); });
+                                Texto(x, Valor(r, "institucion"));
+                                Texto(x, Valor(r, "descripcion"));
+                            });
+                    }
+                    if (Tiene(formaciones))
+                    {
+                        Seccion(c, "EDUCACIÓN");
+                        foreach (DataRow r in formaciones.Rows)
+                            c.Item().Column(x =>
                             {
-                                string titulo =
-                                    Valor(fila, "titulo");
-
-                                string institucion =
-                                    Valor(fila, "institucion");
-
-                                string periodo =
-                                    Periodo(fila);
-
-                                columna.Item().Column(item =>
-                                {
-                                    item.Spacing(2);
-
-                                    // Título académico
-                                    if (!string.IsNullOrWhiteSpace(titulo))
-                                    {
-                                        item.Item()
-                                            .Text(titulo)
-                                            .SemiBold();
-                                    }
-
-                                    // Institución educativa
-                                    if (!string.IsNullOrWhiteSpace(institucion))
-                                    {
-                                        item.Item()
-                                            .Text(institucion);
-                                    }
-
-                                    // Período de estudios
-                                    if (!string.IsNullOrWhiteSpace(periodo))
-                                    {
-                                        item.Item()
-                                            .Text(periodo)
-                                            .FontSize(9)
-                                            .FontColor(Gris);
-                                    }
-                                });
-                            }
-                        }
-
-                        // ============================================
-                        // HABILIDADES
-                        // ============================================
-                        if (habilidades != null &&
-                            habilidades.Rows.Count > 0)
+                                x.Spacing(3);
+                                x.Item().Row(f => { f.RelativeItem().Text(Valor(r, "institucion")).Bold(); f.AutoItem().Text(Periodo(r)).FontSize(9); });
+                                Texto(x, Valor(r, "titulo"));
+                            });
+                    }
+                    if (Tiene(habilidades))
+                    {
+                        Seccion(c, "HABILIDADES");
+                        foreach (DataRow r in habilidades.Rows)
+                            Texto(c, "• " + Valor(r, "habilidad") + " — " + Valor(r, "tipo_habilidad"));
+                    }
+                    if (Tiene(competencias))
+                    {
+                        Seccion(c, "COMPETENCIAS");
+                        foreach (DataRow r in competencias.Rows)
                         {
-                            string listaHabilidades = string.Join(
-                                "  •  ",
-                                habilidades.AsEnumerable()
-                                    .Select(fila =>
-                                        Valor(fila, "habilidad"))
-                                    .Where(valor =>
-                                        !string.IsNullOrWhiteSpace(valor)));
-
-                            if (!string.IsNullOrWhiteSpace(listaHabilidades))
-                            {
-                                Seccion(
-                                    columna,
-                                    "HABILIDADES");
-
-                                columna.Item()
-                                    .Text(listaHabilidades);
-                            }
+                            string n = Valor(r, "id_dominio");
+                            string nivel = n == "1" ? "Básico" : n == "2" ? "Intermedio" : n == "3" ? "Avanzado" : "";
+                            Texto(c, "• " + Valor(r, "competencia") + (nivel.Length > 0 ? " — " + nivel : ""));
                         }
-
-                        // ============================================
-                        // COMPETENCIAS
-                        // ============================================
-                        if (competencias != null &&
-                            competencias.Rows.Count > 0)
-                        {
-                            Seccion(
-                                columna,
-                                "COMPETENCIAS");
-
-                            foreach (DataRow fila in competencias.Rows)
-                            {
-                                string competencia =
-                                    Valor(fila, "competencia");
-
-                                if (string.IsNullOrWhiteSpace(competencia))
-                                    continue;
-
-                                // Obtener nivel de dominio
-                                int.TryParse(
-                                    Valor(fila, "id_dominio"),
-                                    out int nivel);
-
-                                string dominio = nivel == 1
-                                    ? "Básico"
-                                    : nivel == 2
-                                        ? "Intermedio"
-                                        : nivel == 3
-                                            ? "Avanzado"
-                                            : "";
-
-                                string descripcion = competencia;
-
-                                if (!string.IsNullOrWhiteSpace(dominio))
-                                {
-                                    descripcion +=
-                                        " (" + dominio + ")";
-                                }
-
-                                columna.Item()
-                                    .Text("• " + descripcion);
-                            }
-                        }
-                    });
+                    }
+                    if (Tiene(referencias))
+                    {
+                        Seccion(c, "REFERENCIAS");
+                        foreach (DataRow r in referencias.Rows)
+                            Texto(c, "• " + Valor(r, "nombre") + "  |  " + Valor(r, "telefono") + "  |  " +
+                                (Valor(r, "id_tipo_referencia") == "2" ? "Laboral" : "Personal"));
+                    }
                 });
-            }).GeneratePdf(ruta);
+            })).GeneratePdf(ruta);
         }
 
-        // ============================================================
-        // MÉTODO PARA CREAR LOS TÍTULOS DE LAS SECCIONES
-        // ============================================================
-        private static void Seccion(
-            ColumnDescriptor columna,
-            string titulo)
+        private static void Seccion(ColumnDescriptor c, string titulo)
         {
-            columna.Item()
-                .PaddingTop(4)
-                .Text(titulo)
-                .FontSize(11)
-                .Bold()
-                .FontColor(Azul);
+            c.Item().PaddingTop(5).Column(x =>
+            {
+                x.Spacing(3);
+                x.Item().AlignCenter().Text(titulo).Bold().FontSize(10);
+                x.Item().LineHorizontal(1).LineColor("#333333");
+            });
         }
-
-        // ============================================================
-        // MÉTODO PARA LEER VALORES DEL DATATABLE
-        // ============================================================
-        private static string Valor(
-            DataRow fila,
-            string columna)
+        private static void Texto(ColumnDescriptor c, string s)
+        { if (!string.IsNullOrWhiteSpace(s)) c.Item().Text(s); }
+        private static bool Tiene(DataTable t) => t != null && t.Rows.Count > 0;
+        private static string Valor(DataRow r, string k) => r == null || !r.Table.Columns.Contains(k) ||
+            r[k] == DBNull.Value ? "" : Convert.ToString(r[k]).Trim();
+        private static string Periodo(DataRow r)
         {
-            if (fila == null ||
-                !fila.Table.Columns.Contains(columna) ||
-                fila[columna] == DBNull.Value)
-            {
-                return "";
-            }
-
-            return fila[columna]?.ToString().Trim() ?? "";
+            string a = Valor(r, "anio_inicio");
+            if (!r.Table.Columns.Contains("anio_fin")) return a;
+            string b = Valor(r, "anio_fin");
+            if (b.Length == 0) b = "Actualidad";
+            return a.Length == 0 ? b : a + " – " + b;
         }
-
-        // ============================================================
-        // MÉTODO PARA FORMATEAR LOS PERÍODOS
-        // NULL EN anio_fin SIGNIFICA ACTUALIDAD
-        // ============================================================
-        private static string Periodo(DataRow fila)
+        private static List<string> PrepararAnexos(string temp, DataTable formaciones, DataTable habilidades)
         {
-            string inicio = Valor(fila, "anio_inicio");
-
-            // Si no existe la columna, no podemos determinar el fin.
-            if (!fila.Table.Columns.Contains("anio_fin"))
+            var lista = new List<string>();
+            int i = 0;
+            foreach (var g in new[] { new { Datos = formaciones, Tipo = "Diploma", Campo = "titulo" },
+                                       new { Datos = habilidades, Tipo = "Certificado", Campo = "habilidad" } })
             {
-                return inicio;
+                if (!Tiene(g.Datos)) continue;
+                foreach (DataRow r in g.Datos.Rows)
+                {
+                    if (!r.Table.Columns.Contains("contenido") || !(r["contenido"] is byte[])) continue;
+                    byte[] bytes = (byte[])r["contenido"];
+                    if (bytes.Length == 0) continue;
+                    if (bytes.Length > 20 * 1024 * 1024)
+                        throw new InvalidOperationException("El anexo excede 20 MB: " + Valor(r, "nombre_archivo"));
+                    string nombre = Valor(r, "nombre_archivo");
+                    string mime = Valor(r, "tipo_mime").ToLowerInvariant();
+                    bool pdf = mime.Contains("pdf") || nombre.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+                    bool imagen = mime.StartsWith("image/") || new[] { ".jpg", ".jpeg", ".png" }
+                        .Any(ext => nombre.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
+                    if (!pdf && !imagen) throw new InvalidOperationException("Anexo no admitido: " + nombre);
+                    string destino = Path.Combine(temp, "anexo_" + (++i).ToString("D3") + ".pdf");
+                    if (pdf) File.WriteAllBytes(destino, bytes);
+                    else
+                    {
+                        string titulo = g.Tipo + " — " + Valor(r, g.Campo);
+                        Document.Create(doc => doc.Page(p =>
+                        {
+                            p.Size(PageSizes.Letter); p.Margin(32);
+                            p.Content().Column(c =>
+                            {
+                                c.Spacing(12);
+                                c.Item().Text(titulo).Bold().FontSize(12);
+                                c.Item().Image(bytes).FitArea();
+                            });
+                        })).GeneratePdf(destino);
+                    }
+                    lista.Add(destino);
+                }
             }
-
-            // Si el año final es NULL, la experiencia está vigente.
-            if (fila["anio_fin"] == DBNull.Value)
+            return lista;
+        }
+        private static void Importar(PdfDocument destino, string archivo)
+        {
+            try
             {
-                return string.IsNullOrWhiteSpace(inicio)
-                    ? "Actualidad"
-                    : inicio + " – Actualidad";
+                using (PdfDocument origen = PdfReader.Open(archivo, PdfDocumentOpenMode.Import))
+                    for (int i = 0; i < origen.PageCount; i++) destino.AddPage(origen.Pages[i]);
             }
-
-            string fin = Valor(fila, "anio_fin");
-
-            if (string.IsNullOrWhiteSpace(inicio))
+            catch (Exception ex)
             {
-                return fin;
+                throw new InvalidOperationException("No se pudo incorporar el anexo PDF: " + Path.GetFileName(archivo) + ". Compruebe que no esté dañado, protegido o cifrado.", ex);
             }
-
-            if (string.IsNullOrWhiteSpace(fin))
-            {
-                return inicio;
-            }
-
-            return inicio + " – " + fin;
         }
     }
 }

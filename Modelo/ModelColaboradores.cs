@@ -246,7 +246,7 @@ namespace Modelo
 
         public static DataTable ObtenerExperienciasPorColaborador(int id)
         {
-            string q = "SELECT cargo, institucion, anio_inicio, anio_fin FROM experiencias WHERE id_colaborador=@Id";
+            string q = "SELECT cargo, institucion, anio_inicio, anio_fin, descripcion FROM experiencias WHERE id_colaborador=@Id ORDER BY anio_inicio DESC, id_experiencia DESC";
             using (var conexion = DbConnectionHelper.GetConexion())
             {
                 if (conexion == null) return null;

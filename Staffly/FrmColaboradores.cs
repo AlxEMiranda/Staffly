@@ -680,6 +680,21 @@ namespace Staffly
                 DataTable competencias =
                     ControllerColaboradores.ObtenerCompetenciasPorColaborador(id);
 
+                DataTable referencias =
+                    ControllerColaboradores.ObtenerReferenciasPorColaborador(id);
+
+                DialogResult modalidad = MessageBox.Show(
+                    "¿Desea adjuntar diplomas y certificados al currículum Harvard?\n\n" +
+                    "Sí: currículum con anexos.\n" +
+                    "No: solo currículum.\n" +
+                    "Cancelar: volver sin generar.",
+                    "Staffly - Generar currículum",
+                    MessageBoxButtons.YesNoCancel,
+                    MessageBoxIcon.Question);
+
+                if (modalidad == DialogResult.Cancel) return;
+                bool incluirAnexos = modalidad == DialogResult.Yes;
+
                 string nombre =
                     colaborador.Rows[0]["nombre"].ToString();
 
@@ -704,7 +719,9 @@ namespace Staffly
                             experiencias,
                             formaciones,
                             habilidades,
-                            competencias);
+                            competencias,
+                            referencias,
+                            incluirAnexos);
 
                         MessageBox.Show(
                             "El currículum se generó correctamente.",
@@ -717,11 +734,11 @@ namespace Staffly
             catch (Exception ex)
             {
                 MessageBox.Show(
-                    "Ocurrió un error al generar el currículum:\n\n" +
-                    ex.Message,
-                    "Error",
+                    ex.ToString(),
+                    "Error detallado al generar PDF",
                     MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                    MessageBoxIcon.Error
+                );
             }
         }
     }

@@ -203,9 +203,13 @@
         "net8.0-windows7.0": {
           "targetAlias": "net8.0-windows",
           "dependencies": {
+            "PDFsharp": {
+              "target": "Package",
+              "version": "[6.2.2, )"
+            },
             "QuestPDF": {
               "target": "Package",
-              "version": "[2026.9.1, )"
+              "version": "[2026.2.2, )"
             }
           },
           "imports": [
