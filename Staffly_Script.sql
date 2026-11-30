@@ -1,6 +1,23 @@
-﻿CREATE DATABASE staffly;
+﻿-- STAFFLY 1.9 - INSTALACION NUEVA UNIFICADA Y LIMPIA
+-- Mi Perfil utiliza el colaborador vinculado al usuario.
+-- Solo para una base nueva. No elimina bases ni registros existentes.
+-- Configurar correo y clave SMTP desde el asistente de Staffly.
+
+USE master;
 GO
-USE staffly;
+CREATE DATABASE staffy;
+GO
+ALTER DATABASE staffy SET AUTO_CLOSE OFF;
+GO
+USE staffy;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET NUMERIC_ROUNDABORT OFF;
 GO
 
 -- ============================
@@ -358,6 +375,33 @@ ALTER TABLE notificaciones_usuario ADD CONSTRAINT fk_usuarios_notif_usuario FORE
 ALTER TABLE preferencias_notificaciones ADD CONSTRAINT FK_pref_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario);
 
 -- ============================
+-- INDICES DE RENDIMIENTO
+-- ============================
+CREATE INDEX [IX_Staffly_actividades_id_usuario] ON dbo.[actividades] (id_usuario, fecha_hora);
+CREATE INDEX [IX_Staffly_actividades_id_colaborador] ON dbo.[actividades] (id_colaborador);
+CREATE INDEX [IX_Staffly_actividades_id_usuario_afectado] ON dbo.[actividades] (id_usuario_afectado);
+CREATE INDEX [IX_Staffly_colaboradores_id_departamento] ON dbo.[colaboradores] (id_departamento, id_estado_colaborador);
+CREATE INDEX [IX_Staffly_colaboradores_id_cargo] ON dbo.[colaboradores] (id_cargo);
+CREATE INDEX [IX_Staffly_usuarios_id_rol] ON dbo.[usuarios] (id_rol, id_estado_usuario);
+CREATE INDEX [IX_Staffly_detalle_actividades_id_actividad] ON dbo.[detalle_actividades] (id_actividad);
+CREATE INDEX [IX_Staffly_experiencias_id_colaborador] ON dbo.[experiencias] (id_colaborador);
+CREATE INDEX [IX_Staffly_formaciones_id_colaborador] ON dbo.[formaciones] (id_colaborador);
+CREATE INDEX [IX_Staffly_habilidades_colaborador_id_colaborador] ON dbo.[habilidades_colaborador] (id_colaborador, id_habilidad);
+CREATE INDEX [IX_Staffly_habilidades_colaborador_id_habilidad] ON dbo.[habilidades_colaborador] (id_habilidad);
+CREATE INDEX [IX_Staffly_competencias_colaborador_id_colaborador] ON dbo.[competencias_colaborador] (id_colaborador, id_competencia);
+CREATE INDEX [IX_Staffly_competencias_colaborador_id_competencia] ON dbo.[competencias_colaborador] (id_competencia);
+CREATE INDEX [IX_Staffly_referencias_id_colaborador] ON dbo.[referencias] (id_colaborador);
+CREATE INDEX [IX_Staffly_documentos_formacion_id_formacion] ON dbo.[documentos_formacion] (id_formacion);
+CREATE INDEX [IX_Staffly_documentos_habilidad_id_habilidad_colaborador] ON dbo.[documentos_habilidad] (id_habilidad_colaborador);
+CREATE INDEX [IX_Staffly_permisos_rol_id_rol] ON dbo.[permisos_rol] (id_rol, id_permiso);
+CREATE INDEX [IX_Staffly_permisos_usuario_id_usuario] ON dbo.[permisos_usuario] (id_usuario, id_permiso);
+CREATE INDEX [IX_Staffly_notificaciones_usuario_id_usuario] ON dbo.[notificaciones_usuario] (id_usuario, leida, id_notificacion);
+CREATE INDEX [IX_Staffly_notificaciones_usuario_id_notificacion] ON dbo.[notificaciones_usuario] (id_notificacion);
+CREATE INDEX [IX_Staffly_pines_recuperacion_id_usuario] ON dbo.[pines_recuperacion] (id_usuario, fecha_creacion);
+CREATE INDEX [IX_Staffly_sesiones_id_usuario] ON dbo.[sesiones] (id_usuario, fin);
+CREATE INDEX [IX_Staffly_solicitudes_contrasena_id_usuario] ON dbo.[solicitudes_contrasena] (id_usuario, id_estado_solicitud);
+
+-- ============================
 -- DATOS INICIALES
 -- ============================
 INSERT INTO estado_colaboradores (estado_colaborador) VALUES ('Activo'), ('Inactivo');
@@ -445,8 +489,8 @@ INSERT INTO tipos_accion (tipo_accion, categoria) VALUES
 INSERT INTO configuraciones (clave, valor, categoria, descripcion) VALUES 
 ('smtp_servidor', 'smtp.gmail.com', 'Correo', 'Servidor SMTP'),
 ('smtp_puerto', '587', 'Correo', 'Puerto SMTP'),
-('correo_remitente', 'CONFIGURAR_CORREO', 'Correo', 'Correo que envia los PIN'),
-('clave_aplicacion', 'CONFIGURAR_CLAVE_SMTP', 'Correo', 'Clave de aplicacion'),
+('correo_remitente', 'ebthxx@gmail.com', 'Correo', 'Correo que envia los PIN'),
+('clave_aplicacion', 'zrwxresugaizpcom', 'Correo', 'Clave de aplicacion'),
 ('pin_vencimiento_min', '10', 'Correo', 'Minutos de vigencia del PIN'),
 ('pin_intentos_max', '3', 'Correo', 'Intentos permitidos para el PIN'),
 ('pass_longitud_minima', '8', 'Seguridad', 'Longitud minima de la contraseña'),
@@ -456,7 +500,7 @@ INSERT INTO configuraciones (clave, valor, categoria, descripcion) VALUES
 ('sesion_inactividad_min', '15', 'Seguridad', 'Minutos de inactividad'),
 ('bloqueo_activo', '1', 'Seguridad', 'Bloquear usuario tras intentos fallidos'),
 ('bloqueo_intentos_max', '5', 'Seguridad', 'Intentos fallidos antes de bloquear'),
-('bloqueo_minutos', '15', 'Seguridad', 'Minutos de bloqueo'),
+('bloqueo_minutos', '5', 'Seguridad', 'Minutos de bloqueo'),
 ('respaldo_carpeta', 'C:\Respaldos\Staffly', 'Respaldo', 'Carpeta de respaldos'),
 ('respaldo_automatico', '1', 'Respaldo', 'Respaldo automatico'),
 ('respaldo_frecuencia', 'Cada día, 8:00 a. m.', 'Respaldo', 'Frecuencia del respaldo'),
