@@ -1,7 +1,6 @@
-﻿-- STAFFLY 1.9 - INSTALACION NUEVA UNIFICADA Y LIMPIA
--- Mi Perfil utiliza el colaborador vinculado al usuario.
--- Solo para una base nueva. No elimina bases ni registros existentes.
--- Configurar correo y clave SMTP desde el asistente de Staffly.
+﻿-- INTEGRANTES DEL EQUIPO
+-- Alisson Elizabeth Zepeda Miranda - ZM100124
+-- Jose Victor Rodriguez Argueta - RA101924
 
 USE master;
 GO
@@ -311,6 +310,96 @@ CREATE TABLE preferencias_notificaciones (
     sonido BIT NOT NULL CONSTRAINT DF_pref_sonido DEFAULT 0,
     avisos_solicitudes BIT NOT NULL CONSTRAINT DF_pref_solicitudes DEFAULT 1
 );
+
+-- ============================
+-- PERFILES HEREDADOS
+-- ============================
+CREATE TABLE perfil_competencias (
+    id_usuario int NOT NULL,
+    id_competencia int NOT NULL,
+    id_dominio int NOT NULL,
+ CONSTRAINT PK_perfil_competencias PRIMARY KEY (id_usuario,
+    id_competencia
+)
+);
+
+CREATE TABLE perfil_experiencias (
+    id_experiencia int IDENTITY(1,1) NOT NULL,
+    id_usuario int NOT NULL,
+    cargo nvarchar(120) NOT NULL,
+    entidad nvarchar(150) NOT NULL,
+    anio_inicio int NOT NULL,
+    anio_fin int NULL,
+    descripcion nvarchar(500) NULL,
+PRIMARY KEY (id_experiencia
+)
+);
+
+CREATE TABLE perfil_formaciones (
+    id_formacion int IDENTITY(1,1) NOT NULL,
+    id_usuario int NOT NULL,
+    institucion nvarchar(150) NOT NULL,
+    titulo nvarchar(150) NOT NULL,
+    anio_inicio int NOT NULL,
+    anio_fin int NULL,
+    nombre_diploma nvarchar(255) NULL,
+    diploma_mime varchar(100) NULL,
+    diploma varbinary(max) NULL,
+PRIMARY KEY (id_formacion
+)
+);
+
+CREATE TABLE perfil_habilidades (
+    id_usuario int NOT NULL,
+    id_habilidad int NOT NULL,
+    tipo_habilidad varchar(10) NULL,
+ CONSTRAINT PK_perfil_habilidades PRIMARY KEY (id_usuario,
+    id_habilidad
+)
+);
+
+CREATE TABLE perfiles_usuario (
+    id_usuario int NOT NULL,
+    telefono varchar(20) NULL,
+    biografia nvarchar(500) NULL,
+    foto varbinary(max) NULL,
+    foto_mime varchar(80) NULL,
+    fecha_actualizacion datetime2(7) NOT NULL,
+PRIMARY KEY (id_usuario
+)
+);
+
+ALTER TABLE dbo.perfiles_usuario ADD  CONSTRAINT DF_perfiles_usuario_fecha  DEFAULT (sysdatetime()) FOR fecha_actualizacion;
+
+ALTER TABLE dbo.perfil_competencias  WITH CHECK ADD  CONSTRAINT FK_perfil_competencias_catalogo FOREIGN KEY(id_competencia)
+REFERENCES dbo.competencias (id_competencia);
+
+ALTER TABLE dbo.perfil_competencias  WITH CHECK ADD  CONSTRAINT FK_perfil_competencias_dominio FOREIGN KEY(id_dominio)
+REFERENCES dbo.dominios (id_dominio);
+
+ALTER TABLE dbo.perfil_competencias  WITH CHECK ADD  CONSTRAINT FK_perfil_competencias_usuario FOREIGN KEY(id_usuario)
+REFERENCES dbo.usuarios (id_usuario);
+
+ALTER TABLE dbo.perfil_experiencias  WITH CHECK ADD  CONSTRAINT FK_perfil_experiencias_usuario FOREIGN KEY(id_usuario)
+REFERENCES dbo.usuarios (id_usuario);
+
+ALTER TABLE dbo.perfil_formaciones  WITH CHECK ADD  CONSTRAINT FK_perfil_formaciones_usuario FOREIGN KEY(id_usuario)
+REFERENCES dbo.usuarios (id_usuario);
+
+ALTER TABLE dbo.perfil_habilidades  WITH CHECK ADD  CONSTRAINT FK_perfil_habilidades_catalogo FOREIGN KEY(id_habilidad)
+REFERENCES dbo.habilidades (id_habilidad);
+
+ALTER TABLE dbo.perfil_habilidades  WITH CHECK ADD  CONSTRAINT FK_perfil_habilidades_usuario FOREIGN KEY(id_usuario)
+REFERENCES dbo.usuarios (id_usuario);
+
+ALTER TABLE dbo.perfiles_usuario  WITH CHECK ADD  CONSTRAINT FK_perfiles_usuario_usuario FOREIGN KEY(id_usuario)
+REFERENCES dbo.usuarios (id_usuario);
+
+ALTER TABLE dbo.perfil_experiencias  WITH CHECK ADD  CONSTRAINT CK_perfil_experiencias_anios CHECK  ((anio_inicio>=(1950) AND anio_inicio<=(2100) AND (anio_fin IS NULL OR anio_fin>=anio_inicio AND anio_fin<=(2100))));
+
+ALTER TABLE dbo.perfil_formaciones  WITH CHECK ADD  CONSTRAINT CK_perfil_formaciones_anios CHECK  ((anio_inicio>=(1950) AND anio_inicio<=(2100) AND (anio_fin IS NULL OR anio_fin>=anio_inicio AND anio_fin<=(2100))));
+
+ALTER TABLE dbo.perfil_habilidades  WITH CHECK ADD  CONSTRAINT CK_perfil_habilidades_tipo CHECK  ((tipo_habilidad='Tecnica' OR tipo_habilidad='Blanda' OR tipo_habilidad IS NULL));
 
 -- ============================
 -- LLAVES FORÁNEAS

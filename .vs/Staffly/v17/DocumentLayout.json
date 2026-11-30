@@ -42,7 +42,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 2,
           "Children": [
             {
               "$type": "Document",
@@ -55,8 +55,11 @@
               "ViewState": "AgIAAAAAAAAAAAAAAAAAADEAAAAhAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-25T16:09:42.029Z",
-              "IsPinned": true,
-              "EditorCaption": ""
+              "IsPinned": true
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{3ae79031-e1bc-11d0-8f78-00a0c9110057}"
             },
             {
               "$type": "Document",
@@ -81,8 +84,7 @@
               "RelativeToolTip": "Staffly\\FrmConexion.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAADgAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-25T16:14:02.253Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-25T16:14:02.253Z"
             },
             {
               "$type": "Document",
@@ -94,8 +96,7 @@
               "RelativeToolTip": "Modelo\\ModelConexion.cs",
               "ViewState": "AgIAAB4AAAAAAAAAAAAgwAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-25T16:13:18.377Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-25T16:13:18.377Z"
             },
             {
               "$type": "Document",
@@ -107,8 +108,7 @@
               "RelativeToolTip": "Staffly\\Utilidades\\Serializar.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAwAAAAIAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-25T16:12:40.513Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-25T16:12:40.513Z"
             },
             {
               "$type": "Document",
@@ -120,8 +120,7 @@
               "RelativeToolTip": "Modelo\\ModelLogin.cs",
               "ViewState": "AgIAAD4BAAAAAAAAAAAqwAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-25T16:11:58.324Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-25T16:11:58.324Z"
             },
             {
               "$type": "Document",
@@ -133,12 +132,7 @@
               "RelativeToolTip": "Modelo\\ModelColaboradores.cs",
               "ViewState": "AgIAABcBAAAAAAAAAAAswDUBAABCAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-25T16:09:55.278Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Bookmark",
-              "Name": "ST:0:0:{3ae79031-e1bc-11d0-8f78-00a0c9110057}"
+              "WhenOpened": "2026-11-25T16:09:55.278Z"
             },
             {
               "$type": "Document",
@@ -149,8 +143,7 @@
               "ToolTip": "C:\\Users\\em736\\Documents\\Visual Studio 2022\\Proyectos\\Staffly\\Staffly\\FrmColaboradores.cs [Dise\u00F1o]",
               "RelativeToolTip": "Staffly\\FrmColaboradores.cs [Dise\u00F1o]",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-17T02:59:08.683Z",
-              "EditorCaption": " [Dise\u00F1o]"
+              "WhenOpened": "2026-11-17T02:59:08.683Z"
             }
           ]
         },
